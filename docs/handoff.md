@@ -23,8 +23,12 @@ previous machine; what is needed to continue is carried here and in the linked d
   (C3 to C6 are answered).
   Nothing from it is implemented.
 - **Mock review:** the second review of P20 found one medium and four low findings (below).
-- **Not reconciled:** GitHub issues #3 to #11 still describe the earlier campaign-first order.
-  The [readiness guide](history/implementation-readiness.md) that ordered them is archived.
+- **Work tracking:** the first milestone is tracked in the GitHub
+  [Jalon 1 milestone](https://github.com/CoffeesoftDotDev/MerlAIn/milestone/1):
+  [#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5) (project skeleton, ready now) and
+  #21 to #26. Issues #3, #4 and #6 to #11 stay open outside it. #3, #4 and #6 to #9 are campaign
+  work: review them against the current decisions before starting. The
+  [readiness guide](history/implementation-readiness.md) that ordered them is archived.
 - **Branches:** `feat/scaffolding` (PR #13, DevUI-first rulebook PRD) is not merged into `main`.
 
 ## How to read this page
@@ -188,8 +192,11 @@ before card extraction).
 ## Next steps
 
 1. Set up the new machine and check HVE Core (above).
-2. Choose an embedding model, then compare Meilisearch with pgvector in a retrieval prototype.
-   Review ADRs 0001 to 0003 when convenient.
+2. Start the build with the project skeleton
+   ([#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5)). Then choose an embedding model
+   and compare Meilisearch with pgvector
+   ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22)). Review ADRs 0001 to 0003 when
+   convenient.
 3. Try the mock on a real tablet: the five questions, portrait with the keyboard open, label
    legibility. Note 5 to 10 real questions with their page and the time taken on paper, without
    copying book text into the repository.
@@ -197,7 +204,7 @@ before card extraction).
    phase=plan`); it needs your « go » before implementation. Include the RV-002 check.
 5. Answer the remaining choices of C1 to C14, starting with C1, C2 and C9.
 6. Confirm the book edition and language (C7) and check model access.
-7. Align the issues and the PRDs with the direction; choose a licence.
+7. Align the PRDs with the direction; choose a licence (a criterion of #5).
 
 ## Notes from the paused build session
 

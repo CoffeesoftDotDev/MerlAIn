@@ -9,6 +9,12 @@
 > That review does not freeze incomplete interfaces, establish review by the
 > prospective identity, campaign, and UI owners, or complete issue #4. No
 > runtime implementation or deployment is described as existing.
+>
+> **Update, 2026-12-29:** the rulebook chat is now the first milestone, so this campaign work
+> is deferred. [Issue #5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5) was rewritten as
+> that milestone's project skeleton: it no longer depends on #4 and no longer includes Dapr.
+> Where this document says that #5 is blocked by #4 or holds the Compose and Dapr foundations,
+> it is out of date. See the [decision record](../../decisions/rulebook-chat-first.md).
 
 ## 1. Purpose and evidence status
 

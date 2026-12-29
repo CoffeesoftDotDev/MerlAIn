@@ -66,9 +66,9 @@ PRD principal le prévoit, mais le PRD du premier jalon (chat sur le livre de r�
 > ([découverte d'architecture](../../architecture/first-campaign/discovery.md), relue mais non gelée)
 
 Le chat sur le livre de règles est le
-[premier jalon](../../decisions/rulebook-chat-first.md). Les fondations Compose et Dapr de
-l'[issue #5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5) portent sur le parcours
-campagne, qui vient ensuite.
+[premier jalon](../../decisions/rulebook-chat-first.md). Les fondations Dapr relèvent du
+parcours campagne, qui vient ensuite. L'[issue #5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5),
+qui les prévoyait à l'origine, couvre désormais le squelette du premier jalon, sans Dapr.
 
 ## Decision Drivers
 
@@ -105,7 +105,7 @@ Option proposée : **1**, choisie par le propriétaire du projet.
 
 ### À l'introduction de Dapr
 
-- Déclencheur : le démarrage des fondations du parcours campagne (issue #5).
+- Déclencheur : le démarrage des fondations du parcours campagne.
 - Un sidecar par service applicatif (`network_mode: "service:<app>"`) et des identifiants de
   service stables ; invocation synchrone uniquement.
 - Pas de pub/sub, d'acteurs ni d'événements sans consommateur asynchrone identifié.
@@ -187,7 +187,7 @@ appelant ; un validateur de jetons `jwks` serait à ajouter.
 
 | Risque | Atténuation |
 |--------|-------------|
-| La bascule n'a jamais lieu ou coûte trop cher | Déclencheur lié à l'issue #5 ; interface interne dès le jalon 1. |
+| La bascule n'a jamais lieu ou coûte trop cher | Déclencheur lié aux fondations du parcours campagne ; interface interne dès le jalon 1. |
 | Un besoin d'import résilient pousse vers Dapr Workflow dès le jalon 1 | L'ADR des imports ne le suppose pas ; le retenir oblige à réviser cette décision. |
 | Un conteneur compromis intercepte le trafic en clair du réseau partagé | Durcissement proposé : retirer la capacité `NET_RAW` (`cap_drop`). |
 
@@ -200,7 +200,7 @@ Avant la bascule, il suffit de ne pas introduire Dapr. Après, l'interface inter
 
 - Services applicatifs : interface interne pour les appels entre services.
 - Docker Compose : aucun changement Dapr au premier jalon ; sidecars ensuite.
-- Fondations du parcours campagne (issue #5) : introduction de Dapr.
+- Fondations du parcours campagne : introduction de Dapr.
 
 ## More Information
 

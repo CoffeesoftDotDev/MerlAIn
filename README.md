@@ -99,8 +99,10 @@ model, to be compared in a retrieval prototype, and deployment secrets and backu
 and gaps with the PRD are in the
 [requirements addendum](docs/product/prd/merlain-rulebook-mvp-requirements-addendum.md).
 
-GitHub issues #3 to #11 still describe an earlier campaign-first slice and have not been
-reconciled with this milestone.
+The work is tracked in the
+[Jalon 1 milestone](https://github.com/CoffeesoftDotDev/MerlAIn/milestone/1): issues
+[#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5) (the starting point) and #21 to #26.
+Issues #3, #4 and #6 to #11 stay open outside it, as later campaign work and separate research.
 
 ## Repository contents
 

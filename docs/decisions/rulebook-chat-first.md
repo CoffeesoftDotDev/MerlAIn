@@ -23,7 +23,7 @@ This is a deliberate change of direction, not a clarification. On `main` today:
 - When this was recorded, the [README](../../README.md) named the campaign-first slice as the first implementation milestone, and the [readiness guide](../history/implementation-readiness.md) ordered work from issue #3 to issue #11 on that basis. The README has since been aligned and the guide archived.
 - The ruleset RAG plan ([PR #14](https://github.com/CoffeesoftDotDev/MerlAIn/pull/14), merged 2026-11-13; its text remains in Git history at commit `5b48467`) records in decision D2 that issues [#3](https://github.com/CoffeesoftDotDev/MerlAIn/issues/3), [#4](https://github.com/CoffeesoftDotDev/MerlAIn/issues/4) and [#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5) come before implementing the RAG MVP, and in its confirmed direction and non-goals that no separate local prototype is created.
 
-The GM's decision overrides that sequencing for the first milestone. A clickable prototype was built before any application code, to test the flow: see [the tablet mock design notes](../design/grimoire-tablet-mock.md). Issues #3 to #11 have not been reconciled with this direction and still describe the campaign-first work.
+The GM's decision overrides that sequencing for the first milestone. A clickable prototype was built before any application code, to test the flow: see [the tablet mock design notes](../design/grimoire-tablet-mock.md). Issues #3 to #11 described the campaign-first work when this was recorded. The tracker was aligned later on 2026-12-29: the first milestone is in [Jalon 1](https://github.com/CoffeesoftDotDev/MerlAIn/milestone/1), and the campaign issues stay outside it.
 
 ## What this decision does not settle
 
@@ -41,6 +41,6 @@ The GM's decision overrides that sequencing for the first milestone. A clickable
 
 - No application code exists. The prototype is a standalone page with invented content, a simulated page and simulated matching; it validates no model accuracy.
 - Product documents for the broader scope (campaigns, players, journals, exports) remain the reference for later work, not prerequisites of this milestone.
-- Aligning the issue tracker and the PRD with this direction is follow-up work for the decision-maker and is not done by this record. The README was aligned on 2026-12-29.
+- Aligning the PRD with this direction is follow-up work for the decision-maker and is not done by this record. The README and the issue tracker were aligned on 2026-12-29.
 
 AI assistance prepared this record from the GM's statements and from the sources linked above. The product owner must review it.
