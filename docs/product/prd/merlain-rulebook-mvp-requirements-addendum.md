@@ -2,7 +2,7 @@
 title: "MerlAIn - Addendum d'exigences : premier jalon mono-utilisateur"
 description: Exigences exprimées le 2026-12-29, en complément du PRD livre de règles. Brouillon non approuvé.
 status: draft
-version: 0.3.1
+version: 0.3.2
 parent_prd: merlain-rulebook-mvp
 created_date: 2026-12-29
 review_status: pending
@@ -88,7 +88,7 @@ par rapport au jalon technique DevUI et aux priorités P1/P2 du PRD reste à con
 | Id | Écart constaté | Source comparée | À trancher |
 | --- | --- | --- | --- |
 | E1 | Le premier jalon doit être utilisable depuis une tablette, alors que le profil initial du PRD est local, limité à la machine hôte, sans authentification ni déploiement distant. L'accès réseau est désormais requis (point C4 de la reprise). | PRD CON-MVP-004 et NFR-MVP-001 ; reprise (C4) | L'[ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) (proposé) retient un compte local et le HTTPS par le reverse proxy de l'opérateur. Le PRD est à amender après acceptation ; les services internes restent non publics (NFR-MVP-002). |
-| E2 | Des services du réseau local peuvent être obligatoires, alors que le PRD décrit une installation locale stricte. | PRD CON-MVP-003 et NFR-MVP-001 | Quels services peuvent être distants, et avec quelle protection ? |
+| E2 | Des services du réseau local peuvent être obligatoires, alors que le PRD décrit une installation locale stricte. | PRD CON-MVP-003 et NFR-MVP-001 | Reste à préciser quels services peuvent être distants. Protection tranchée par l'[ADR 0003](../../planning/adrs/0003-communications-internes-dapr.md) (proposé) : clair accepté sur un seul hôte Docker Compose, TLS ou tunnel au-delà. Le PRD est à amender après acceptation. |
 | E3 | Après un échec OCR partiel, les pages réussies doivent être disponibles ; le PRD bloque l'activation de la révision. | PRD AC-MVP-005 | « Disponibles » inclut-il la recherche ? Si oui, autoriser une activation partielle, clairement signalée. |
 | E4 | La bibliothèque est commune ; le PRD crée des documents privés. | PRD FR-MVP-001 | À reformuler pour le multi-utilisateur. |
 | E5 | Le PRD prévoit la relecture, la correction et l'approbation du Markdown avant activation ; la correction manuelle durable du texte OCR n'est demandée que plus tard. | PRD FR-MVP-002, FR-MVP-003 et AC-MVP-006 | La relecture et la correction du Markdown font-elles partie du premier jalon ? |

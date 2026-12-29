@@ -125,16 +125,35 @@ flowchart LR
     end
 ```
 
+### Chiffrement des échanges entre services
+
+Règle acceptée par le propriétaire du projet, avec ou sans Dapr :
+
+- **Sur un seul hôte Docker Compose**, les échanges entre conteneurs peuvent rester en clair (HTTP,
+  gRPC, protocoles natifs) sur le réseau privé Compose. Aucun port interne n'est publié sur l'hôte
+  et le mTLS de Dapr n'est pas requis.
+- **Dès qu'une liaison entre services sort de cet hôte**, elle passe par TLS ou un tunnel.
+- Le tronçon entre le reverse proxy et l'application suit
+  l'[ADR 0002](0002-protection-acces-comptes-locaux.md).
+
+Avec Dapr réparti sur plusieurs machines sans tunnel, le TLS exigé passe par le
+[mTLS avec le service Sentry](https://docs.dapr.io/operations/security/mtls/). Hors de cette règle,
+à décider à l'introduction : en auto-hébergé, le validateur par défaut de Sentry accepte tout
+appelant ; un validateur de jetons `jwks` serait à ajouter.
+
 ### Consequences
 
 - Positif : le premier jalon reste léger et le PRD livre de règles n'est pas modifié sur ce point.
 - Positif : la cible polyglotte est écrite, avec un déclencheur.
+- Positif : sur un seul hôte, aucun certificat interne à gérer.
 - Négatif : une bascule reste à faire (sidecars, identifiants, configuration, tests).
 - Négatif : d'ici là, délais, reprises et identité entre services sont à la charge de l'application.
 - Négatif : une interface interne mal tenue laisserait le code se coupler à HTTP.
 - Négatif : à l'introduction, plus de conteneurs, de versions à épingler et de notions à apprendre.
 - Négatif : le **mTLS n'est pas actif par défaut** en mode auto-hébergé ; il
   [demande le service Sentry et des certificats](https://docs.dapr.io/operations/security/mtls/).
+- Négatif : en clair, la protection repose sur l'hôte et sur l'intégrité de tous les conteneurs
+  du réseau.
 
 ### Confirmation
 
@@ -170,7 +189,7 @@ flowchart LR
 |--------|-------------|
 | La bascule n'a jamais lieu ou coûte trop cher | Déclencheur lié à l'issue #5 ; interface interne dès le jalon 1. |
 | Un besoin d'import résilient pousse vers Dapr Workflow dès le jalon 1 | L'ADR des imports ne le suppose pas ; le retenir oblige à réviser cette décision. |
-| Trafic interne non chiffré après la bascule | Aucun port publié ; décider du mTLS à l'introduction. |
+| Un conteneur compromis intercepte le trafic en clair du réseau partagé | Durcissement proposé : retirer la capacité `NET_RAW` (`cap_drop`) et séparer les réseaux Compose. |
 
 ## Rollback / Exit Strategy
 
