@@ -6,7 +6,7 @@
 > The examples and modular-monolith rules below describe the old scaffold, not an
 > approved design for the polyglot Dapr target. Establish the new contracts through
 > [issue #4](https://github.com/CoffeesoftDotDev/MerlAIn/issues/4) before implementation.
-> See the [implementation readiness guide](../implementation-readiness.md).
+> See the [implementation readiness guide](implementation-readiness.md), also archived.
 
 A module is **one feature, front to back**: UI, API client, backend endpoints and MCP tools live
 in the same folder and are removable in one delete.

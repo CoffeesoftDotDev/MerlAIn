@@ -5,7 +5,9 @@
 > Copié le 2026-12-29 depuis une session UX : structure proposée, rien n'est implémenté. La
 > maquette a changé depuis (version P20) ; voir les
 > [notes de la maquette](../grimoire-tablet-mock.md) et le
-> [document de reprise](../../handoff.md).
+> [document de reprise](../../handoff.md). Depuis le 2026-12-29, le premier jalon ne demande
+> ni relecture ni approbation de la structure avant d'activer un livre, et n'a pas de
+> campagnes ([addendum, E5 et E12](../../product/prd/merlain-rulebook-mvp-requirements-addendum.md#4-écarts-et-points-à-trancher)).
 
 ## Artifact Context
 

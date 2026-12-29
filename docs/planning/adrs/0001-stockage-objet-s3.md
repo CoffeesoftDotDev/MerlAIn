@@ -103,6 +103,8 @@ de l'API S3 : l'opérateur peut pointer vers un autre serveur par configuration.
 
 - Protocole S3 avec signature SigV4 ; point d'accès, région, bucket, clés et style d'URL (chemin ou
   hôte virtuel) configurables.
+- Point d'accès en `http` ou `https`. Un serveur S3 situé hors de l'hôte Compose suit la règle de
+  chiffrement de l'[ADR 0003](0003-communications-internes-dapr.md) : TLS ou tunnel.
 - Opérations limitées à : `PutObject`, envoi multipart, `GetObject` (y compris lecture partielle),
   `HeadObject`, `HeadBucket`, `DeleteObject` et `ListObjectsV2`.
 - Aucune dépendance au versionnement, aux ACL ou politiques de bucket, au cycle de vie, aux

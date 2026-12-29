@@ -1,11 +1,11 @@
-# Starting MerlAIn V1 from the specifications baseline
+# Starting MerlAIn V1 from the specifications baseline (archived)
 
 > [!NOTE]
-> **Partly superseded on 2026-12-29.** This guide orders work around the campaign-first
-> slice (issues #3 to #11). The GM has since resumed the rulebook-chat-first plan as the
-> first milestone; see the [decision record](decisions/rulebook-chat-first.md). The issues
-> and this order have not been reconciled with that direction. Read the work order below as
-> the campaign-first plan, not as the current first milestone.
+> **Archived on 2026-12-29.** This guide ordered work around the campaign-first slice
+> (issues #3 to #11). The rulebook chat is now the first milestone; see the
+> [decision record](../decisions/rulebook-chat-first.md) and the [handoff](../handoff.md).
+> Do not follow its work order. Its policy, contract and ownership gates may help when the
+> cockpit work starts.
 >
 > The PRD links in this guide point to snapshots under `docs/product/prd/`. The
 > "What changed in this branch" section describes the earlier cleanup state, not the
@@ -13,8 +13,8 @@
 
 This guide separates work the team can start now from decisions and evidence needed
 before implementation or activation. It does not approve policies, choose a new stack,
-or replace the [core PRD](product/prd/merlain-prd-v0.1.md)
-and [session-memory addendum](product/prd/merlain-session-memory-prd.md).
+or replace the [core PRD](../product/prd/merlain-prd-v0.1.md)
+and [session-memory addendum](../product/prd/merlain-session-memory-prd.md).
 
 ## What changed in this branch
 
@@ -26,8 +26,8 @@ Compose and devcontainer files, environment example, solution/build files, npm
 manifests and lockfile. No application code or replacement runtime was introduced.
 
 Both existing READMEs were retained as historical documents:
-[scaffold overview](history/scaffold-readme.md) and
-[module authoring](history/module-authoring.md). The root README now describes the
+[scaffold overview](scaffold-readme.md) and
+[module authoring](module-authoring.md). The root README now describes the
 specifications-only state. Existing PRDs, lifecycle companions, squad records,
 research, plans, reviews and Copilot instruction files are unchanged.
 
@@ -106,21 +106,9 @@ GM/player scope are already established; the clean slate is not permission to re
 
 ### Reconcile retained authoring guidance
 
-The instruction files were preserved as requested, but they are not a coherent stack
-decision. In particular:
-
-- [Next.js guidance](../.github/instructions/nextjs.instructions.md) applies broadly to
-  TypeScript/JavaScript/CSS, although the removed UI was Vite. Select the V1 UI stack
-  in #4, then scope the framework guidance accordingly.
-- [C# guidance](../.github/instructions/csharp.instructions.md) targets modern C# while
-  [legacy .NET Framework guidance](../.github/instructions/dotnet-framework.instructions.md)
-  also matches all C#/project files and requires C# 7.3 and MSBuild. Resolve that overlap
-  for the selected services rather than letting competing instructions choose tooling.
-- Hosting examples in general guidance do not override the local-only application
-  deployment constraint. Optional remote dependencies remain permitted.
-
-Treat this as a contract-readiness concern in #4, not evidence that a particular
-language, frontend framework or authentication library has already been selected.
+Resolved on 2026-12-29: with .NET and React with Vite chosen, the Next.js and legacy
+.NET Framework instruction files, which contradicted that choice, were removed. They
+remain in Git history.
 
 ## Work that need not block the manual slice
 

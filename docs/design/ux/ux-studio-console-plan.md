@@ -3,8 +3,11 @@
 
 > [!IMPORTANT]
 > **Proposition, pas une décision.** Plan copié le 2026-12-29 depuis l'espace de travail d'une
-> session UX. Rien n'est implémenté et les choix C1 à C14 attendent la réponse de
-> l'utilisateur. Depuis sa rédaction : le blueprint et le PRD DevUI-first ont été ajoutés au
+> session UX. Rien n'est implémenté. C3 à C6 ont reçu une réponse le 2026-12-29 (DevUI sur
+> texte synthétique d'abord, réseau local, React et Vite, .NET) ; les autres choix de C1 à C14
+> attendent celle de l'utilisateur. Au premier jalon, il n'y a ni relecture ni approbation de
+> la structure avant activation, et pas de campagnes (addendum, E5 et E12) ; la relecture des
+> fiches (C13) reste ouverte. Depuis sa rédaction : le blueprint et le PRD DevUI-first ont été ajoutés au
 > dépôt (une partie de P01-T01) ; la maquette est passée à la version P20, dans laquelle le
 > meneur a confirmé que la page remplace une fiche ouverte (ce que C14 demande, avec une
 > recommandation différente). L'état à jour est dans le [document de reprise](../../handoff.md).
@@ -73,7 +76,7 @@ Details:
 * Indiquer quel séquencement fait foi (C3) et rapatrier sur la base choisie le PRD DevUI-first.
 
 References:
-* [docs/implementation-readiness.md](../../../docs/implementation-readiness.md): ordre de travail à réconcilier.
+* [docs/history/implementation-readiness.md](../../../docs/history/implementation-readiness.md) (archivé) : ordre de travail à réconcilier.
 
 Dependencies:
 * None
@@ -182,7 +185,7 @@ Details:
 * Docling à évaluer sur le vrai livre. Le plein texte occurrence par occurrence n'est pas une exigence du PRD : l'y ajouter.
 
 References:
-* [docs/implementation-readiness.md](../../../docs/implementation-readiness.md): preuves de droits et de sources.
+* [docs/history/implementation-readiness.md](../../../docs/history/implementation-readiness.md) (archivé) : preuves de droits et de sources.
 
 Dependencies:
 * P03-T01
@@ -233,7 +236,7 @@ Requirements:
 Details:
 * Une API HTTP entre l'interface et les services couvre import et états, relecture et approbation de la structure (AC-MVP-004, 006), recherche, fiches et corrections, page source et conversation. DevUI n'est pas cette API.
 * Page des fiches : image d'origine (P04-T02). Pour les réponses de règle, image ou texte reconstruit à décider sur le vrai livre.
-* Choisir la pile à ce moment (C5) et ajuster la portée des instructions Next.js. Mesurer les temps de réponse, sans promesse préalable.
+* Choisir la pile à ce moment (C5) et ajuster la portée des instructions Next.js (fait le 2026-12-29 : React et Vite, fichier retiré). Mesurer les temps de réponse, sans promesse préalable.
 
 References:
 * [.github/instructions/a11y.instructions.md](../../../.github/instructions/a11y.instructions.md): exigences d'accessibilité.
@@ -454,7 +457,7 @@ Dependencies:
 
 ## Sources
 
-* [docs/implementation-readiness.md](../../../docs/implementation-readiness.md): état du dépôt, pile non choisie.
+* [docs/history/implementation-readiness.md](../../../docs/history/implementation-readiness.md) (archivé) : état du dépôt, pile non choisie.
 * [docs/decisions/first-campaign-policies.md](../../../docs/decisions/first-campaign-policies.md): accès et publication.
 * PRD merlain-rulebook-mvp v0.2.1 (`feat/scaffolding`), statut non approuvé ; plan RAG (historique, commit avant d8790c0).
 * Blueprint joint ; maquette `grimoire-maquette.html` ; cadrage repris.
