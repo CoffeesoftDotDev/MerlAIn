@@ -5,7 +5,9 @@
 > Copié le 2026-12-29 depuis une session UX. La section « Observed » décrit une version
 > antérieure de la maquette : le chrono a depuis été retiré, et la page citée s'ouvre
 > seule. Version à jour : [notes de la maquette](../grimoire-tablet-mock.md) et
-> [document de reprise](../../handoff.md).
+> [document de reprise](../../handoff.md). Depuis le 2026-12-29, les notes de campagne ne
+> font pas partie de ce jalon
+> ([addendum, E12](../../product/prd/merlain-rulebook-mvp-requirements-addendum.md#4-écarts-et-points-à-trancher)).
 
 ## Artifact Context
 

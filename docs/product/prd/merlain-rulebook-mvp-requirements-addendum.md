@@ -2,7 +2,7 @@
 title: "MerlAIn - Addendum d'exigences : premier jalon mono-utilisateur"
 description: Exigences exprimées le 2026-12-29, en complément du PRD livre de règles. Brouillon non approuvé.
 status: draft
-version: 0.4.0
+version: 0.5.0
 parent_prd: merlain-rulebook-mvp
 created_date: 2026-12-29
 review_status: pending
@@ -27,8 +27,10 @@ propriétaire (un conteneur LXC de son serveur personnel) relève de sa propre c
 n'ajoute aucune exigence au projet. L'accès de plusieurs utilisateurs (joueurs) vient après.
 
 La section 2 concerne ce jalon. La section 3 décrit la cible suivante : elle n'est pas à
-construire maintenant, mais la conception ne doit pas l'empêcher. Le découpage du premier jalon
-par rapport au jalon technique DevUI et aux priorités P1/P2 du PRD reste à confirmer (E8).
+construire maintenant, mais la conception ne doit pas l'empêcher. Le jalon se construit dans cet
+ordre : un agent dans DevUI sur un texte synthétique, puis le vrai livre, puis l'interface web
+(E8). Les campagnes et leurs entités n'en font pas partie (E12). Le rapprochement avec les
+priorités P1/P2 du PRD reste à faire.
 
 ## 2. Exigences du premier jalon
 
@@ -39,7 +41,7 @@ par rapport au jalon technique DevUI et aux priorités P1/P2 du PRD reste à con
 | LOC-01 | Exécution dans un environnement Docker local, sur processeur x64 (Intel ou AMD), sans lier le déploiement à une plateforme d'hébergement particulière. |
 | LOC-02 | Des services auto-hébergés sur une autre machine du réseau local peuvent être des dépendances obligatoires. |
 | LOC-03 | Seule dépendance cloud autorisée : les fournisseurs de modèles LLM et d'embeddings. Le propriétaire du produit n'impose pas de limite aux données de livres qui leur sont transmises ; le défaut du PRD (pas de PDF complet envoyé à l'agent, NFR-MVP-006) n'a pas été rediscuté. |
-| LOC-04 | Sans fournisseur de modèles, la consultation des campagnes, des entités et des PDF de règles, la recherche plein texte et les fonctions sans IA générative restent utilisables. La recherche sémantique relève de LOC-12. |
+| LOC-04 | Sans fournisseur de modèles, la consultation des PDF de règles, la recherche plein texte et les fonctions sans IA générative restent utilisables ; la consultation des campagnes et des entités le sera aussi quand elle existera (E12). La recherche sémantique relève de LOC-12. |
 | LOC-05 | Limiter les dépendances au nécessaire et préférer l'open source quand il couvre davantage de fonctions requises. |
 | LOC-06 | La solution reste utilisable par d'autres : auto-hébergeable et neutre vis-à-vis des fournisseurs, comme le retient déjà la [reprise](../../handoff.md). |
 | LOC-18 | L'application s'exécute en plusieurs conteneurs décrits avec Docker Compose, utilisé dès le développement puis proposé à qui veut simplifier son déploiement. Le jalon comprend une instance déployée sur un serveur du réseau local, utilisable depuis une tablette. |
@@ -57,7 +59,8 @@ par rapport au jalon technique DevUI et aux priorités P1/P2 du PRD reste à con
 | --- | --- |
 | LOC-09 | OCR automatique quand il est nécessaire, avec possibilité de le forcer. L'import et l'OCR d'un PDF scanné fonctionnent en local, sans fournisseur de modèles. |
 | LOC-10 | Traitement en arrière-plan avec suivi de progression. Après un redémarrage, il reprend automatiquement au plus près des pages déjà traitées. |
-| LOC-11 | En cas d'échec partiel, les pages réussies sont disponibles et les erreurs signalées. |
+| LOC-11 | En cas d'échec partiel, les pages réussies sont disponibles, y compris à la recherche ; le livre est signalé comme partiel et les erreurs sont signalées. |
+| LOC-19 | Au premier jalon, un livre importé devient interrogeable sans relecture ni approbation du Markdown (E5). |
 | LOC-12 | Si le fournisseur d'embeddings est indisponible, la recherche plein texte suffit ; la recherche sémantique (et plus tard la recherche visuelle) peut être indisponible. La reprise de l'indexation sémantique est déclenchée manuellement. |
 
 ### Recherche et citations
@@ -89,16 +92,16 @@ par rapport au jalon technique DevUI et aux priorités P1/P2 du PRD reste à con
 | --- | --- | --- | --- |
 | E1 | Le premier jalon doit être utilisable depuis une tablette, alors que le profil initial du PRD est local, limité à la machine hôte, sans authentification ni déploiement distant. L'accès réseau est désormais requis (point C4 de la reprise). | PRD CON-MVP-004 et NFR-MVP-001 ; reprise (C4) | L'[ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) (proposé) retient un compte local et le HTTPS par le reverse proxy de l'opérateur. Le PRD est à amender après acceptation ; les services internes restent non publics (NFR-MVP-002). |
 | E2 | Des services du réseau local peuvent être obligatoires, alors que le PRD décrit une installation locale stricte. | PRD CON-MVP-003 et NFR-MVP-001 | Reste à préciser quels services peuvent être distants. Protection tranchée par l'[ADR 0003](../../planning/adrs/0003-communications-internes-dapr.md) (proposé) : clair accepté sur un seul hôte Docker Compose, TLS ou tunnel au-delà. Le PRD est à amender après acceptation. |
-| E3 | Après un échec OCR partiel, les pages réussies doivent être disponibles ; le PRD bloque l'activation de la révision. | PRD AC-MVP-005 | « Disponibles » inclut-il la recherche ? Si oui, autoriser une activation partielle, clairement signalée. |
+| E3 | Après un échec OCR partiel, les pages réussies doivent être disponibles ; le PRD bloque l'activation de la révision. | PRD AC-MVP-005 | Tranché le 2026-12-29 : les pages réussies sont cherchables et le livre est signalé comme partiel (LOC-11). Le PRD est à amender. |
 | E4 | La bibliothèque est commune ; le PRD crée des documents privés. | PRD FR-MVP-001 | À reformuler pour le multi-utilisateur. |
-| E5 | Le PRD prévoit la relecture, la correction et l'approbation du Markdown avant activation ; la correction manuelle durable du texte OCR n'est demandée que plus tard. | PRD FR-MVP-002, FR-MVP-003 et AC-MVP-006 | La relecture et la correction du Markdown font-elles partie du premier jalon ? |
+| E5 | Le PRD prévoit la relecture, la correction et l'approbation du Markdown avant activation ; la correction manuelle durable du texte OCR n'est demandée que plus tard. | PRD FR-MVP-002, FR-MVP-003 et AC-MVP-006 | Tranché le 2026-12-29 : pas au premier jalon (LOC-19). Le PRD est à amender. |
 | E6 | La recherche d'images, la recherche français-anglais, le stockage S3, la reprise d'un import après redémarrage et la recherche plein texte sans fournisseur ne sont pas exigés par le PRD. | PRD section 6 | Les intégrer au PRD ou les garder dans cet addendum ? |
 | E7 | Le PRD recommande des embeddings locaux ; un fournisseur cloud est autorisé. | PRD section 3 | Tranché le 2026-12-29 : embeddings locaux par défaut. Le modèle reste à choisir. |
-| E8 | Le premier jalon technique du PRD utilise DevUI, publié sur loopback seulement, et un corpus Markdown synthétique ; la section 2 inclut l'import PDF, l'OCR et l'usage depuis une tablette, qui demande donc une interface web. | PRD sections 1 et 8 ; [décision « chat d'abord »](../../decisions/rulebook-chat-first.md) | Contenu précisé le 2026-12-29 : OCR inclus, recherche d'images reportée. Ordre des étapes ? |
+| E8 | Le premier jalon technique du PRD utilise DevUI, publié sur loopback seulement, et un corpus Markdown synthétique ; la section 2 inclut l'import PDF, l'OCR et l'usage depuis une tablette, qui demande donc une interface web. | PRD sections 1 et 8 ; [décision « chat d'abord »](../../decisions/rulebook-chat-first.md) | Tranché le 2026-12-29 : OCR inclus, recherche d'images reportée ; DevUI sur texte synthétique, puis vrai livre, puis interface web. |
 | E9 | Le premier livre a du texte sélectionnable : il ne permet pas à lui seul de tester l'OCR. | Reprise | Prévoir un document scanné de test. |
 | E10 | Une bibliothèque commune rend un exemplaire importé lisible par les autres utilisateurs, alors que la reprise prévoit que chacun importe le sien. | Reprise ; PRD NFR-MVP-006 | Droits à vérifier avant le multi-utilisateur (ceci n'est pas un avis juridique). |
 | E11 | Le PRD retient l'API Responses d'un endpoint Microsoft Foundry ; la solution doit rester neutre vis-à-vis des fournisseurs. | PRD CON-MVP-006 ; reprise (Foundry proposé comme premier profil configurable) | Tranché le 2026-12-29 : le LLM distant est configurable ; Foundry n'est qu'un profil possible. |
-| E12 | LOC-04 cite la consultation des campagnes et des entités, alors que le premier jalon est le chat sur le livre de règles et que le cockpit vient après. | [décision « chat d'abord »](../../decisions/rulebook-chat-first.md) | Ces deux consultations font-elles partie du premier jalon, ou LOC-04 les couvre-t-il seulement une fois qu'elles existeront ? |
+| E12 | LOC-04 cite la consultation des campagnes et des entités, alors que le premier jalon est le chat sur le livre de règles et que le cockpit vient après. | [décision « chat d'abord »](../../decisions/rulebook-chat-first.md) | Tranché le 2026-12-29 : ni campagnes ni entités au premier jalon ; LOC-04 les couvre quand elles existeront. La fiche de créature tirée du livre (« gobelin »), décidée pour ce jalon, n'est pas concernée. |
 
 La gestion des doublons (AC-MVP-003) et la conservation de la révision précédente
 (AC-MVP-011) n'ont pas été rediscutées ; le PRD reste la référence sur ces points.

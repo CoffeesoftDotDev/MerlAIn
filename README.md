@@ -10,14 +10,9 @@ clickable design prototype with invented content, in [`prototypes/`](prototypes/
 
 ## Current direction
 
-The GM resumed the rulebook-chat-first plan: **a chat over the rulebook is the first
-milestone**, and the cockpit (Campaign Studio, Live GM Console, agent-assisted NPC path)
-comes after. This departs from the campaign-first milestone described below and from the
-issue order in the readiness guide, which have not been reconciled with it yet.
-
-That first milestone is single-user. It includes an instance deployed on the local network and
-used from a tablet, and Docker Compose serves from development on. See the
-[requirements addendum](docs/product/prd/merlain-rulebook-mvp-requirements-addendum.md).
+The GM resumed the rulebook-chat-first plan: **a chat over the rulebook is the
+[first milestone](#first-implementation-milestone)**, and the cockpit (Campaign Studio, Live
+GM Console, agent-assisted NPC path) comes after.
 
 **Resuming the work, for example from another machine? Start with the
 [handoff](docs/handoff.md):** what is decided, proposed, simulated and open, and the next steps.
@@ -41,7 +36,6 @@ and holds only local workflow records.
 | Architecture decision records: [S3 storage](docs/planning/adrs/0001-stockage-objet-s3.md), [access protection](docs/planning/adrs/0002-protection-acces-comptes-locaux.md), [Dapr](docs/planning/adrs/0003-communications-internes-dapr.md) | Proposed, not accepted; in French |
 | [Core PRD](docs/product/prd/merlain-prd-v0.1.md) | Campaigns, characters, permissions, imports, optional AI, exports and acceptance criteria |
 | [Session-memory PRD](docs/product/prd/merlain-session-memory-prd.md) | Audio transcription, Graphiti/GraphRAG, Storyteller summaries and orchestration |
-| [Implementation readiness](docs/implementation-readiness.md) | Remaining decisions, team issue dependencies and the new baseline |
 
 The PRDs are reviewed or unreviewed drafts, **not human-approved delivery commitments**. The core
 PRD's sections 11 and 14 distinguish confirmed requirements, proposed policies and
@@ -50,8 +44,8 @@ missing evidence. Merging documentation does not approve its recommendations.
 ## Product direction
 
 - An administrator selects the enabled capabilities. Frontend and server composition
-  target polyglot services communicating through Dapr, deployed exclusively through
-  local Docker Compose. Dapr comes after the rulebook-chat milestone
+  target polyglot services communicating through Dapr, with application services hosted
+  locally only (core PRD) and Docker Compose. Dapr comes after the rulebook-chat milestone
   ([ADR 0003](docs/planning/adrs/0003-communications-internes-dapr.md), proposed).
 - Configured external dependencies are permitted, including remote Authentik/OIDC,
   data services and AI endpoints. Local application deployment does not mean that
@@ -77,35 +71,54 @@ not imposed on every component. The PRDs remain authoritative over this summary.
 
 ## First implementation milestone
 
-*This is the campaign-first milestone. See [Current direction](#current-direction) for
-the rulebook-chat-first milestone that the GM has resumed.*
+One user asks questions about their own rulebook from a tablet on the local network, and the
+answers cite the source pages. **Nothing below is built yet.**
 
-Deliver one complete manual workflow: a GM signs in, creates a campaign, records a
-private idea and publishes a scene; a player sees only authorized content; saved data
-survives an application restart. This is the first slice of V1, not the entire V1.
+- Import a PDF rulebook in the background, with OCR when needed or on demand.
+- Full-text, semantic and hybrid search, across French and English.
+- One input field. Answers cite every page used, and the cited page opens beside the
+  conversation; when no passage is relevant enough, the app says so.
+- Asking for a creature (« gobelin ») shows its card with the associated page.
+- Without a model provider, reading the PDF and full-text search keep working.
+- One local account, with HTTPS from the operator's own reverse proxy.
+- Containers described with Docker Compose from development on.
 
-Start with [policy decisions #3](https://github.com/CoffeesoftDotDev/MerlAIn/issues/3)
-and [contracts/ownership #4](https://github.com/CoffeesoftDotDev/MerlAIn/issues/4),
-then [local foundations #5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5).
-The [readiness guide](docs/implementation-readiness.md) explains when identity,
-campaign backend and UI work can proceed in parallel.
+Image search, campaigns and campaign entities, and other users come later. Build order: an
+agent in DevUI on synthetic text, then the real book, then the web interface.
+
+| Area | Choice recorded on 2026-12-29 |
+| --- | --- |
+| Agent and backend | .NET (the PRD asks for Microsoft Agent Framework and MCP) |
+| Web interface | React and Vite |
+| Models | Embeddings run locally by default; the remote LLM is configurable |
+| Object storage | S3-compatible, Garage by default ([ADR 0001](docs/planning/adrs/0001-stockage-objet-s3.md), proposed) |
+| Access | Local account behind the operator's HTTPS proxy ([ADR 0002](docs/planning/adrs/0002-protection-acces-comptes-locaux.md), proposed) |
+
+Still open: the search engine (PostgreSQL with Meilisearch or with pgvector) and the embedding
+model, to be compared in a retrieval prototype, and deployment secrets and backup. Requirements
+and gaps with the PRD are in the
+[requirements addendum](docs/product/prd/merlain-rulebook-mvp-requirements-addendum.md).
+
+GitHub issues #3 to #11 still describe an earlier campaign-first slice and have not been
+reconciled with this milestone.
 
 ## Repository contents
 
 | Path | Contents |
 | --- | --- |
 | `README.md` | Current project entry point |
-| `docs/` | Handoff, decision records, architecture decision records, design notes, product documents, readiness guidance and clearly marked historical documentation |
+| `docs/` | Handoff, decision records, architecture decision records, design notes, product documents and clearly marked historical documentation |
 | `prototypes/grimoire-mock/` | Clickable single-file design prototype with invented content, its headless checks and screenshots; no application code |
 | `.copilot-tracking/` | Local, git-ignored Copilot workflow records. Records tracked earlier (PRD reviews, research, plans, squad records) remain in Git history up to commit `5b48467` |
 | `.github/copilot-instructions.md` | Repository instructions for the RPI workflow |
 | `.github/copilot/settings.json` | Offers the HVE Core plugin to everyone who opens the repository |
-| `.github/instructions/` | Retained Copilot authoring guidance; reconcile stack-specific rules before coding |
+| `.github/instructions/` | Copilot authoring guidance for .NET, containers, accessibility and AI work |
 | `.gitignore` | Repository hygiene, including local secrets and generated-file exclusions |
 
-The [former scaffold README](docs/history/scaffold-readme.md) and
-[former module guide](docs/history/module-authoring.md) are preserved for provenance.
-Their commands and architecture are not current instructions. Historical references
+The [former scaffold README](docs/history/scaffold-readme.md),
+[former module guide](docs/history/module-authoring.md) and
+[campaign-first readiness guide](docs/history/implementation-readiness.md) are preserved for
+provenance. Their commands, architecture and work order are not current instructions. Historical references
 to removed files can be examined at
 [the pre-cleanup commit 5025421](https://github.com/CoffeesoftDotDev/MerlAIn/tree/5025421320d06162bcde319da9f9b32d1a0e1224).
 

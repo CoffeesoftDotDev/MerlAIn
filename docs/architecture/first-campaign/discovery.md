@@ -20,7 +20,7 @@ Repository evidence:
 
 - The root [README](../../../README.md) says this branch is specifications-only:
   the former application, build tooling, and runtime infrastructure were removed.
-- [Implementation readiness](../../implementation-readiness.md) says old
+- [Implementation readiness](../../history/implementation-readiness.md) (archived) says old
   `apps/`, `libs/`, `infra/`, Compose, and runtime references are historical or
   candidate future locations, not current files. The former scaffold does not
   establish the new service boundaries.
@@ -90,7 +90,7 @@ candidate split to test against contributor ownership and Dapr needs:
 
 | Candidate boundary | Candidate responsibility and owned data | Not established yet |
 | --- | --- | --- |
-| Web client | GM/player screens, form state, accessible navigation, and calls to the approved application interface. It is not an authorization authority. | Framework, public routing/API entrypoint, and whether a backend-for-frontend is needed. |
+| Web client | GM/player screens, form state, accessible navigation, and calls to the approved application interface. It is not an authorization authority. | Public routing/API entrypoint and whether a backend-for-frontend is needed. React with Vite was chosen on 2026-12-29. |
 | Identity service | Local account credentials, configured OIDC identity mapping, authentication/session lifecycle, and a stable authenticated subject. It must not infer campaign roles from login method or email. | Bootstrap/recovery/linking policy, session/token format, and whether identity is a separate deployable service in the first slice. |
 | Campaign service | Campaign metadata, membership/role assignments, private ideas, scene drafts, publication state/audience, and enforcement of campaign-content access. | Role-change operation, publication API details, persistence technology, and whether the service also owns a query/projection interface. |
 
@@ -523,8 +523,8 @@ separates current documentation evidence from possible future code paths.
 
 | Scope | Current repository evidence | Candidate future path/owner | Constraint to resolve in #4 |
 | --- | --- | --- | --- |
-| Discovery record | `docs/implementation-readiness.md` exists; this draft is new. | `docs/architecture/first-campaign/discovery.md` — platform architecture/technical lead. | Review and freeze only after #3 decisions and contract review. |
-| Web client and backend-for-frontend | No web app or package manifest exists. | `apps/web/` — frontend owner; owns the same-origin browser boundary and API routing. | Framework and exact proxy/session implementation remain open. |
+| Discovery record | `docs/history/implementation-readiness.md` exists (archived); this draft is new. | `docs/architecture/first-campaign/discovery.md` — platform architecture/technical lead. | Review and freeze only after #3 decisions and contract review. |
+| Web client and backend-for-frontend | No web app or package manifest exists. | `apps/web/` — frontend owner; owns the same-origin browser boundary and API routing. | Exact proxy/session implementation remains open (React with Vite chosen on 2026-12-29). |
 | Identity | No identity service or schema exists. | `services/identity/` — identity owner. | Exact boundary, principal contract, credentials/session storage, and migration ownership remain open. |
 | Campaign domain | No campaign API, schema, or migration exists. | `services/campaigns/` — campaign owner. | Own campaign, membership, private-note, scene, and publication data if this candidate service is accepted. |
 | Shared contract | No runtime contract directory exists. | `contracts/first-campaign/v1/` — foundations owner initially, then integration owner; OpenAPI and fixtures. | Single editor/approver; no competing schema writers. |
@@ -603,10 +603,10 @@ These are evaluation prompts, not architecture decisions.
 Technical questions to keep distinct from #3 policy decisions include
 service/language boundaries, API/contract encoding, session and token handling,
 service addressing, Dapr invocation needs, persistence technology and
-service-owned schema layout, revision mechanism, Compose profiles, and
-framework-instruction overlap. The PRD records E10 as future technical
-discovery and the readiness guide notes that retained stack instructions do
-not select the implementation stack.
+service-owned schema layout, revision mechanism, and Compose profiles. The PRD
+records E10 as future technical discovery. The framework-instruction overlap noted
+by the archived readiness guide was resolved on 2026-12-29 by removing the
+conflicting files; .NET and React with Vite were chosen then.
 
 ## 10. Review gates and handoff
 
@@ -646,7 +646,7 @@ credentials, or real user data are included.
   CON-CORE-001/002/006; R01/R02 and E01/E02/E10.
 - [Issue #3 policy decision record](../../../docs/decisions/first-campaign-policies.md):
   decision-maker-reviewed first-campaign policies.
-- [Implementation readiness](../../implementation-readiness.md): current
+- [Implementation readiness](../../history/implementation-readiness.md) (archived):
   specifications-only baseline, work dependencies, and historical-path warning.
 
 AI-assisted discovery draft. The user reviewed the proposal; the complete
