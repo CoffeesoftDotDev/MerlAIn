@@ -13,9 +13,14 @@ previous machine; what is needed to continue is carried here and in the linked d
 
 - **No application code.** The repository holds specifications, decisions and one clickable,
   single-file [design mock](design/grimoire-tablet-mock.md) (version P20) with invented content.
+- **Requirements and architecture:** the first milestone is single-user and is tested from the
+  tablet over the local network
+  ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Three
+  architecture decision records (ADRs) are proposed; none is accepted.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
-- **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14.
+- **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14
+  (C4 is answered).
   Nothing from it is implemented.
 - **Mock review:** the second review of P20 found one medium and four low findings (below).
 - **Not reconciled:** GitHub issues #3 to #11 and the
@@ -42,8 +47,9 @@ previous machine; what is needed to continue is carried here and in the linked d
 4. Optionally run the checks (Node.js 22 or later and Microsoft Edge); see
    [Checking it again](design/grimoire-tablet-mock.md#checking-it-again). On 2026-12-29 they
    ended with `PASS: 89 checks`.
-5. **Services:** nothing to deploy yet. When there is, the service dependencies are deployed
-   from the `Justrebl/homelab` repository (private; you need access to it).
+5. **Services:** nothing to deploy yet. Docker Compose is meant to serve from development
+   on. The owner's own instance takes its service dependencies from the `Justrebl/homelab`
+   repository (private; you need access to it).
 
 Machine-specific, to check again: the old machine's records disagree about a container engine
 (one found none, a later one found Podman). Access to a Microsoft Foundry deployment was never
@@ -64,8 +70,16 @@ confirmed. Keep credentials out of the repository (`.env` is ignored).
 | Raconter | Preparation and recap, not play. Above a confidence threshold link automatically, otherwise ask. Flag an undescribed branch, invent nothing. Resolve descriptions, not only names. |
 | Graph and trail | Colour and icon per entity type, navigation trail, Chat and Graph as independent starting points. |
 | Mock test timer | Removed. |
-| Services | Dependencies are deployed from `Justrebl/homelab`. |
+| Services | The owner's own instance takes its dependencies from `Justrebl/homelab`. |
+| First milestone | Single user. Includes a deployed instance on the local network, tested from the tablet. Docker Compose is used from development on, then by anyone who wants simpler deployment. The owner's own host (an LXC) is personal setup, not a project requirement. |
+| Object storage | S3-compatible. Garage is provided by default; an existing S3 service can be used instead ([ADR 0001](planning/adrs/0001-stockage-objet-s3.md)). |
+| Access, first milestone | One local account. HTTPS comes from the operator's own reverse proxy; the project ships none ([ADR 0002](planning/adrs/0002-protection-acces-comptes-locaux.md)). |
+| Service communication | Dapr is the target, introduced after the first milestone ([ADR 0003](planning/adrs/0003-communications-internes-dapr.md)). |
+| Library and campaigns, later | Books are common to all signed-in users; campaign assets stay in their campaign. Linking books to a campaign limits search there. A GM is a player who created a campaign or was promoted; a campaign has one or more GMs. |
 | Open source | Usable by anyone later: self-hostable, provider-neutral. |
+
+ADRs 0001 to 0003 record choices the GM made in a session. Their status stays « proposed »
+until they are reviewed.
 
 Accepted earlier, for the campaign slice: [identity, membership and publication
 policies](decisions/first-campaign-policies.md).
@@ -80,10 +94,11 @@ indexes), no secret, no personal data. Each user imports their own copy.
   NPC path end to end.
 - Automatic links stay visible and can be undone; doubts are gathered at the end of a story.
 - Technical candidates: Python agent, React and Vite, Meilisearch, Docling, Foundry as the
-  first configurable model profile. None was assembled or tested.
+  first configurable model profile. For storage and search, PostgreSQL with Meilisearch is to
+  be compared with PostgreSQL with pgvector. None was assembled or tested.
 - Sheet safety: an unfound value shows « non trouvé », the original page image is the check,
   and a manual correction survives a new extraction.
-- The recommended option of each choice C1 to C14, in the table below.
+- The recommended option of each open choice from C1 to C14, in the table below.
 
 ## Simulated in the mock
 
@@ -120,13 +135,13 @@ before card extraction).
 | C1 | Canon and automatic linking: always validate, link as « proposed » above the threshold, or accept automatically | Proposed link, validated in batch | The GM asked for automatic linking; the blueprint asks for validation before canon. |
 | C2 | Tablet everywhere, tablet for rules and console with a desktop Studio, or desktop first | Middle option | The GM asked for tablet first. |
 | C3 | What gates the chat: the DevUI-first PRD, or issues #3 to #5 first | DevUI-first PRD | The decision record already overrides #3 to #5 for the first milestone; the plan asks to confirm. |
-| C4 | Tablet access: protected local network, or loopback only | Local network with access code and encryption | Loopback means a separate tablet cannot read the book. |
+| C4 | Tablet access: protected local network, or loopback only | Local network with access code and encryption | **Answered on 2026-12-29:** local network, one local account, HTTPS through the operator's reverse proxy, no access code ([ADR 0002](planning/adrs/0002-protection-acces-comptes-locaux.md), proposed). |
 | C5 | UI stack: Next.js or React and Vite | React and Vite | Deferred to the web interface phase. |
 | C6 | Agent language: Python or .NET | Python | |
 | C7 | Book edition, language, and whether a text PDF exists | None | Title named; an earlier plan recorded 2nd edition, third printing. |
 | C8 | Cockpit prototype after the web interface, or in parallel | After | |
 | C9 | The PRD's generation priority: postpone, or full before the cockpit | Postpone; NPC only | |
-| C10 | Identity for the NPC path: one local GM, or accounts and roles | One local GM, accounts before any player | |
+| C10 | Identity for the NPC path: one local GM, or accounts and roles | One local GM, accounts before any player | The first milestone has one local account (ADR 0002). |
 | C11 | Which entities get a card: creatures only, or more | Creatures only | |
 | C12 | Occurrence search with a single field | « All occurrences » link and fallback | Asked for earlier by the GM; the concept review left Ctrl+F out of the first screen. |
 | C13 | Cards usable at once marked « non vérifié », or all reviewed first | Usable, corrected over time | |
@@ -138,8 +153,17 @@ before card extraction).
 - Campaign notes inside rulebook answers: shown in the mock, not decided for the first milestone.
 - The « under 20 seconds » target is not confirmed, and no real question has been timed.
 - No licence file yet.
+- ADRs 0001 to 0003 await review. Still without an ADR: storage and search for retrieval,
+  models and embeddings, resilient import and OCR, language, interface, agent and MCP, and
+  deployment, secrets and backup
+  ([addendum, section 5](product/prd/merlain-rulebook-mvp-requirements-addendum.md#5-décisions-darchitecture)).
+- The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
+  the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is
   unidentified and does not cover card extraction or occurrence search.
+- That PRD also still limits its first profile to the host machine, without application
+  authentication or remote deployment (CON-MVP-004, NFR-MVP-001); amend it once ADR 0002 is
+  accepted.
 
 ## Wanted but not planned
 
@@ -155,14 +179,16 @@ before card extraction).
 ## Next steps
 
 1. Set up the new machine and check HVE Core (above).
-2. Try the mock on a real tablet: the five questions, portrait with the keyboard open, label
+2. Review ADRs 0001 to 0003, then decide the language and the models that the retrieval
+   prototype needs.
+3. Try the mock on a real tablet: the five questions, portrait with the keyboard open, label
    legibility. Note 5 to 10 real questions with their page and the time taken on paper, without
    copying book text into the repository.
-3. Decide RV-001 placement and the scope of book browsing, then ask for a plan (`/rpi
+4. Decide RV-001 placement and the scope of book browsing, then ask for a plan (`/rpi
    phase=plan`); it needs your « go » before implementation. Include the RV-002 check.
-4. Answer C1 to C14, starting with C1 to C4, C6 and C9.
-5. Confirm the book edition and language (C7) and check model access.
-6. Align the README milestone, the issues and the PRDs with the direction; choose a licence.
+5. Answer the remaining choices of C1 to C14, starting with C1 to C3, C6 and C9.
+6. Confirm the book edition and language (C7) and check model access.
+7. Align the README milestone, the issues and the PRDs with the direction; choose a licence.
 
 ## Notes from the paused build session
 
@@ -194,6 +220,8 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [UX plan](design/ux/ux-studio-console-plan.md), [needs](design/ux/rulebook-consultation-needs.md), [screen structure](design/ux/cockpit-and-rules-chat-structure.md) | Proposed, in French |
 | [Product blueprint](product/RPG_GM_Assistant_Product_UX_Blueprint.md) | The user's product and UX intent |
 | [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Unapproved draft behind the first milestone |
+| [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone, gaps with the PRD and architecture subjects; unapproved draft, in French |
+| ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md) | S3 storage, access protection, Dapr; proposed, in French |
 | [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product

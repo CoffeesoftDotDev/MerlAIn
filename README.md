@@ -15,6 +15,10 @@ milestone**, and the cockpit (Campaign Studio, Live GM Console, agent-assisted N
 comes after. This departs from the campaign-first milestone described below and from the
 issue order in the readiness guide, which have not been reconciled with it yet.
 
+That first milestone is single-user. It includes an instance deployed on the local network and
+used from a tablet, and Docker Compose serves from development on. See the
+[requirements addendum](docs/product/prd/merlain-rulebook-mvp-requirements-addendum.md).
+
 **Resuming the work, for example from another machine? Start with the
 [handoff](docs/handoff.md):** what is decided, proposed, simulated and open, and the next steps.
 
@@ -33,6 +37,8 @@ and holds only local workflow records.
 | [Handoff](docs/handoff.md) | Entry point to resume the work |
 | [Product blueprint](docs/product/RPG_GM_Assistant_Product_UX_Blueprint.md) | Product, UX and agent intent |
 | [Rulebook MVP PRD](docs/product/prd/merlain-rulebook-mvp-prd.md) | Draft for the first milestone (from `feat/scaffolding`) |
+| [Requirements addendum](docs/product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone and its gaps with that PRD; unapproved draft, in French |
+| Architecture decision records: [S3 storage](docs/planning/adrs/0001-stockage-objet-s3.md), [access protection](docs/planning/adrs/0002-protection-acces-comptes-locaux.md), [Dapr](docs/planning/adrs/0003-communications-internes-dapr.md) | Proposed, not accepted; in French |
 | [Core PRD](docs/product/prd/merlain-prd-v0.1.md) | Campaigns, characters, permissions, imports, optional AI, exports and acceptance criteria |
 | [Session-memory PRD](docs/product/prd/merlain-session-memory-prd.md) | Audio transcription, Graphiti/GraphRAG, Storyteller summaries and orchestration |
 | [Implementation readiness](docs/implementation-readiness.md) | Remaining decisions, team issue dependencies and the new baseline |
@@ -45,7 +51,8 @@ missing evidence. Merging documentation does not approve its recommendations.
 
 - An administrator selects the enabled capabilities. Frontend and server composition
   target polyglot services communicating through Dapr, deployed exclusively through
-  local Docker Compose.
+  local Docker Compose. Dapr comes after the rulebook-chat milestone
+  ([ADR 0003](docs/planning/adrs/0003-communications-internes-dapr.md), proposed).
 - Configured external dependencies are permitted, including remote Authentik/OIDC,
   data services and AI endpoints. Local application deployment does not mean that
   every dependency or data transfer stays on the same machine.
@@ -88,7 +95,7 @@ campaign backend and UI work can proceed in parallel.
 | Path | Contents |
 | --- | --- |
 | `README.md` | Current project entry point |
-| `docs/` | Handoff, decision records, design notes, product documents, readiness guidance and clearly marked historical documentation |
+| `docs/` | Handoff, decision records, architecture decision records, design notes, product documents, readiness guidance and clearly marked historical documentation |
 | `prototypes/grimoire-mock/` | Clickable single-file design prototype with invented content, its headless checks and screenshots; no application code |
 | `.copilot-tracking/` | Local, git-ignored Copilot workflow records. Records tracked earlier (PRD reviews, research, plans, squad records) remain in Git history up to commit `5b48467` |
 | `.github/copilot-instructions.md` | Repository instructions for the RPI workflow |
