@@ -20,7 +20,7 @@ previous machine; what is needed to continue is carried here and in the linked d
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
 - **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14
-  (C4 is answered).
+  (C4, C5 and C6 are answered).
   Nothing from it is implemented.
 - **Mock review:** the second review of P20 found one medium and four low findings (below).
 - **Not reconciled:** GitHub issues #3 to #11 and the
@@ -75,6 +75,9 @@ confirmed. Keep credentials out of the repository (`.env` is ignored).
 | Object storage | S3-compatible. Garage is provided by default; an existing S3 service can be used instead ([ADR 0001](planning/adrs/0001-stockage-objet-s3.md)). |
 | Access, first milestone | One local account. HTTPS comes from the operator's own reverse proxy; the project ships none ([ADR 0002](planning/adrs/0002-protection-acces-comptes-locaux.md)). |
 | Service communication | Dapr is the target, introduced after the first milestone ([ADR 0003](planning/adrs/0003-communications-internes-dapr.md)). |
+| Language and interface | .NET for the agent and backend; React and Vite for the web interface. |
+| Models | Embeddings run locally by default; the remote LLM is configurable. |
+| OCR and images | OCR is part of the first milestone. Image search (by visual description, similar images) comes later. |
 | Library and campaigns, later | Books are common to all signed-in users; campaign assets stay in their campaign. Linking books to a campaign limits search there. A GM is a player who created a campaign or was promoted; a campaign has one or more GMs. |
 | Open source | Usable by anyone later: self-hostable, provider-neutral. |
 
@@ -93,9 +96,9 @@ indexes), no secret, no personal data. Each user imports their own copy.
   agent on synthetic text, real book and extraction, web interface, cockpit prototype, then one
   NPC path end to end.
 - Automatic links stay visible and can be undone; doubts are gathered at the end of a story.
-- Technical candidates: Python agent, React and Vite, Meilisearch, Docling, Foundry as the
-  first configurable model profile. For storage and search, PostgreSQL with Meilisearch is to
-  be compared with PostgreSQL with pgvector. None was assembled or tested.
+- Technical candidates: Meilisearch, Docling (in its own `docling-serve` container, called over
+  HTTP), Foundry as the first configurable model profile. For storage and search, PostgreSQL
+  with Meilisearch is to be compared with PostgreSQL with pgvector. None was assembled or tested.
 - Sheet safety: an unfound value shows « non trouvé », the original page image is the check,
   and a manual correction survives a new extraction.
 - The recommended option of each open choice from C1 to C14, in the table below.
@@ -136,8 +139,8 @@ before card extraction).
 | C2 | Tablet everywhere, tablet for rules and console with a desktop Studio, or desktop first | Middle option | The GM asked for tablet first. |
 | C3 | What gates the chat: the DevUI-first PRD, or issues #3 to #5 first | DevUI-first PRD | The decision record already overrides #3 to #5 for the first milestone; the plan asks to confirm. |
 | C4 | Tablet access: protected local network, or loopback only | Local network with access code and encryption | **Answered on 2026-12-29:** local network, one local account, HTTPS through the operator's reverse proxy, no access code ([ADR 0002](planning/adrs/0002-protection-acces-comptes-locaux.md), proposed). |
-| C5 | UI stack: Next.js or React and Vite | React and Vite | Deferred to the web interface phase. |
-| C6 | Agent language: Python or .NET | Python | |
+| C5 | UI stack: Next.js or React and Vite | React and Vite | **Answered on 2026-12-29:** React and Vite. |
+| C6 | Agent language: Python or .NET | Python | **Answered on 2026-12-29:** .NET. |
 | C7 | Book edition, language, and whether a text PDF exists | None | Title named; an earlier plan recorded 2nd edition, third printing. |
 | C8 | Cockpit prototype after the web interface, or in parallel | After | |
 | C9 | The PRD's generation priority: postpone, or full before the cockpit | Postpone; NPC only | |
@@ -153,10 +156,11 @@ before card extraction).
 - Campaign notes inside rulebook answers: shown in the mock, not decided for the first milestone.
 - The « under 20 seconds » target is not confirmed, and no real question has been timed.
 - No licence file yet.
-- ADRs 0001 to 0003 await review. Still without an ADR: storage and search for retrieval,
-  models and embeddings, resilient import and OCR, language, interface, agent and MCP, and
-  deployment, secrets and backup
+- ADRs 0001 to 0003 await review; the GM keeps them « proposed » for now. Still without an ADR:
+  storage and search for retrieval, models and embeddings, resilient import and OCR, language,
+  interface, agent and MCP, and deployment, secrets and backup
   ([addendum, section 5](product/prd/merlain-rulebook-mvp-requirements-addendum.md#5-décisions-darchitecture)).
+- The first book has selectable text, so testing OCR needs a scanned test document.
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is
@@ -179,14 +183,14 @@ before card extraction).
 ## Next steps
 
 1. Set up the new machine and check HVE Core (above).
-2. Review ADRs 0001 to 0003, then decide the language and the models that the retrieval
-   prototype needs.
+2. Choose an embedding model, then compare Meilisearch with pgvector in a retrieval prototype.
+   Review ADRs 0001 to 0003 when convenient.
 3. Try the mock on a real tablet: the five questions, portrait with the keyboard open, label
    legibility. Note 5 to 10 real questions with their page and the time taken on paper, without
    copying book text into the repository.
 4. Decide RV-001 placement and the scope of book browsing, then ask for a plan (`/rpi
    phase=plan`); it needs your « go » before implementation. Include the RV-002 check.
-5. Answer the remaining choices of C1 to C14, starting with C1 to C3, C6 and C9.
+5. Answer the remaining choices of C1 to C14, starting with C1 to C3 and C9.
 6. Confirm the book edition and language (C7) and check model access.
 7. Align the README milestone, the issues and the PRDs with the direction; choose a licence.
 
@@ -199,7 +203,8 @@ verified or tested: PyPI versions on 2026-12-29 of `agent-framework` 1.29.0,
 4.2.12, `fastembed` 0.10.0, `sentence-transformers` 6.3.0, `meilisearch-mcp` 0.7.0. To check:
 DevUI persistence, authentication and binding; Responses with application credentials;
 Meilisearch's experimental MCP route against a small local adapter; local multilingual
-embeddings. Merging `feat/scaffolding` (diverged at `02e1330`) was not tried.
+embeddings. Merging `feat/scaffolding` (diverged at `02e1330`) was not tried. The language
+chosen since is .NET, so these Python package versions are history only.
 
 ## Not transferred
 
