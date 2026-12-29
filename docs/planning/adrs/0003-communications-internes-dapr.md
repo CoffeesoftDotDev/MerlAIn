@@ -189,7 +189,7 @@ appelant ; un validateur de jetons `jwks` serait à ajouter.
 |--------|-------------|
 | La bascule n'a jamais lieu ou coûte trop cher | Déclencheur lié à l'issue #5 ; interface interne dès le jalon 1. |
 | Un besoin d'import résilient pousse vers Dapr Workflow dès le jalon 1 | L'ADR des imports ne le suppose pas ; le retenir oblige à réviser cette décision. |
-| Un conteneur compromis intercepte le trafic en clair du réseau partagé | Durcissement proposé : retirer la capacité `NET_RAW` (`cap_drop`) et séparer les réseaux Compose. |
+| Un conteneur compromis intercepte le trafic en clair du réseau partagé | Durcissement proposé : retirer la capacité `NET_RAW` (`cap_drop`). |
 
 ## Rollback / Exit Strategy
 
