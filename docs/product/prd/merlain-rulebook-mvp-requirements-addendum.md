@@ -1,32 +1,36 @@
 ---
-title: "MerlAIn - Addendum d'exigences : jalon local mono-utilisateur"
+title: "MerlAIn - Addendum d'exigences : premier jalon mono-utilisateur"
 description: Exigences exprimées le 2026-12-29, en complément du PRD livre de règles. Brouillon non approuvé.
 status: draft
-version: 0.1.0
+version: 0.2.0
 parent_prd: merlain-rulebook-mvp
 created_date: 2026-12-29
 review_status: pending
 approval_status: not-approved
 ---
 
-# Addendum : exigences du jalon local
+# Addendum : exigences du premier jalon
 
 > [!NOTE]
 > Brouillon non approuvé. Il consigne les exigences exprimées par le propriétaire du produit
 > le 2026-12-29, en complément du [PRD livre de règles v0.2.1](merlain-rulebook-mvp-prd.md)
 > et du [document de reprise](../../handoff.md). Il ne les modifie pas, ne les remplace pas et
-> ne fixe aucun choix technique. Les écarts avec ces documents sont listés en section 4.
+> ne fixe aucun choix technique au-delà de ceux exprimés par le propriétaire. Les écarts avec
+> ces documents sont listés en section 4.
 
 ## 1. Périmètre
 
-La première implémentation choisie est un **jalon local mono-utilisateur**. L'accès réseau
-multi-utilisateur (tablette, joueurs) vient après.
+Le premier jalon est **mono-utilisateur**. Il comprend l'exécution locale et une **version
+déployée** sur un serveur du réseau local, testable depuis une tablette. **Docker Compose**
+sert dès le développement, puis à qui veut simplifier son déploiement. La cible d'essai du
+propriétaire (un conteneur LXC de son serveur personnel) relève de sa propre configuration et
+n'ajoute aucune exigence au projet. L'accès de plusieurs utilisateurs (joueurs) vient après.
 
 La section 2 concerne ce jalon. La section 3 décrit la cible suivante : elle n'est pas à
-construire maintenant, mais la conception ne doit pas l'empêcher. Le découpage du jalon local
+construire maintenant, mais la conception ne doit pas l'empêcher. Le découpage du premier jalon
 par rapport au jalon technique DevUI et aux priorités P1/P2 du PRD reste à confirmer (E8).
 
-## 2. Exigences du jalon local
+## 2. Exigences du premier jalon
 
 ### Déploiement et dépendances
 
@@ -38,6 +42,7 @@ par rapport au jalon technique DevUI et aux priorités P1/P2 du PRD reste à con
 | LOC-04 | Sans fournisseur de modèles, la consultation des campagnes, des entités et des PDF de règles, la recherche plein texte et les fonctions sans IA générative restent utilisables. Les recherches sémantique et visuelle relèvent de LOC-12. |
 | LOC-05 | Limiter les dépendances au nécessaire et préférer l'open source quand il couvre davantage de fonctions requises. |
 | LOC-06 | La solution reste utilisable par d'autres : auto-hébergeable et neutre vis-à-vis des fournisseurs, comme le retient déjà la [reprise](../../handoff.md). |
+| LOC-18 | L'application s'exécute en plusieurs conteneurs décrits avec Docker Compose, utilisé dès le développement puis proposé à qui veut simplifier son déploiement. Le jalon comprend une instance déployée sur un serveur du réseau local, utilisable depuis une tablette. |
 
 ### Stockage
 
@@ -65,7 +70,7 @@ par rapport au jalon technique DevUI et aux priorités P1/P2 du PRD reste à con
 | LOC-16 | Toute réponse appuyée sur un livre indique sa page source dans le PDF. Si plusieurs pages sont utilisées, toutes sont indiquées ; celle du passage le plus pertinent s'ouvre d'abord et les autres restent accessibles. |
 | LOC-17 | Si aucun passage n'est suffisamment pertinent, l'application indique qu'aucune réponse fiable n'a été trouvée. |
 
-## 3. Cible après le jalon local
+## 3. Cible après le premier jalon
 
 | Id | Exigence |
 | --- | --- |
@@ -82,14 +87,14 @@ par rapport au jalon technique DevUI et aux priorités P1/P2 du PRD reste à con
 
 | Id | Écart constaté | Source comparée | À trancher |
 | --- | --- | --- | --- |
-| E1 | Le profil initial du PRD est limité à la machine hôte, sans authentification, alors que le produit vise d'abord la tablette. Une tablette distincte, ou un navigateur face à un serveur sans écran, n'y accède pas en l'état. | PRD CON-MVP-004 et NFR-MVP-001 ; reprise (tablette d'abord ; point ouvert C4) | Accès loopback seul pour ce jalon, ou accès réseau protégé ? |
+| E1 | Le premier jalon doit être utilisable depuis une tablette, alors que le profil initial du PRD est local, limité à la machine hôte, sans authentification ni déploiement distant. L'accès réseau est désormais requis (point C4 de la reprise). | PRD CON-MVP-004 et NFR-MVP-001 ; reprise (C4) | Quelle protection (le plan UX recommande un code d'accès et le chiffrement) ? Le PRD est à amender ; les services internes restent non publics (NFR-MVP-002). |
 | E2 | Des services du réseau local peuvent être obligatoires, alors que le PRD décrit une installation locale stricte. | PRD CON-MVP-003 et NFR-MVP-001 | Quels services peuvent être distants, et avec quelle protection ? |
 | E3 | Après un échec OCR partiel, les pages réussies doivent être disponibles ; le PRD bloque l'activation de la révision. | PRD AC-MVP-005 | « Disponibles » inclut-il la recherche ? Si oui, autoriser une activation partielle, clairement signalée. |
 | E4 | La bibliothèque est commune ; le PRD crée des documents privés. | PRD FR-MVP-001 | À reformuler pour le multi-utilisateur. |
-| E5 | Le PRD prévoit la relecture, la correction et l'approbation du Markdown avant activation ; la correction manuelle durable du texte OCR n'est demandée que plus tard. | PRD FR-MVP-002, FR-MVP-003 et AC-MVP-006 | La relecture et la correction du Markdown font-elles partie du jalon local ? |
+| E5 | Le PRD prévoit la relecture, la correction et l'approbation du Markdown avant activation ; la correction manuelle durable du texte OCR n'est demandée que plus tard. | PRD FR-MVP-002, FR-MVP-003 et AC-MVP-006 | La relecture et la correction du Markdown font-elles partie du premier jalon ? |
 | E6 | La recherche d'images, la recherche français-anglais, le stockage S3, la reprise d'un import après redémarrage et la recherche plein texte sans fournisseur ne sont pas exigés par le PRD. | PRD section 6 | Les intégrer au PRD ou les garder dans cet addendum ? |
 | E7 | Le PRD recommande des embeddings locaux ; un fournisseur cloud est autorisé. | PRD section 3 | Profil par défaut, à fixer avec l'ADR 2. |
-| E8 | Le premier jalon technique du PRD utilise DevUI et un corpus Markdown synthétique ; la section 2 inclut l'import PDF, l'OCR et la recherche d'images. | PRD sections 1 et 8 ; [décision « chat d'abord »](../../decisions/rulebook-chat-first.md) | Ordre et contenu du jalon local ? |
+| E8 | Le premier jalon technique du PRD utilise DevUI, publié sur loopback seulement, et un corpus Markdown synthétique ; la section 2 inclut l'import PDF, l'OCR, la recherche d'images et l'usage depuis une tablette, qui demande donc une interface web. | PRD sections 1 et 8 ; [décision « chat d'abord »](../../decisions/rulebook-chat-first.md) | Ordre et contenu du premier jalon ? |
 | E9 | Le premier livre a du texte sélectionnable : il ne permet pas à lui seul de tester l'OCR. | Reprise | Prévoir un document scanné de test. |
 | E10 | Une bibliothèque commune rend un exemplaire importé lisible par les autres utilisateurs, alors que la reprise prévoit que chacun importe le sien. | Reprise ; PRD NFR-MVP-006 | Droits à vérifier avant le multi-utilisateur (ceci n'est pas un avis juridique). |
 | E11 | Le PRD retient l'API Responses d'un endpoint Microsoft Foundry ; la solution doit rester neutre vis-à-vis des fournisseurs. | PRD CON-MVP-006 ; reprise (Foundry proposé comme premier profil configurable) | Confirmer que Foundry n'est qu'un profil parmi d'autres (ADR 2). |
@@ -106,10 +111,10 @@ Aucun ADR n'est rédigé ni accepté.
 | 1 | Stockage et recherche documentaire pour le RAG | PostgreSQL + Meilisearch (candidat prioritaire du prototype) à comparer à PostgreSQL + pgvector | Le code définitif |
 | 2 | Modèles et embeddings | Non traité | Le prototype |
 | 3 | Imports résilients et OCR | Besoins cadrés ; Docling et un suivi des tâches dans PostgreSQL sont des pistes | Le code d'import |
-| 4 | Stockage S3 | Besoin cadré, solutions non comparées | La livraison d'un Docker Compose |
-| 5 | Authentification | Règles acceptées, technique ouverte | Tout accès réseau |
+| 4 | Stockage S3 | Besoin cadré, solutions non comparées | Le premier Docker Compose qui embarque le stockage objet |
+| 5 | Authentification | Règles acceptées, technique ouverte | Tout accès réseau, dont la tablette au premier jalon |
 | 6 | Langage, interface, agent et MCP | Candidats seulement (Python, React et Vite) ; le PRD demande Agent Framework et MCP | Le code applicatif |
-| 7 | Déploiement, secrets et sauvegarde | À peine abordé | L'import de données réelles |
+| 7 | Déploiement, secrets et sauvegarde | Docker Compose demandé (LOC-18) ; secrets et sauvegarde à peine abordés | L'import de données réelles et le déploiement du premier jalon |
 
 Redis (cache et publication/abonnement) reste une piste : sans lui, les imports et leur suivi
 continueraient en mode dégradé, sans cache ni notifications en temps réel. GraphRAG n'a pas

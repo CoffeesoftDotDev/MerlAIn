@@ -42,8 +42,9 @@ previous machine; what is needed to continue is carried here and in the linked d
 4. Optionally run the checks (Node.js 22 or later and Microsoft Edge); see
    [Checking it again](design/grimoire-tablet-mock.md#checking-it-again). On 2026-12-29 they
    ended with `PASS: 89 checks`.
-5. **Services:** nothing to deploy yet. When there is, the service dependencies are deployed
-   from the `Justrebl/homelab` repository (private; you need access to it).
+5. **Services:** nothing to deploy yet. Docker Compose is meant to serve from development
+   on. The owner's own instance takes its service dependencies from the `Justrebl/homelab`
+   repository (private; you need access to it).
 
 Machine-specific, to check again: the old machine's records disagree about a container engine
 (one found none, a later one found Podman). Access to a Microsoft Foundry deployment was never
@@ -64,7 +65,8 @@ confirmed. Keep credentials out of the repository (`.env` is ignored).
 | Raconter | Preparation and recap, not play. Above a confidence threshold link automatically, otherwise ask. Flag an undescribed branch, invent nothing. Resolve descriptions, not only names. |
 | Graph and trail | Colour and icon per entity type, navigation trail, Chat and Graph as independent starting points. |
 | Mock test timer | Removed. |
-| Services | Dependencies are deployed from `Justrebl/homelab`. |
+| Services | The owner's own instance takes its dependencies from `Justrebl/homelab`. |
+| First milestone | Includes a deployed instance on the local network, tested from the tablet. Docker Compose is used from development on, then by anyone who wants simpler deployment. The owner's own host (an LXC) is personal setup, not a project requirement. |
 | Open source | Usable by anyone later: self-hostable, provider-neutral. |
 
 Accepted earlier, for the campaign slice: [identity, membership and publication
@@ -120,7 +122,7 @@ before card extraction).
 | C1 | Canon and automatic linking: always validate, link as « proposed » above the threshold, or accept automatically | Proposed link, validated in batch | The GM asked for automatic linking; the blueprint asks for validation before canon. |
 | C2 | Tablet everywhere, tablet for rules and console with a desktop Studio, or desktop first | Middle option | The GM asked for tablet first. |
 | C3 | What gates the chat: the DevUI-first PRD, or issues #3 to #5 first | DevUI-first PRD | The decision record already overrides #3 to #5 for the first milestone; the plan asks to confirm. |
-| C4 | Tablet access: protected local network, or loopback only | Local network with access code and encryption | Loopback means a separate tablet cannot read the book. |
+| C4 | Tablet access: protected local network, or loopback only | Local network with access code and encryption | **Partly answered on 2026-12-29:** the first milestone is tested from the tablet over the local network. The protection is not confirmed. |
 | C5 | UI stack: Next.js or React and Vite | React and Vite | Deferred to the web interface phase. |
 | C6 | Agent language: Python or .NET | Python | |
 | C7 | Book edition, language, and whether a text PDF exists | None | Title named; an earlier plan recorded 2nd edition, third printing. |
@@ -194,7 +196,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [UX plan](design/ux/ux-studio-console-plan.md), [needs](design/ux/rulebook-consultation-needs.md), [screen structure](design/ux/cockpit-and-rules-chat-structure.md) | Proposed, in French |
 | [Product blueprint](product/RPG_GM_Assistant_Product_UX_Blueprint.md) | The user's product and UX intent |
 | [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Unapproved draft behind the first milestone |
-| [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | Local single-user milestone, gaps with the PRD and open ADRs; unapproved draft, in French |
+| [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone, gaps with the PRD and open ADRs; unapproved draft, in French |
 | [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product
