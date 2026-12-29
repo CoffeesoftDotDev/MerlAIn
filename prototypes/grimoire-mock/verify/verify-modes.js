@@ -87,7 +87,7 @@ const results=[];
    await click('.source-link');
    assert.match(await ev("document.querySelector('#page-heading').textContent"),/p\. 42/);assert.ok(await ev("document.querySelector('.highlight')!==null"));
   });
-     await shot('modes-game-answer-1180x820.png');
+  await shot('modes-game-answer-1180x820.png');
   await check('rules: vague « Combat ? » asks which aspect then answers; unknown says no evidence',async()=>{
    await ask('Combat ?');assert.equal(await ev("document.querySelectorAll('.clarify-options button').length"),3);
    await click('.clarify-options button');assert.match(await ev("document.querySelector('#conversation').textContent"),/Interprétation/);
@@ -112,14 +112,191 @@ const results=[];
    assert.equal(await ev("document.querySelector('#trail').hidden"),true);
    assert.match(await ev("document.querySelector('#source-page').textContent"),/la page s’ouvre ici/);
   });
-   await check('the four example questions each answer with a quote, an interpretation and a source',async()=>{
+  await check('FR-022: the four questions answer with no timer, no « Mode test », no chrono box and no check button',async()=>{
    const before=await ev("document.querySelectorAll('#conversation .bubble').length");
    for(const q of ['Quelle est la séquence de combat ?','Est-ce que je peux discuter autant que je veux avec un marchand ?','Qui tranche en cas de conflit entre un joueur et un NPC ?']){await ask(q);}
    await ask('Combat ?');await click('.clarify-options button');
    assert.ok(await ev(`[...document.querySelectorAll('#conversation .interpret')].length>=4`));
    assert.ok(await ev(`document.querySelectorAll('#conversation .bubble').length>${before}+4`));
+   assert.equal(await ev("document.querySelectorAll('#test-toggle,#test-details,#test-results,#test-progress').length"),0);
+   assert.equal(await ev("[...document.querySelectorAll('button')].some(b=>/vérifié|Mode test|Chrono/i.test(b.textContent))"),false);
+   assert.doesNotMatch(await ev("document.body.textContent"),/Chrono ·|Mode test|chronomètre|objectif moins de 20/i);
+   assert.equal(await ev("typeof testMode+typeof attempts+typeof beginAttempt+typeof renderTestStatus"),'undefinedundefinedundefinedundefined');
   });
   await shot('modes-game-1180x820.png');
+
+  // ---------- Single input and answer shapes (P17) ----------
+  const FIVE=["J'ai besoin de retrouver les caractéristiques d'un gobelin","combien de points je peux mettre dans telle caractéristique et quelles sont les conditions","a quel moment je peux donner un niveau aux joueurs","comment est calculé le décompte des dégats","a-t-on un maximum d'actions dans une journée?"];
+  const lastBubble=expr=>ev(`(()=>{const b=[...document.querySelectorAll('#conversation > .bubble')].at(-1);return ${expr};})()`);
+  const bubbleCount=()=>ev("document.querySelectorAll('#conversation > .bubble').length");
+  const answerOnce=async question=>{const before=await bubbleCount();await ask(question);assert.equal(await bubbleCount(),before+2,'one answer, no clarification');assert.equal(await lastBubble("!!b.querySelector('.clarify-options')"),false);};
+  const structure=()=>lastBubble("(()=>{const ids=['.shape-tag','.shape-body','.quote-label','.quote','.interpret','.source-link'];const els=ids.map(s=>b.querySelector(s));if(els.some(e=>!e))return false;for(let n=1;n<els.length;n++)if(!(els[n-1].compareDocumentPosition(els[n])&4))return false;const i=els[4];return els[0].textContent.startsWith('Interprétation du Grimoire · ')&&els[2].textContent==='Le livre dit :'&&i.querySelector('strong').textContent.startsWith('Interprétation :')&&!els[1].contains(els[3])&&!i.querySelector('.figure,.answer-list,.verdict')&&!els[1].closest('.interpret')&&!/:\s*$/.test(i.textContent.trim());})()");
+  const plainStructure=()=>lastBubble("(()=>{const q=b.querySelector('.quote'),i=b.querySelector('.interpret'),r=b.querySelector('.source-link');return !!q&&!!i&&!!r&&!!(q.compareDocumentPosition(i)&4)&&!!(i.compareDocumentPosition(r)&4)&&i.querySelector('strong').textContent.startsWith('Interprétation :')&&!b.querySelector('.shape-tag,.shape-body,.quote-label');})()");
+  await check('FR-023: one input, no submit button, no « Chercher » / « Demander », enterkeyhint=send, 44 px high',async()=>{
+   assert.equal(await ev("document.querySelectorAll('#ask-form input,#ask-form textarea,#ask-form select').length"),1);
+   assert.equal(await ev("document.querySelectorAll('#ask-form button[type=submit],#ask-form input[type=submit]').length"),0);
+   assert.equal(await ev("[...document.querySelectorAll('button')].some(b=>/^(Chercher|Demander)$/.test(b.textContent.trim()))"),false);
+   assert.equal(await ev("document.querySelector('#question').getAttribute('enterkeyhint')"),'send');
+   assert.ok(await ev("document.querySelector('#question').getBoundingClientRect().height>=44"));
+  });
+  await check('FR-023/FR-032: the real Enter key sends each of the five questions word for word, clears the field and gives the expected form',async()=>{
+   const tags=[/fiche créature/,/règle chiffrée avec conditions/,/règle avec ses cas/,/étapes/,/oui \/ non/];
+   for(let n=0;n<FIVE.length;n++){
+    const before=await bubbleCount();
+    await ev("document.querySelector('#question').focus();true");
+    await send('Input.insertText',{text:FIVE[n]});
+    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    await sleep(120);
+    assert.equal(await bubbleCount(),before+2,FIVE[n]);
+    assert.equal(await ev("document.querySelector('#question').value"),'',FIVE[n]);
+    assert.equal(await ev("[...document.querySelectorAll('#conversation > .bubble')].at(-2).textContent"),FIVE[n]);
+    assert.match(await lastBubble("b.querySelector('.shape-tag').textContent"),tags[n],FIVE[n]);
+   }
+   assert.equal(await lastBubble("b.querySelector('.verdict strong').textContent"),'Non.');
+  });
+  await check('FR-024: the five questions are the first five suggestions, word for word, and tapping one sends it',async()=>{
+   assert.deepEqual(await ev("[...document.querySelectorAll('.suggestions button')].slice(0,5).map(b=>b.dataset.question)"),FIVE);
+   const before=await bubbleCount();await click('.suggestions button');
+   assert.equal(await bubbleCount(),before+2);assert.match(await lastBubble("b.querySelector('.shape-tag').textContent"),/fiche créature/);
+  });
+  await check('FR-024/FR-025: Q1 gives a fixed-field creature sheet, every field visible, and the bestiary page opens beside it',async()=>{
+   await answerOnce(FIVE[0]);
+   assert.match(await lastBubble("b.querySelector('.shape-tag').textContent"),/fiche créature/);
+   assert.deepEqual(await lastBubble("[...b.querySelectorAll('.fiche-row dt')].map(d=>d.firstChild.textContent)"),['Rôle','Résistance','Défense','Attaques','Capacités','Faiblesses','Butin','Notes du meneur']);
+   assert.equal(await lastBubble("[...b.querySelectorAll('.fiche-row')].every(r=>r.getBoundingClientRect().height>0&&r.querySelector('.verify').textContent==='à vérifier dans le livre')"),true);
+   assert.equal(await lastBubble("b.querySelectorAll('details').length"),0);
+   assert.match(await ev("document.querySelector('#page-heading').textContent"),/Bestiaire · p\. 117/);
+   assert.deepEqual(await trailLabels(),['Chat','Page p. 117']);
+   const sheet=await lastBubble("[...b.querySelectorAll('.fiche-row dd')].map(d=>d.textContent)");
+   assert.deepEqual(sheet,await ev("[...document.querySelectorAll('#source-page .highlight dd')].map(d=>d.textContent)"));
+   assert.match(await ev("document.querySelector('#source-page .page-meta').textContent"),/texte inventé/);
+   assert.equal(await lastBubble("b.querySelector('.fiche').dataset.kind"),'creature');
+  });
+  await check('FR-024/FR-030: Q2 is a figure with conditions first, then « Le livre dit : » and the quote, the labelled interpretation and the page reference that opens the page',async()=>{
+   await answerOnce(FIVE[1]);
+   assert.match(await lastBubble("b.querySelector('.shape-tag').textContent"),/règle chiffrée avec conditions/);
+   assert.equal(await lastBubble("b.querySelector('.shape-body .figure strong').textContent"),'5');
+   assert.ok(await lastBubble("b.querySelectorAll('.shape-body .answer-list li').length")>=3);
+   assert.equal(await structure(),true);
+   assert.match(await lastBubble("b.querySelector('.source-link').textContent"),/§ 2\.3.*p\. 21/);
+   await ev("[...document.querySelectorAll('#conversation > .bubble')].at(-1).querySelector('.source-link').click();true");
+   assert.match(await ev("document.querySelector('#source-page .highlight').textContent"),/Aucune caractéristique ne peut dépasser 5 points/);
+   assert.deepEqual(await trailLabels(),['Chat','Page p. 21']);
+  });
+  await shot('saisie-chiffree-1180x820.png');
+  await check('FR-024: Q3 is a rule with its cases (each « Si … → … »), at the right moment',async()=>{
+   await answerOnce(FIVE[2]);
+   assert.match(await lastBubble("b.querySelector('.shape-tag').textContent"),/règle avec ses cas/);
+   assert.equal(await lastBubble("b.querySelectorAll('.shape-body .answer-list li').length"),4);
+   assert.equal(await lastBubble("[...b.querySelectorAll('.shape-body .answer-list li')].every(li=>li.textContent.startsWith('Si ')&&li.textContent.includes('→'))"),true);
+   assert.equal(await structure(),true);assert.match(await lastBubble("b.querySelector('.source-link').textContent"),/p\. 96/);
+  });
+  await check('FR-024: Q4 is four numbered steps, answered directly with no clarification',async()=>{
+   await answerOnce(FIVE[3]);
+   assert.match(await lastBubble("b.querySelector('.shape-tag').textContent"),/étapes/);
+   assert.equal(await lastBubble("b.querySelectorAll('.shape-body ol.answer-list li').length"),4);
+   assert.equal(await structure(),true);assert.match(await lastBubble("b.querySelector('.source-link').textContent"),/p\. 51/);
+  });
+  await check('FR-024: Q5 is a yes/no verdict with its nuance',async()=>{
+   await answerOnce(FIVE[4]);
+   assert.match(await lastBubble("b.querySelector('.shape-tag').textContent"),/oui \/ non/);
+   assert.equal(await lastBubble("b.querySelector('.verdict strong').textContent"),'Non.');
+   assert.equal(await structure(),true);assert.match(await lastBubble("b.querySelector('.source-link').textContent"),/p\. 64/);
+  });
+  await shot('saisie-oui-non-1180x820.png');
+  await check('FR-030/D37: the three questions without a form keep quote then interpretation; the goblin sheet keeps its tag and has no quote',async()=>{
+   for(const [question,pageNumber] of [['Quelle est la séquence de combat ?',42],['Est-ce que je peux discuter autant que je veux avec un marchand ?',58],['Qui tranche en cas de conflit entre un joueur et un NPC ?',13]]){
+    await answerOnce(question);
+    assert.equal(await plainStructure(),true,question);
+    assert.match(await lastBubble("b.querySelector('.source-link').textContent"),new RegExp('p\\. '+pageNumber),question);
+   }
+   await answerOnce(FIVE[0]);
+   assert.match(await lastBubble("b.querySelector('.shape-tag').textContent"),/^Forme de réponse : fiche créature/);
+   assert.equal(await lastBubble("b.querySelectorAll('.quote,.quote-label,.interpret').length"),0);
+  });
+  await check('FR-026: « Dégâts ? » alone asks which meaning (two options) and each option answers',async()=>{
+   const before=await bubbleCount();await ask('Dégâts ?');
+   assert.equal(await bubbleCount(),before+2);
+   assert.equal(await lastBubble("b.querySelectorAll('.clarify-options button').length"),2);
+   assert.ok(await lastBubble("[...b.querySelectorAll('.clarify-options button')].every(x=>x.getBoundingClientRect().height>=44)"));
+   await ev("[...document.querySelectorAll('#conversation > .bubble')].at(-1).querySelectorAll('.clarify-options button')[0].click();true");
+   assert.match(await lastBubble("b.querySelector('.shape-tag').textContent"),/étapes/);
+   assert.equal(await structure(),true);
+   await ask('dégats');
+   await ev("[...document.querySelectorAll('#conversation > .bubble')].at(-1).querySelectorAll('.clarify-options button')[1].click();true");
+   assert.match(await lastBubble("b.querySelector('.shape-tag').textContent"),/fiche créature/);
+  });
+  await check('FR-024: close variants match; unrelated questions and the four v1 questions keep their routes',async()=>{
+   const cases=[['Combien de points puis-je mettre au maximum dans une caractéristique ?','points'],['Quand puis-je donner un niveau ?','levelup'],['Comment calcule-t-on les dégâts ?','damage'],['Y a-t-il une limite d’actions par jour ?','actioncap'],['Quelles sont les caractéristiques du gobelin ?','creature_gobelin'],['Quelle est la couleur du ciel ?','unknown'],['Que sait-on des gobelins ?','unknown'],['Combat ?','clarify'],['Dégâts','clarify-damage'],['Quelle est la séquence de combat ?','sequence'],['Est-ce que je peux discuter autant que je veux avec un marchand ?','merchant'],['Qui tranche en cas de conflit entre un joueur et un NPC ?','conflict']];
+   for(const [question,expected] of cases)assert.equal(await ev(`classify(${JSON.stringify(question)})`),expected,question);
+  });
+  await check('FR-027: the banner names the target game and says everything is invented; an unknown question says the book does not say',async()=>{
+   const note=await ev("document.querySelector('#conversation .note').textContent");
+   assert.match(note,/The One Ring/);assert.match(note,/inventées/);assert.match(note,/rien n’est recopié du livre/);
+   await ask('Quelle est la couleur du ciel ?');
+   assert.match(await lastBubble("b.textContent"),/Le livre ne le dit pas/);
+   assert.match(await lastBubble("b.textContent"),/ne trouve pas d’élément probant/);
+  });
+  await check('D28: the sheet links to the campaign note and the note links back to the bestiary page (in-game only)',async()=>{
+   await answerOnce(FIVE[0]);
+   await ev("[...document.querySelectorAll('#conversation > .bubble')].at(-1).querySelector('.entity-link[data-entity=\"goblins\"]').click();true");
+   assert.deepEqual(await trailLabels(),['Chat','🐉 Gobelins du Pont Moussu']);
+   await clickText('#source-page .source-link','Voir la page du bestiaire · p. 117');
+   assert.deepEqual(await trailLabels(),['Chat','🐉 Gobelins du Pont Moussu','Page p. 117']);
+   assert.ok(await ev("!!document.querySelector('#source-page .highlight dd')"));
+  });
+  await shot('saisie-1180x820.png');
+
+  // ---------- The cited page opens by itself (P19) ----------
+  await check('FR-029/FR-032: from the Chat root, with a campaign card open, every rule answer replaces it with its cited page, passage highlighted, without touching « Voir la source »',async()=>{
+   const cases=[['Quelle est la séquence de combat ?',42],['Est-ce que je peux discuter autant que je veux avec un marchand ?',58],['Qui tranche en cas de conflit entre un joueur et un NPC ?',13],[FIVE[1],21],[FIVE[2],96],[FIVE[3],51],[FIVE[4],64]];
+   for(const [question,pageNumber] of cases){
+    await answerOnce('Est-ce que je peux discuter autant que je veux avec un marchand ?');
+    await ev("[...document.querySelectorAll('#conversation > .bubble')].at(-1).querySelector('.entity-link[data-entity=\"maelle\"]').click();true");
+    assert.deepEqual(await trailLabels(),['Chat','👤 Maëlle la marchande'],'card open before: '+question);
+    await answerOnce(question);
+    assert.match(await ev("document.querySelector('#page-heading').textContent"),new RegExp('p\\. '+pageNumber+'$'),question);
+    assert.deepEqual(await trailLabels(),['Chat','Page p. '+pageNumber],question);
+    assert.equal(await ev("document.querySelectorAll('.entity-card').length"),0,'card replaced: '+question);
+    const quote=await lastBubble("b.querySelector('.quote').textContent");
+    assert.equal(quote,'« '+await ev("document.querySelector('#source-page .highlight').textContent")+' »',question);
+   }
+  });
+  await shot('page-auto-1180x820.png');
+  await check('FR-029/FR-032: a vague question opens nothing until an aspect is chosen, then the page opens; the open card is replaced',async()=>{
+   await answerOnce(FIVE[0]);
+   await ev("[...document.querySelectorAll('#conversation > .bubble')].at(-1).querySelector('.entity-link[data-entity=\"goblins\"]').click();true");
+   assert.deepEqual(await trailLabels(),['Chat','🐉 Gobelins du Pont Moussu']);
+   const before=await bubbleCount();await ask('Combat ?');
+   assert.equal(await bubbleCount(),before+2);
+   assert.deepEqual(await trailLabels(),['Chat','🐉 Gobelins du Pont Moussu']);
+   assert.match(await ev("document.querySelector('#source-page').textContent"),/Gobelins du Pont Moussu/);
+   await ev("[...document.querySelectorAll('#conversation > .bubble')].at(-1).querySelectorAll('.clarify-options button')[0].click();true");
+   assert.deepEqual(await trailLabels(),['Chat','Page p. 42']);
+   assert.match(await ev("document.querySelector('#source-page .highlight').textContent"),/dé d’élan/);
+  });
+  await check('FR-029: « Voir la source » still reopens the page after a campaign card was consulted',async()=>{
+   await answerOnce('Est-ce que je peux discuter autant que je veux avec un marchand ?');
+   await ev("[...document.querySelectorAll('#conversation > .bubble')].at(-1).querySelector('.entity-link[data-entity=\"maelle\"]').click();true");
+   assert.deepEqual(await trailLabels(),['Chat','👤 Maëlle la marchande']);
+   await ev("[...document.querySelectorAll('#conversation > .bubble')].at(-1).querySelector('.source-link').click();true");
+   assert.deepEqual(await trailLabels(),['Chat','Page p. 58']);
+  });
+  await check('FR-029: a question the book does not answer leaves the right panel as it was',async()=>{
+   const heading=await ev("document.querySelector('#page-heading').textContent");
+   await ask('Quelle est la couleur du ciel ?');
+   assert.equal(await ev("document.querySelector('#page-heading').textContent"),heading);
+   assert.deepEqual(await trailLabels(),['Chat','Page p. 58']);
+  });
+  await load(1180,820);await click('#mode-game');
+  await check('FR-029: before any page is cited the right panel says when a page will open; an unknown question keeps it that way',async()=>{
+   assert.match(await ev("document.querySelector('#source-page').textContent"),/Quand le Grimoire cite une page du livre, la page s’ouvre ici/);
+   await ask('Quelle est la couleur du ciel ?');
+   assert.match(await ev("document.querySelector('#source-page').textContent"),/la page s’ouvre ici/);
+   assert.equal(await ev("document.querySelector('#trail').hidden"),true);
+  });
+  await load(1180,820);await click('#mode-game');await ask('Quelle est la séquence de combat ?');
 
   // ---------- Mode switch keeps state, closes card, clears trail ----------
   await check('switch: opening a card then « Changer de mode » shows start, clears trail',async()=>{
@@ -355,6 +532,35 @@ const results=[];
   });
   await prepAnalysis();await clickText('#story-result button','Tester cette résolution et ajouter Gimli au graphe');await graphTab();await click('.graph-node[data-entity="gimli"]');await clickText('.card-actions button','Confirmer');await click('#tab-narration');
   await check('Gimli confirmed from his card updates the Raconter line',async()=>{assert.match(await ev("document.querySelector('#story-result').textContent"),/Gimli \(confirmée\)/);});
+  await load(1180,820);await click('#mode-prep');await graphTab();await click('.graph-node[data-entity="goblins"]');
+  await check('D28: in Préparation the goblins note has no link to the rulebook page, and there is no chat input',async()=>{
+   assert.equal(await ev("document.querySelectorAll('#source-page .source-link').length"),0);
+   assert.equal(await ev("document.querySelector('#question').offsetParent===null"),true);
+  });
+  for(const [width,height] of [[1180,820],[768,1024],[390,844]]){
+   await load(width,height,width<500);await click('#mode-game');await ask(FIVE[0]);
+   await check(`FR-032 ${width}x${height}: the goblin sheet is shown with the bestiary page it cites (p. 117) open beside or below it`,async()=>{
+    assert.match(await ev("document.querySelector('#page-heading').textContent"),/Bestiaire · p\. 117$/);
+    assert.deepEqual(await ev("[...document.querySelectorAll('#conversation .fiche-row dd')].map(d=>d.textContent)"),await ev("[...document.querySelectorAll('#source-page .highlight dd')].map(d=>d.textContent)"));
+   });
+   await ev("[...document.querySelectorAll('#conversation > .bubble')].filter(b=>b.querySelector('.fiche'))[0].scrollIntoView();true");
+   await shot(`saisie-fiche-${width}x${height}.png`);
+   await ask(FIVE[1]);
+   await check(`layout ${width}x${height}: single input and answer shapes fit, no horizontal overflow, targets >= 44 px`,async()=>{
+    assert.ok(await ev("document.documentElement.scrollWidth<=innerWidth"),'page overflow');
+    assert.ok(await ev("document.querySelector('#conversation').scrollWidth<=document.querySelector('#conversation').clientWidth+1"),'conversation overflow');
+    assert.ok(await ev("[...document.querySelectorAll('.fiche-row')].every(r=>r.getBoundingClientRect().right<=document.querySelector('#conversation').getBoundingClientRect().right+1)"),'fiche rows inside the chat');
+    assert.ok(await ev("document.querySelector('#question').getBoundingClientRect().height>=44&&[...document.querySelectorAll('.suggestions button,.source-link')].every(b=>b.getBoundingClientRect().height>=44)"),'targets');
+   });
+   await check(`FR-031 ${width}x${height}: after an answer that cites a page, the opened page is inside the window with its passage visible`,async()=>{
+    const geometry=await ev("(()=>{const p=document.querySelector('#source-page').getBoundingClientRect();const h=document.querySelector('#source-page .highlight').getBoundingClientRect();const inView=r=>r.height>0&&r.width>0&&r.top<innerHeight&&r.bottom>0&&r.left<innerWidth&&r.right>0;const insidePanel=h.top<p.bottom&&h.bottom>p.top;return {page:inView(p),passage:inView(h)&&insidePanel,pageTop:Math.round(p.top),pageBottom:Math.round(p.bottom),viewport:innerHeight};})()");
+    assert.equal(geometry.page,true,'page panel not in the window: '+JSON.stringify(geometry));
+    assert.equal(geometry.passage,true,'highlighted passage not visible: '+JSON.stringify(geometry));
+    assert.match(await ev("document.querySelector('#page-heading').textContent"),/p\. 21$/);
+   });
+   await ev("[...document.querySelectorAll('#conversation > .bubble')].at(-1).scrollIntoView();true");
+   await shot(`saisie-forme-${width}x${height}.png`);
+  }
   await load(1180,820);await click('#mode-game');await ask('Quelle est la séquence de combat ?');
   await check('C4: suggestions and source link are at least 44 px high',async()=>{
    assert.ok(await ev("[...document.querySelectorAll('.suggestions button')].every(b=>b.getBoundingClientRect().height>=44)"),'suggestions');

@@ -1,0 +1,200 @@
+---
+title: Handoff
+description: Start here to resume MerlAIn on another machine with only the cloned repository.
+---
+
+# Resume MerlAIn from here
+
+**Snapshot: 2026-12-29.** This page is the entry point for resuming the work with only a clone of
+the repository. The conversations, local workflow records and attachments stayed on the
+previous machine; what is needed to continue is carried here and in the linked documents.
+
+## Where things stand
+
+- **No application code.** The repository holds specifications, decisions and one clickable,
+  single-file [design mock](design/grimoire-tablet-mock.md) (version P20) with invented content.
+- **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
+  after. See the [decision record](decisions/rulebook-chat-first.md).
+- **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14.
+  Nothing from it is implemented.
+- **Mock review:** the second review of P20 found one medium and four low findings (below).
+- **Not reconciled:** GitHub issues #3 to #11 and the
+  [readiness guide](implementation-readiness.md) still describe the earlier campaign-first order.
+- **Branches:** `feat/scaffolding` (PR #13, DevUI-first rulebook PRD) is not merged into `main`.
+
+## How to read this page
+
+| Label | Meaning |
+| --- | --- |
+| **Decided** | The GM (@Justrebl) said or confirmed it. |
+| **Proposed** | Recommended by a working session. The GM has not confirmed it. |
+| **Simulated** | Exists only as a fake in the mock. |
+| **Open** | Not decided, unverified, or contradicted by another record. |
+
+## Set up on another machine
+
+1. Clone the repository and open it: `git clone https://github.com/CoffeesoftDotDev/MerlAIn`.
+2. **HVE Core (your check, not yet done):** `.github/copilot/settings.json` offers the
+   `hve-core` plugin. In Copilot, confirm that the plugin is installed and that `/rpi` is
+   available. If it is not, apply [the repository instructions](../.github/copilot-instructions.md)
+   by hand.
+3. Open `prototypes/grimoire-mock/grimoire-maquette.html` in a browser.
+4. Optionally run the checks (Node.js 22 or later and Microsoft Edge); see
+   [Checking it again](design/grimoire-tablet-mock.md#checking-it-again). On 2026-12-29 they
+   ended with `PASS: 89 checks`.
+5. **Services:** nothing to deploy yet. When there is, the service dependencies are deployed
+   from the `Justrebl/homelab` repository (private; you need access to it).
+
+Machine-specific, to check again: the old machine's records disagree about a container engine
+(one found none, a later one found Podman). Access to a Microsoft Foundry deployment was never
+confirmed. Keep credentials out of the repository (`.env` is ignored).
+
+## Decided
+
+| Decision | Detail |
+| --- | --- |
+| Order of work | Rulebook chat first, cockpit after. The GM is the first user; players come later. |
+| Two modes | **Préparation** (Raconter, graph, entity card; no chat) and **Assistance in-game** (chat, graph, rule page or card; no Raconter). One campaign graph. |
+| One input field | No « Chercher » / « Demander ». The Grimoire guesses the answer form and asks only when it really hesitates. |
+| Answer order | For an answer with a form (number with conditions, cases, steps, yes or no): « Interprétation du Grimoire · [forme] » comes first, then « Le livre dit : » and the quote, then « Interprétation : » and the reference. Answers without a form are unchanged (quote, then interpretation). |
+| Goblin exception | « gobelin » shows the creature card with fixed fields and the associated page; card and page stand for the quote. The GM wants all the card's information visible. |
+| Source page | A cited page opens beside the conversation without a tap and **replaces an open entity card** (confirmed in the mock as it is). |
+| Device and book | Tablet first. The first book is a PDF with selectable text; the GM named « The One Ring (Hobbit) ». French and English books. |
+| Model and rights | A remote model may receive book excerpts. Homebrew use of the GM's own copy, including card extraction and page display: the GM's declaration, not legal advice. |
+| Raconter | Preparation and recap, not play. Above a confidence threshold link automatically, otherwise ask. Flag an undescribed branch, invent nothing. Resolve descriptions, not only names. |
+| Graph and trail | Colour and icon per entity type, navigation trail, Chat and Graph as independent starting points. |
+| Mock test timer | Removed. |
+| Services | Dependencies are deployed from `Justrebl/homelab`. |
+| Open source | Usable by anyone later: self-hostable, provider-neutral. |
+
+Accepted earlier, for the campaign slice: [identity, membership and publication
+policies](decisions/first-campaign-policies.md).
+
+**Rule for this public repository:** no book content (PDF, text, card sheets, page images,
+indexes), no secret, no personal data. Each user imports their own copy.
+
+## Proposed, not confirmed
+
+- The [UX plan](design/ux/ux-studio-console-plan.md) order: documents, tablet prototype, DevUI
+  agent on synthetic text, real book and extraction, web interface, cockpit prototype, then one
+  NPC path end to end.
+- Automatic links stay visible and can be undone; doubts are gathered at the end of a story.
+- Technical candidates: Python agent, React and Vite, Meilisearch, Docling, Foundry as the
+  first configurable model profile. None was assembled or tested.
+- Sheet safety: an unfound value shows « non trouvé », the original page image is the check,
+  and a manual correction survives a new extraction.
+- The recommended option of each choice C1 to C14, in the table below.
+
+## Simulated in the mock
+
+- All book content: « Les Chroniques de Brumelune », its rules, pages, bestiary entry and
+  card values are invented. The page is HTML, not a PDF.
+- Question understanding is keyword matching. No model, backend or network call.
+- Raconter is one pre-written scene with invented confidences (80 % threshold; merchant 62 %,
+  village 46 %, Gimli 88 %). Campaign data and graph are invented.
+- « Le livre ne le dit pas » and the clarification choices are pre-written.
+
+## Open
+
+### Review 2 of the mock (P20)
+
+| Id | Severity | Finding | State |
+| --- | --- | --- | --- |
+| RV-001 | Medium | In portrait the cited page opens below the chat, off screen. Measured at load: passage fully visible at 1180×820, 44 % at 768×1024, not visible at 390×844. The harness check passes only because an earlier check leaves the window scrolled. | **Placement to decide.** Options: (A) scroll to the page on opening; (B) shrink the chat and enlarge the page panel; (C) accept and document the limit. None chosen. |
+| RV-002 | Low | No check covers « card opened from the Graph tab, then a rule question from the Chat tab ». The behaviour was probed and is correct. | To implement, with the task that follows RV-001. |
+| RV-003 | Low | The proof that the order checks catch the old order cannot be replayed (pre-P20 copy not kept). | Follow-up. |
+| RV-004 | Low | Two « Interprétation » labels in a row and « plus haut » can be read two ways. | Follow-up: judge on a tablet. |
+| RV-005 | Low | The two labels that separate interpretation from book text are very small. | Follow-up: judge on a tablet. |
+
+Also to judge on the tablet: the « à vérifier dans le livre » badge and the « inventé » banner.
+Never tried: a real tablet, touch keyboard, mouse hover or screen reader.
+
+### UX plan choices C1 to C14
+
+All are listed as awaiting the user in the [plan](design/ux/ux-studio-console-plan.md), which
+says it is not ready to implement until C1 to C4, C6, C9 and a typed « go » are in (C11 and C13
+before card extraction).
+
+| Choice | Question | Session recommendation | Note |
+| --- | --- | --- | --- |
+| C1 | Canon and automatic linking: always validate, link as « proposed » above the threshold, or accept automatically | Proposed link, validated in batch | The GM asked for automatic linking; the blueprint asks for validation before canon. |
+| C2 | Tablet everywhere, tablet for rules and console with a desktop Studio, or desktop first | Middle option | The GM asked for tablet first. |
+| C3 | What gates the chat: the DevUI-first PRD, or issues #3 to #5 first | DevUI-first PRD | The decision record already overrides #3 to #5 for the first milestone; the plan asks to confirm. |
+| C4 | Tablet access: protected local network, or loopback only | Local network with access code and encryption | Loopback means a separate tablet cannot read the book. |
+| C5 | UI stack: Next.js or React and Vite | React and Vite | Deferred to the web interface phase. |
+| C6 | Agent language: Python or .NET | Python | |
+| C7 | Book edition, language, and whether a text PDF exists | None | Title named; an earlier plan recorded 2nd edition, third printing. |
+| C8 | Cockpit prototype after the web interface, or in parallel | After | |
+| C9 | The PRD's generation priority: postpone, or full before the cockpit | Postpone; NPC only | |
+| C10 | Identity for the NPC path: one local GM, or accounts and roles | One local GM, accounts before any player | |
+| C11 | Which entities get a card: creatures only, or more | Creatures only | |
+| C12 | Occurrence search with a single field | « All occurrences » link and fallback | Asked for earlier by the GM; the concept review left Ctrl+F out of the first screen. |
+| C13 | Cards usable at once marked « non vérifié », or all reviewed first | Usable, corrected over time | |
+| C14 | Cited page while a card is open: replace it, keep the card, or card in the chat column | Card in the chat column | **Answered for the mock:** the page replaces the card. Confirm for the product. |
+
+### Other open points
+
+- Book edition, language, card fields, and lawful digital text for it.
+- Campaign notes inside rulebook answers: shown in the mock, not decided for the first milestone.
+- The « under 20 seconds » target is not confirmed, and no real question has been timed.
+- No licence file yet.
+- The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is
+  unidentified and does not cover card extraction or occurrence search.
+
+## Wanted but not planned
+
+- **Browse the whole rulebook** linked to what is shown, with the cited page preselected. Said
+  in answer to RV-001: « Je veux avoir la possibilité de parcourir l'ensemble du livre de règle
+  associé à ce qui est présenté, mais la page doit être préselectionnée ». To scope: the eight
+  simulated pages or a larger invented book; page turning, chapter list, or both; in-game only or
+  also in Préparation. The mock cannot turn pages.
+- **Voice:** a microphone button in the chat to speak in natural language, with no activation
+  word. To scope: simulated or browser dictation without an external call; which mode; spoken or
+  displayed reply.
+
+## Next steps
+
+1. Set up the new machine and check HVE Core (above).
+2. Try the mock on a real tablet: the five questions, portrait with the keyboard open, label
+   legibility. Note 5 to 10 real questions with their page and the time taken on paper, without
+   copying book text into the repository.
+3. Decide RV-001 placement and the scope of book browsing, then ask for a plan (`/rpi
+   phase=plan`); it needs your « go » before implementation. Include the RV-002 check.
+4. Answer C1 to C14, starting with C1 to C4, C6 and C9.
+5. Confirm the book edition and language (C7) and check model access.
+6. Align the README milestone, the issues and the PRDs with the direction; choose a licence.
+
+## Notes from the paused build session
+
+A build session for the text-only milestone was stopped before any code. Recorded then, not
+verified or tested: PyPI versions on 2026-12-29 of `agent-framework` 1.29.0,
+`agent-framework-openai` 1.19.1, `agent-framework-foundry` 2.1.0, `agent-framework-devui`
+1.0.0b261208 (beta), `agent-framework-postgres` 1.0.0a261112 (alpha), `mcp` 2.4.1, `fastmcp`
+4.2.12, `fastembed` 0.10.0, `sentence-transformers` 6.3.0, `meilisearch-mcp` 0.7.0. To check:
+DevUI persistence, authentication and binding; Responses with application credentials;
+Meilisearch's experimental MCP route against a small local adapter; local multilingual
+embeddings. Merging `feat/scaffolding` (diverged at `02e1330`) was not tried.
+
+## Not transferred
+
+These stayed on the previous machine and are summarised here or not needed: session
+conversations and attachments (the [blueprint](product/RPG_GM_Assistant_Product_UX_Blueprint.md)
+is now versioned); the design thinking workspace (see [notes](design/discovery-notes.md); its
+canonical-card slide sources were not carried over); the mock's detailed plans, change records
+and review logs; the UX plan's separate critique record; older check scripts and screenshots.
+`.copilot-tracking/` is ignored by git.
+
+## Map
+
+| Document | Content |
+| --- | --- |
+| [Decision record](decisions/rulebook-chat-first.md) | Direction change and what it departs from |
+| [Mock design notes](design/grimoire-tablet-mock.md) | What the mock does, status of each choice, checks |
+| [Design thinking notes](design/discovery-notes.md) | Problem, questions, wishes, concepts, evidence gaps |
+| [UX plan](design/ux/ux-studio-console-plan.md), [needs](design/ux/rulebook-consultation-needs.md), [screen structure](design/ux/cockpit-and-rules-chat-structure.md) | Proposed, in French |
+| [Product blueprint](product/RPG_GM_Assistant_Product_UX_Blueprint.md) | The user's product and UX intent |
+| [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Unapproved draft behind the first milestone |
+| [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
+
+Prepared with AI assistance from the GM's statements and the sessions' records. The product
+owner must review it.
