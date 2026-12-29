@@ -8,7 +8,7 @@
 
 ## Evidence and confirmed boundaries
 
-The [core PRD](../../.copilot-tracking/squad/members/produit/prd/2026-09-28/merlain-prd-v0.1.md) distinguishes user-confirmed scope from proposed target behavior. In its status key, **CONFIRME** is confirmed scope, **CIBLE SPECIFIEE** is testable behavior still subject to review, and **RECOMMANDATION A VALIDER** is not a user decision. In particular:
+The [core PRD](https://github.com/CoffeesoftDotDev/MerlAIn/blob/5b48467548c64ac9496256c0c84b6b00b0e2daa3/.copilot-tracking/squad/members/produit/prd/2026-09-28/merlain-prd-v0.1.md) distinguishes user-confirmed scope from proposed target behavior. In its status key, **CONFIRME** is confirmed scope, **CIBLE SPECIFIEE** is testable behavior still subject to review, and **RECOMMANDATION A VALIDER** is not a user decision. In particular:
 
 - The first slice supports local username/email and password or configured OIDC login (FR-CORE-002); it remains usable manually without optional AI (FR-CORE-029).
 - Installation capabilities and a person's permissions are separate (FR-CORE-001). Campaign access is scoped to an explicit campaign membership; a module or link alone does not grant access (FR-CORE-004).
