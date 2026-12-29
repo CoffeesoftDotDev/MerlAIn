@@ -108,7 +108,7 @@ reverse proxy de l'opérateur**.
 
 | Transport | Proxy de l'opérateur | Caddy fourni | HTTP simple |
 |-----------|----------------------|--------------|-------------|
-| Chiffrement sur le réseau | Oui, à configurer | Oui, à faire approuver par la tablette | Non |
+| Chiffrement sur le réseau | Jusqu'au proxy, à configurer | Oui, à faire approuver par la tablette | Non |
 | Composants ajoutés par le projet | Aucun | Un | Aucun |
 | Fonctionne dès `docker compose up` depuis la tablette | Non | Presque | Oui, sans protection |
 
@@ -123,9 +123,15 @@ reverse proxy de l'opérateur**.
   l'origine et jeton CSRF pour les requêtes qui modifient ; révocation immédiate ; limitation des
   tentatives de connexion.
 - Identité modélisée par couple (fournisseur, sujet) pour ajouter OIDC sans migration destructrice.
-- Un seul port publié, lié à `127.0.0.1` par défaut et configurable si le proxy est sur une autre
-  machine. Origine publique et proxys de confiance déclarés explicitement ; les en-têtes
+- Au plus un port publié, lié à `127.0.0.1` par défaut et configurable si le proxy est sur une
+  autre machine. Origine publique et proxys de confiance déclarés explicitement ; les en-têtes
   `X-Forwarded-*` d'une autre source sont ignorés.
+- HTTPS s'arrête au reverse proxy ; au-delà, la requête circule en HTTP. Selon l'emplacement du
+  proxy :
+  - sur le même hôte, hors conteneur : port publié sur `127.0.0.1` ;
+  - dans un conteneur du même hôte : réseau Docker partagé, aucun port publié ;
+  - sur une autre machine : tronçon chiffré (TLS ou tunnel) ou, à défaut, réseau de confiance
+    explicitement accepté par l'opérateur et port filtré pour le seul proxy.
 - Connexion refusée sans HTTPS, sauf en développement sur `localhost`.
 
 ```mermaid
@@ -134,7 +140,7 @@ sequenceDiagram
     participant P as Reverse proxy
     participant A as Application
     T->>P: HTTPS, identifiant et mot de passe
-    P->>A: Requête relayée (réseau local)
+    P->>A: Requête relayée en HTTP
     A->>A: Vérifie le mot de passe, crée la session
     A-->>T: Cookie de session HttpOnly et Secure
     T->>P: Requêtes avec cookie
@@ -199,6 +205,7 @@ propre proxy.
 |--------|-------------|
 | Application exposée sans HTTPS | Écoute sur `127.0.0.1` par défaut, connexion refusée en HTTP, guide d'installation du proxy. |
 | Usurpation des en-têtes du proxy | Liste explicite des proxys de confiance. |
+| Mot de passe et cookie lisibles entre un proxy distant et l'application | TLS ou tunnel sur ce tronçon ; à défaut, réseau de confiance et port filtré pour le seul proxy. |
 | Mot de passe deviné | Limitation des tentatives et mot de passe de longueur minimale. |
 | Défaut dans le code d'authentification | Bibliothèques éprouvées, tests et revue de sécurité. |
 

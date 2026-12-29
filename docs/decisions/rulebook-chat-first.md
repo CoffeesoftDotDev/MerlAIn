@@ -13,6 +13,8 @@
 
 The GM also decided, for the first milestone: one input field where the Grimoire guesses the answer form; a creature card from the book with its page beside it for « gobelin »; the cited page opening beside the conversation; a remote model may receive book excerpts; homebrew use of the GM's own copy (a declaration, not legal advice). The details and their labels are in the [handoff](../handoff.md#decided).
 
+The GM then asked that this milestone be single-user and include an instance deployed on the local network, tested from the tablet. See the [requirements addendum](../product/prd/merlain-rulebook-mvp-requirements-addendum.md) and [ADR 0002](../planning/adrs/0002-protection-acces-comptes-locaux.md) (proposed).
+
 ## Departure from what `main` records
 
 This is a deliberate change of direction, not a clarification. On `main` today:

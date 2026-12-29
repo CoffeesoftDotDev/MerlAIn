@@ -2,7 +2,7 @@
 title: "MerlAIn - Addendum d'exigences : premier jalon mono-utilisateur"
 description: Exigences exprimées le 2026-12-29, en complément du PRD livre de règles. Brouillon non approuvé.
 status: draft
-version: 0.3.0
+version: 0.3.1
 parent_prd: merlain-rulebook-mvp
 created_date: 2026-12-29
 review_status: pending
@@ -98,6 +98,7 @@ par rapport au jalon technique DevUI et aux priorités P1/P2 du PRD reste à con
 | E9 | Le premier livre a du texte sélectionnable : il ne permet pas à lui seul de tester l'OCR. | Reprise | Prévoir un document scanné de test. |
 | E10 | Une bibliothèque commune rend un exemplaire importé lisible par les autres utilisateurs, alors que la reprise prévoit que chacun importe le sien. | Reprise ; PRD NFR-MVP-006 | Droits à vérifier avant le multi-utilisateur (ceci n'est pas un avis juridique). |
 | E11 | Le PRD retient l'API Responses d'un endpoint Microsoft Foundry ; la solution doit rester neutre vis-à-vis des fournisseurs. | PRD CON-MVP-006 ; reprise (Foundry proposé comme premier profil configurable) | Confirmer que Foundry n'est qu'un profil parmi d'autres (sujet 2). |
+| E12 | LOC-04 cite la consultation des campagnes et des entités, alors que le premier jalon est le chat sur le livre de règles et que le cockpit vient après. | [décision « chat d'abord »](../../decisions/rulebook-chat-first.md) | Ces deux consultations font-elles partie du premier jalon, ou LOC-04 les couvre-t-il seulement une fois qu'elles existeront ? |
 
 La gestion des doublons (AC-MVP-003) et la conservation de la révision précédente
 (AC-MVP-011) n'ont pas été rediscutées ; le PRD reste la référence sur ces points.
