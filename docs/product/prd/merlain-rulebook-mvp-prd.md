@@ -30,7 +30,8 @@ requirement_id_prefixes:
 > PR #13), which is not merged into `main`; copying this file does not merge that branch.
 > Content is unchanged except for relative links. Draft, review pending, not approved. Later
 > direction (book named, single input, sheets extracted from the book, remote model accepted)
-> is in [the handoff](../../handoff.md), not in this PRD.
+> is in [the handoff](../../handoff.md), not in this PRD. Requirements added on 2026-12-29 and
+> their gaps with this PRD are in the [draft addendum](merlain-rulebook-mvp-requirements-addendum.md).
 
 ## 1. Resume et autorite
 

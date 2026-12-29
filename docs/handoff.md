@@ -194,6 +194,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [UX plan](design/ux/ux-studio-console-plan.md), [needs](design/ux/rulebook-consultation-needs.md), [screen structure](design/ux/cockpit-and-rules-chat-structure.md) | Proposed, in French |
 | [Product blueprint](product/RPG_GM_Assistant_Product_UX_Blueprint.md) | The user's product and UX intent |
 | [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Unapproved draft behind the first milestone |
+| [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | Local single-user milestone, gaps with the PRD and open ADRs; unapproved draft, in French |
 | [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product
