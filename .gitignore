@@ -16,6 +16,9 @@ obj/
 # Local data volumes
 .data/
 
+# Copilot workflow records
+.copilot-tracking/
+
 # Editors
 .vs/
 .idea/
