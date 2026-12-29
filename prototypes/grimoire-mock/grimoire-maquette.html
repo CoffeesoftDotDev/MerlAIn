@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Grimoire ouvert — maquette de test</title>
+<style>
+:root { color-scheme:light; --ink:#171717; --paper:#fffef9; --shade:#eeeae0; --accent:#f0dc73; --muted:#555; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; color:var(--ink); background:#e9e6de; font:16px/1.45 "Trebuchet MS",Arial,sans-serif; }
+button,input { font:inherit; color:inherit; }
+button { min-height:44px; padding:8px 11px; border:2px solid var(--ink); background:white; cursor:pointer; box-shadow:2px 2px 0 var(--ink); touch-action:manipulation; }
+button:active { transform:translate(1px,1px); box-shadow:1px 1px 0 var(--ink); }
+button:focus-visible,input:focus-visible { outline:3px solid #876f00; outline-offset:2px; }
+button:disabled { opacity:.65; cursor:default; }
+.top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 14px; border-bottom:2px solid var(--ink); background:var(--paper); }
+h1 { margin:0; font:700 1.25rem Georgia,serif; }
+.top-right { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+.tag { display:inline-block; padding:3px 7px; border:1px dashed var(--ink); background:#fff8cc; font-size:.75rem; font-weight:bold; }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; height:calc(100dvh - var(--top-h,62px)); min-height:480px; padding:10px; }
+.panel { display:flex; flex-direction:column; min-width:0; min-height:0; border:2px solid var(--ink); background:var(--paper); box-shadow:3px 3px 0 #777; }
+.panel-head { padding:8px 11px; border-bottom:2px dashed var(--ink); font-weight:bold; }
+.scroll { position:relative; flex:1; min-height:0; overflow:auto; padding:10px; overscroll-behavior:contain; }
+.note { margin:0 0 10px; padding:7px; border:1px dashed #555; background:#fff8cc; font-size:.82rem; }
+.bubble { width:fit-content; max-width:96%; margin:0 0 10px; padding:9px 11px; border:1px solid var(--ink); border-radius:12px 12px 12px 3px; background:white; }
+.bubble.user { margin-left:auto; border-radius:12px 12px 3px 12px; background:var(--shade); }
+.quote { padding:9px; border-left:4px solid var(--ink); background:#f3f0e7; font:1rem/1.5 Georgia,serif; }
+.interpret { margin-top:8px; }
+.ref-row { margin:7px 0 0; }
+.source-link { min-height:44px; padding:3px 5px; border:0; background:none; box-shadow:none; text-align:left; text-decoration:underline; font-weight:bold; }
+.small { color:var(--muted); font-size:.82rem; }
+.composer { padding:8px 10px; border-top:2px solid var(--ink); }
+.form-row { display:flex; gap:8px; }
+input { flex:1; width:0; min-width:0; min-height:44px; padding:8px; border:2px solid var(--ink); background:white; }
+.suggest-label { margin:6px 0 3px; color:var(--muted); font-size:.75rem; }
+.suggestions { display:flex; flex-wrap:nowrap; gap:7px; margin:0; padding:2px 4px 7px 2px; overflow-x:auto; overscroll-behavior-x:contain; }
+.suggestions button { flex:none; max-width:185px; min-height:44px; overflow:hidden; padding:6px 9px; text-align:left; text-overflow:ellipsis; white-space:nowrap; }
+.fake-page { max-width:640px; min-height:340px; margin:0 auto; padding:20px; border:1px solid #777; background:#fffdf5; box-shadow:inset 0 0 0 5px #f4f0e4; font:1rem/1.65 Georgia,serif; }
+.fake-page h2 { margin:0; text-align:center; font-size:1.28rem; }
+.page-meta { margin:4px 0 18px; text-align:center; font-size:.82rem; }
+.page-placeholder { max-width:460px; margin:10vh auto; padding:18px; border:1px dashed #555; text-align:center; color:var(--muted); }
+.highlight { background:var(--accent); outline:2px dashed #413800; scroll-margin:16px; }
+.entity-link { display:inline-flex; align-items:center; min-height:44px; margin:0 1px; padding:0 2px; border:0; background:none; box-shadow:none; color:var(--ink); font-weight:700; text-decoration:underline; text-decoration-style:dotted; cursor:pointer; vertical-align:middle; }
+.entity-link:hover { background:#fff0a8; }
+.entity-card { font-family:"Trebuchet MS",Arial,sans-serif; }
+.entity-card h2 { font-family:Georgia,serif; }
+.entity-card h3 { margin:17px 0 5px; font-size:1rem; }
+.entity-type { text-align:center; font-weight:bold; }
+.entity-card ul { margin:5px 0; padding-left:22px; }
+.entity-preview { position:fixed; z-index:50; width:min(270px,calc(100vw - 16px)); padding:10px; border:2px solid var(--ink); background:var(--paper); box-shadow:3px 3px 0 #777; pointer-events:none; font-size:.86rem; }
+.entity-preview[hidden] { display:none; }
+[data-kind="location"] { --kind:#7b3fb0; }
+[data-kind="creature"] { --kind:#d46b08; }
+[data-kind="npc"] { --kind:#1d5fd1; }
+[data-kind="object"] { --kind:#1e7d34; }
+[data-kind="event"] { --kind:#c62828; }
+[data-kind="quest"] { --kind:#8a5a2b; }
+[data-kind="player"] { --kind:#3f596b; }
+.tabs { display:flex; gap:5px; padding:5px 8px 0; border-bottom:2px solid var(--ink); }
+.tabs button { flex:1; border-bottom:0; border-radius:8px 8px 0 0; box-shadow:none; font-weight:bold; }
+.tabs button[aria-pressed="true"] { background:#fff0a8; }
+.tab-view { display:flex; flex:1; flex-direction:column; min-height:0; }
+.tab-view[hidden] { display:none; }
+.trail { flex:none; overflow-x:auto; padding:4px 8px 5px; border-bottom:1px dashed var(--ink); background:#f7f4eb; }
+.trail[hidden] { display:none; }
+.trail ol { display:flex; align-items:center; gap:5px; width:max-content; margin:0; padding:0; list-style:none; }
+.trail li { display:flex; align-items:center; flex:none; }
+.trail li + li::before { content:'›'; margin-right:5px; font-weight:bold; }
+.trail button { padding:5px 9px; box-shadow:none; white-space:nowrap; }
+.trail button[data-kind] { border:3px solid var(--kind); }
+.trail button[aria-current] { background:#fff0a8; font-weight:bold; cursor:default; }
+.entity-card[data-kind] { border:4px solid var(--kind); }
+.graph-view { display:flex; flex-direction:column; min-height:100%; }
+.legend { display:flex; flex-wrap:wrap; gap:4px; margin:0 0 6px; padding:0; list-style:none; font-size:.74rem; }
+.legend li { padding:0 5px; border:3px solid var(--kind); background:white; }
+.graph { position:relative; flex:none; min-height:0; }
+.graph svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+.graph line { stroke:var(--ink); stroke-width:2; vector-effect:non-scaling-stroke; }
+.graph-grid { position:relative; z-index:1; display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:9px; }
+.graph-node { width:100%; min-height:64px; padding:5px; border:4px solid var(--kind); border-radius:10px; box-shadow:none; font-size:.74rem; line-height:1.2; }
+.graph-node:active { box-shadow:none; transform:translate(1px,1px); }
+.graph-node span { display:block; }
+.graph-node strong { display:block; }
+.narrative-title { margin:0 0 4px; font:700 1.15rem Georgia,serif; }
+.narrative-text { width:100%; min-height:180px; margin:6px 0; padding:9px; border:2px solid var(--ink); font:.9rem/1.5 Georgia,serif; resize:vertical; }
+.story-result { margin-top:12px; padding:10px; border:2px dashed var(--ink); background:#fffef9; }
+.story-result[hidden] { display:none; }
+.story-result h3 { margin:14px 0 5px; }
+.story-list { margin:5px 0 10px; padding-left:20px; }
+.story-item { margin:6px 0; padding:8px; border:2px solid var(--ink); background:white; }
+.story-item[data-confidence="low"], .story-item[data-confidence="medium"] { border-style:dashed; }
+.story-item button { margin:3px 3px 0 0; }
+.story-link-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px; }
+.story-status { display:block; font-size:.84rem; }
+.branch-tree { border-left:3px solid var(--ink); margin:6px 0 6px 8px; padding-left:14px; }
+.branch-tree li { margin:5px 0; }
+.branch-unknown { padding:2px 6px; border:2px dashed var(--ink); font-weight:bold; }
+.switch { box-shadow:none; }
+.mode-start { max-width:780px; margin:6vh auto 0; padding:0 14px; }
+.mode-start h2 { margin:0 0 4px; font:700 1.4rem Georgia,serif; }
+.mode-choices { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+.mode-choice { min-height:150px; padding:14px; text-align:left; font-size:1.1rem; }
+.mode-choice span { display:block; margin-top:7px; font-size:.9rem; font-weight:normal; }
+.badge { display:block; width:fit-content; margin:3px auto 0; padding:0 5px; border:1px solid var(--ink); background:#fff8cc; font-size:.7rem; font-weight:bold; }
+.graph-node[data-status="pending"] { border-style:dashed; }
+.legend .legend-note { border:2px dashed var(--ink); }
+.confidence-box { margin:8px 0; padding:8px; border:2px solid var(--ink); background:#fff8cc; text-align:center; font-weight:bold; }
+.confidence-box[data-status="pending"] { border-style:dashed; }
+.card-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:0 0 10px; }
+@media (orientation:portrait), (max-width:760px) {
+ .layout { grid-template-columns:1fr; grid-template-rows:minmax(400px,58dvh) minmax(330px,42dvh); height:auto; min-height:calc(100dvh - var(--top-h,62px)); }
+ .mode-choices { grid-template-columns:1fr; }
+ .fake-page { padding:17px; }
+}
+@media (max-width:440px) {
+ body { font-size:15px; }
+ .top { align-items:flex-start; padding:7px 9px; }
+ h1 { font-size:1.03rem; }
+ .top-right { gap:5px; }
+ .tag { font-size:.66rem; }
+ .layout { padding:7px; gap:8px; grid-template-rows:minmax(400px,60dvh) minmax(320px,40dvh); }
+ .bubble { max-width:100%; }
+ .entity-link { min-height:44px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <h1>✎ Le Grimoire ouvert</h1>
+ <div class="top-right"><span class="tag">MAQUETTE · CONTENU INVENTÉ</span><span class="tag" id="mode-label" hidden></span><button class="switch" id="mode-switch" type="button" hidden>Changer de mode</button></div>
+</header>
+<section class="mode-start" id="mode-start" aria-labelledby="mode-start-title">
+ <h2 id="mode-start-title">Que voulez-vous faire ?</h2>
+ <p class="small">Prototype · contenu inventé. Les deux modes partagent le même graphe de campagne; vous pouvez changer de mode à tout moment.</p>
+ <div class="mode-choices">
+  <button type="button" class="mode-choice" id="mode-prep"><strong>✎ Préparation</strong><span>Raconter la campagne, voir le graphe et ouvrir la fiche d’une entité, avec sa confiance et les doutes à confirmer.</span></button>
+  <button type="button" class="mode-choice" id="mode-game"><strong>💬 Assistance in-game</strong><span>Poser une question de règle, voir le graphe et ouvrir la fiche ou la page du livre à côté.</span></button>
+ </div>
+</section>
+<main class="layout" id="layout" hidden>
+<section class="panel" id="left-panel" aria-label="Chat et graphe de campagne">
+ <div class="tabs" aria-label="Vue du panneau de gauche">
+  <button type="button" id="tab-chat" data-view="chat" aria-pressed="true" aria-controls="view-chat">💬 Chat</button>
+  <button type="button" id="tab-graph" data-view="graph" aria-pressed="false" aria-controls="view-graph">🕸 Graphe</button>
+  <button type="button" id="tab-narration" data-view="narration" aria-pressed="false" aria-controls="view-narration">✎ Raconter</button>
+ </div>
+ <div class="tab-view" id="view-chat">
+ <div class="scroll" id="conversation" aria-live="polite" aria-relevant="additions">
+  <p class="note"><strong>Prototype :</strong> les règles et notes de campagne sont inventées pour ce jeu fictif. La page est simulée en HTML — ce n’est pas un PDF réel. Aucun service ni modèle n’est appelé.</p>
+  <div class="bubble">Posez votre question ou touchez une suggestion. La réponse distingue le passage de règle des notes de campagne.</div>
+ </div>
+ <form class="composer" id="ask-form">
+  <div class="form-row"><input id="question" aria-label="Votre question au Grimoire" placeholder="Écrivez une question de règle…" autocomplete="off"><button type="submit">Demander</button></div>
+  <div class="suggest-label">Questions et fiches à essayer · faites défiler</div>
+  <div class="suggestions" aria-label="Questions à essayer">
+   <button type="button" data-question="Quelle est la séquence de combat ?" aria-label="Quelle est la séquence de combat ?" title="Quelle est la séquence de combat ?">Séquence de combat</button>
+   <button type="button" data-question="Est-ce que je peux discuter autant que je veux avec un marchand ?" aria-label="Est-ce que je peux discuter autant que je veux avec un marchand ?" title="Est-ce que je peux discuter autant que je veux avec un marchand ?">Marchand · discuter</button>
+   <button type="button" data-question="Qui tranche en cas de conflit entre un joueur et un NPC ?" aria-label="Qui tranche en cas de conflit entre un joueur et un NPC ?" title="Qui tranche en cas de conflit entre un joueur et un NPC ?">Joueur · conflit NPC</button>
+   <button type="button" data-question="Combat ?" aria-label="Combat ?">Combat ?</button>
+   <button type="button" data-question="Que sait-on des gobelins ?">Fiche gobelins</button>
+   <button type="button" data-question="Qui est Maëlle la marchande ?">Fiche Maëlle</button>
+  </div>
+ </form>
+ </div>
+ <div class="scroll tab-view" id="view-narration" hidden>
+  <div class="note"><strong>Démo simulée :</strong> cette maquette ne comprend que la scène préécrite ci-dessous. Aucun modèle n’analyse le texte; les entités, niveaux de confiance et liens sont des exemples inventés.</div>
+  <h2 class="narrative-title">Raconter la campagne</h2>
+  <p class="small">Mode préparation / récapitulatif après séance · les propositions incertaines restent à valider.</p>
+  <label for="campaign-text"><strong>Récit de la campagne</strong></label>
+  <textarea class="narrative-text" id="campaign-text" aria-label="Récit de la campagne">Je veux que mon groupe se rapproche du marché aux fleurs, dans lequel ils croiseront la marchande qui leur proposera une quête de livraison des joncquilles. Ces joncquilles leur permettront de réaliser des recettes d'alchimie s'ils décident de les garder. Ils rencontreront le bourg-mestre en cours de route qui leur demandera de remettre les joncquilles qui sont interdites à la vente en raison de cas étranges de maladie au village. L'enquête sur ces maladie enclenche une branche qui peut emmener les aventuriers dans le repaire de la liche s'ils décident de s'y aventurer</textarea>
+  <button type="button" id="analyze-story">Analyser ce récit (simulation)</button>
+  <button type="button" id="reset-story">Réinitialiser la scène</button>
+  <div class="story-result" id="story-result" aria-live="polite" hidden></div>
+ </div>
+ <div class="scroll tab-view" id="view-graph" hidden></div>
+</section>
+<aside class="panel" aria-label="Page ou fiche de campagne">
+ <div class="panel-head" id="page-heading">Livre fictif · page citée ici</div>
+ <nav class="trail" id="trail" aria-label="Chemin parcouru" hidden><ol></ol></nav>
+ <div class="scroll" id="source-page"><div class="page-placeholder">Quand vous touchez une référence, la page s’ouvre ici et le passage cité est surligné. La fiche d’une entité touchée dans le chat ou le graphe s’ouvre aussi ici.</div></div>
+</aside>
+</main>
+<div class="entity-preview" id="entity-preview" role="tooltip" hidden></div>
+<script>
+'use strict';
+const RULES = {
+ sequence: {
+  section:'§ 4.2 — Ordre des affrontements', page:42, heading:'Chapitre 4 · Le combat',
+  passage:'Au début d’un affrontement, chaque participant lance un dé d’élan. Le plus haut résultat agit d’abord. À son tour, un personnage peut se déplacer puis accomplir une action. Quand tous ont agi, un nouveau tour commence.',
+  interpretation:'Lancez les dés pour établir l’ordre, puis chacun joue son tour avec un déplacement et une action. Le cycle recommence après le dernier participant.', entityHints:[]
+ },
+ merchant: {
+  section:'§ 6.1 — Marchés et échanges', page:58, heading:'Chapitre 6 · Rencontres',
+  passage:'Lors d’une visite, chaque personnage peut poser deux questions au marchand et négocier une fois. Toute discussion supplémentaire est possible si le meneur l’accorde, mais elle ne crée pas d’action ni d’information garantie.',
+  interpretation:'Il n’y a pas de nombre illimité garanti : la règle prévoit deux questions et une négociation. Le meneur peut autoriser davantage.', entityHints:['maelle']
+ },
+ conflict: {
+  section:'§ 1.3 — Le rôle du meneur', page:13, heading:'Chapitre 1 · À la table',
+  passage:'En cas de désaccord sur une règle ou sur l’action d’un personnage non-joueur, le meneur écoute les joueurs, tranche pour la scène en cours, puis note toute règle maison décidée pour la suite.',
+  interpretation:'Le meneur prend la décision immédiate après avoir écouté les joueurs. Une règle maison s’applique ensuite de façon cohérente.', entityHints:['frere']
+ }
+};
+const KINDS={
+ location:{icon:'📍',label:'Lieu'},
+ creature:{icon:'🐉',label:'Créature'},
+ npc:{icon:'👤',label:'PNJ'},
+ object:{icon:'🎒',label:'Objet'},
+ event:{icon:'⚡',label:'Événement'},
+ quest:{icon:'📜',label:'Quête'},
+ player:{icon:'🧑‍🤝‍🧑',label:'Groupe de joueurs'}
+};
+const ENTITIES = {
+ goblins:{name:'Gobelins du Pont Moussu',kind:'creature',type:'Créatures · notes de bestiaire',preview:'Clan fictif installé près du vieux pont. Note de campagne inventée.',description:'Dans cette campagne fictive, les gobelins vivent dans des terriers sous les berges et récupèrent les objets emportés par la rivière.',backstory:'La rumeur raconte que leur clan garde la Cloche de cuivre retrouvée après la Crue de la Brune. Ce détail est une invention de la maquette, pas une règle du livre.',connections:['bridge','maelle','cloche']},
+ maelle:{name:'Maëlle la marchande',kind:'npc',type:'PNJ · note de campagne',preview:'Marchande itinérante; son histoire et ses liens sont des notes fictives.',description:'Maëlle tient un étal de cartes, de lampes et de provisions quand elle passe par le Pont Moussu.',backstory:'Ancienne apprentie relieuse, Maëlle a repris la route après la fermeture de l’atelier de son village. Elle échange parfois des nouvelles contre un coup de main pour son chariot.',connections:['bridge','goblins']},
+ bridge:{name:'Pont Moussu',kind:'location',type:'Lieu · nœud de campagne',preview:'Vieux pont de pierre relié aux notes sur Maëlle et les gobelins.',description:'Un pont de pierre envahi de mousse relie les deux rives de la rivière Brune.',backstory:'Dans la campagne de démonstration, on y croise parfois Maëlle et on entend parler des terriers des gobelins.',connections:['goblins','maelle','crue']},
+ frere:{name:'Frère Anselme',kind:'npc',type:'PNJ · note de campagne',preview:'Ancien archiviste; aucun lien de campagne n’est enregistré.',description:'Frère Anselme est un archiviste discret qui recopie les légendes locales.',backstory:'Il a quitté son monastère pour rassembler des récits avant qu’ils ne se perdent. La maquette ne lui associe pour le moment aucun autre nœud de campagne.',connections:[]},
+ cloche:{name:'Cloche de cuivre',kind:'object',type:'Objet · note de campagne',preview:'Petite cloche gravée d’une vague. Objet inventé pour la maquette.',description:'Une petite cloche de cuivre au son sourd, gravée d’une vague. Le clan de gobelins la garde dans ses terriers.',backstory:'On dit qu’elle tinte toute seule quand la rivière monte. Elle aurait été emportée pendant la Crue de la Brune. Récit inventé.',connections:['goblins','crue']},
+ crue:{name:'Crue de la Brune',kind:'event',type:'Événement · note de campagne',preview:'Crue passée de la rivière Brune. Événement inventé pour la maquette.',description:'Il y a trois hivers, la rivière Brune est sortie de son lit et a fendu une arche du Pont Moussu.',backstory:'La Cloche de cuivre a disparu cette nuit-là ; on ne l’a retrouvée que bien plus tard, en aval. Récit inventé.',connections:['cloche','bridge']}
+ };
+const SAMPLE_STORY="Je veux que mon groupe se rapproche du marché aux fleurs, dans lequel ils croiseront la marchande qui leur proposera une quête de livraison des joncquilles. Ces joncquilles leur permettront de réaliser des recettes d'alchimie s'ils décident de les garder. Ils rencontreront le bourg-mestre en cours de route qui leur demandera de remettre les joncquilles qui sont interdites à la vente en raison de cas étranges de maladie au village. L'enquête sur ces maladie enclenche une branche qui peut emmener les aventuriers dans le repaire de la liche s'ils décident de s'y aventurer";
+const STORY_ENTITIES={
+ market:{name:'Marché des Fleurs épanouies',kind:'location',type:'Lieu · entité de campagne',preview:'Marché aux fleurs de la scène de démonstration.',description:'Le groupe se rapproche de ce marché aux fleurs.',backstory:'Nom de fiche déjà présent dans les données fictives de démonstration.',connections:['party','flowerquest']},
+ party:{name:'Groupe des aventuriers',kind:'player',type:'Groupe de joueurs · entité de campagne',preview:'Le groupe mentionné dans la scène.',description:'Les aventuriers se dirigent vers le marché.',backstory:'Fiche de groupe fictive créée par la démonstration.',connections:['market']},
+ mayor:{name:'Le bourg-mestre',kind:'npc',type:'PNJ · entité de campagne',preview:'Nouveau PNJ mentionné dans le récit.',description:'Il demande de remettre les jonquilles interdites à la vente.',backstory:'Aucune histoire supplémentaire n’est décrite dans le récit.',connections:['jonquilles']},
+ jonquilles:{name:'Jonquilles',kind:'object',type:'Objet · entité de campagne',preview:'Fleurs au cœur de la quête et des choix décrits.',description:'Elles font l’objet d’une livraison et pourraient être gardées.',backstory:'La vente est interdite dans le village à cause de cas de maladie.',connections:['flowerquest','mayor','alchemy']},
+ flowerquest:{name:'Quête de livraison',kind:'quest',type:'Quête · entité de campagne',preview:'La marchande propose une quête de livraison des jonquilles.',description:'Quête proposée au marché aux fleurs.',backstory:'La scène ne précise pas la destination exacte de la livraison.',connections:['market','jonquilles']},
+ alchemy:{name:'Recettes d’alchimie',kind:'object',type:'Objet / savoir · entité de campagne',preview:'Possibilité de recettes si les jonquilles sont gardées.',description:'Les jonquilles peuvent permettre de réaliser des recettes d’alchimie.',backstory:'Le récit ne précise pas les recettes elles-mêmes.',connections:['jonquilles']},
+ illness:{name:'Maladie étrange',kind:'event',type:'Événement · entité de campagne',preview:'Cas de maladie signalés dans le village.',description:'Des cas étranges de maladie sont signalés au village.',backstory:'Le récit ne décrit ni la cause ni la résolution.',connections:['village','lair']},
+ lair:{name:'Repaire de la liche',kind:'location',type:'Lieu · entité de campagne',preview:'Branche possible si les aventuriers choisissent de s’y aventurer.',description:'Un repaire lié à la liche, atteint dans une branche conditionnelle.',backstory:'Le récit ne donne pas d’autre détail sur le lieu.',connections:['lich','illness']},
+ lich:{name:'La liche',kind:'creature',type:'Créature · entité de campagne',preview:'Créature mentionnée dans la branche conditionnelle.',description:'La liche se trouve dans son repaire.',backstory:'Aucune autre caractéristique n’est décrite dans le récit.',connections:['lair']}
+};
+const ENTITY_PATTERN=/\b(Maëlle(?: la marchande)?|Frère Anselme|Pont Moussu|Gobelins?|Goblins?|Cloche de cuivre|Crue de la Brune|Marché des Fleurs épanouies|Marché aux fleurs|Groupe des aventuriers|bourg-mestre|Jonquilles|joncquilles|Quête de livraison|Recettes d’alchimie|Maladie étrange|Repaire de la liche|liche|Gimli|Louise la vendeuse de fleurs)\b/giu;
+const ENTITY_ID_BY_NAME=name=>{const n=normalize(name);if(n.includes('gimli'))return 'gimli';if(n.includes('louise'))return 'louise';if(n.includes('marche aux fleurs')||n.includes('marche des fleurs'))return 'market';if(n.includes('groupe des aventuriers'))return 'party';if(n.includes('bourg mestre'))return 'mayor';if(n.includes('jonquille'))return 'jonquilles';if(n.includes('quete de livraison'))return 'flowerquest';if(n.includes('recettes'))return 'alchemy';if(n.includes('maladie'))return 'illness';if(n.includes('repaire')||n==='liche')return n==='liche'?'lich':'lair';if(n.startsWith('maelle'))return 'maelle';if(n.startsWith('frere'))return 'frere';if(n.startsWith('pont'))return 'bridge';if(n.startsWith('cloche'))return 'cloche';if(n.startsWith('crue'))return 'crue';return 'goblins';};
+const form=document.querySelector('#ask-form'),input=document.querySelector('#question'),conversation=document.querySelector('#conversation'),page=document.querySelector('#source-page'),preview=document.querySelector('#entity-preview'),pageHeading=document.querySelector('#page-heading'),graphView=document.querySelector('#view-graph'),leftPanel=document.querySelector('#left-panel'),trailNav=document.querySelector('#trail');
+let appMode=null,redrawGraph=null;
+const startScreen=document.querySelector('#mode-start'),layoutEl=document.querySelector('#layout'),modeLabel=document.querySelector('#mode-label'),switchButton=document.querySelector('#mode-switch');
+const trail=[];
+function normalize(text){return text.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();}
+function classify(question){
+ const q=normalize(question);
+ if(/^(?:le )?combat$/.test(q))return 'clarify';
+ const sequence=[/^quelle est la sequence (?:de|du) combat$/,/^comment se deroule (?:un|le) combat$/,/^dans quel ordre (?:on joue|joue t on) en combat$/,/^quel est l ordre des tours(?: de combat)?$/,/^qui (?:agit|joue|commence) en premier(?: au combat| dans le combat)?$/,/^qui commence le combat$/];
+ if(sequence.some(pattern=>pattern.test(q)))return 'sequence';
+ const hasMerchant=/\b(marchand|marchande|vendeur|commercant)\b/.test(q);
+ const asksLimit=/\b(autant|illimite|sans limite|combien de (?:questions|fois)|nombre de questions)\b/.test(q);
+ const asksPermission=/\b(peux|peut|pouvons|peuvent)\b.{0,22}\b(discut|parl|negoci|convers|echang)/.test(q)||/\best ce possible de\b.{0,20}\b(discut|parl|negoci|convers)/.test(q);
+ if(hasMerchant&&(asksLimit||asksPermission))return 'merchant';
+ const asksRuling=/\b(qui tranche|qui decide|qui arbitre|qui a le dernier mot|trancher en cas)\b/.test(q);
+ const hasDispute=/\b(conflit|desaccord|dispute)\b/.test(q);
+ const hasParty=/\b(joueur|joueurs|pnj|npc|personnage non joueur)\b/.test(q);
+ if(asksRuling&&hasDispute&&hasParty)return 'conflict';
+ return 'unknown';
+}
+function appendTextWithEntities(parent,text,self){
+ ENTITY_PATTERN.lastIndex=0;let cursor=0;let match;
+ while((match=ENTITY_PATTERN.exec(text))!==null){const id=ENTITY_ID_BY_NAME(match[0]);if(match.index>cursor)parent.append(document.createTextNode(text.slice(cursor,match.index)));if(id!==self&&isVisibleInMode(id))parent.append(createEntityLink(id,match[0]));else parent.append(document.createTextNode(match[0]));cursor=match.index+match[0].length;}
+ if(cursor<text.length)parent.append(document.createTextNode(text.slice(cursor)));
+}
+function createEntityLink(id,label){
+ const entity=ENTITIES[id],button=document.createElement('button');button.type='button';button.className='entity-link';button.dataset.entity=id;button.textContent=label||entity.name;button.title=entity.preview;button.setAttribute('aria-label','Ouvrir la fiche de '+entity.name);button.addEventListener('click',()=>{preview.hidden=true;showEntity(id,conversation.contains(button)?'chat':document.querySelector('#view-narration').contains(button)?'narration':undefined);});
+ const showPreview=event=>{if(event.type==='pointerenter'&&event.pointerType!=='mouse')return;if(event.type==='focus'&&!(window.matchMedia&&window.matchMedia('(hover: hover) and (pointer: fine)').matches))return;if(event.type==='pointerenter'&&!(window.matchMedia&&window.matchMedia('(hover: hover) and (pointer: fine)').matches))return;preview.textContent=entity.name+' — '+entity.preview+' Cliquez pour ouvrir la fiche.';const rect=button.getBoundingClientRect(),width=Math.min(270,innerWidth-16);preview.style.left=Math.max(8,Math.min(rect.left,innerWidth-width-8))+'px';preview.style.top=(rect.bottom+preview.offsetHeight<innerHeight-8?rect.bottom+6:Math.max(8,rect.top-preview.offsetHeight-6))+'px';preview.hidden=false;};
+ button.addEventListener('pointerenter',showPreview);button.addEventListener('pointerleave',()=>{preview.hidden=true;});button.addEventListener('focus',showPreview);button.addEventListener('blur',()=>{preview.hidden=true;});return button;
+}
+function addBubble(className){const element=document.createElement('div');element.className=className;conversation.append(element);return element;}
+function scrollToBubble(element){conversation.scrollTop=Math.max(0,element.offsetTop-5);}
+function renderSource(rule){pageHeading.textContent='Livre fictif · '+rule.heading+' · p. '+rule.page;page.replaceChildren();const article=document.createElement('article');article.className='fake-page';const title=document.createElement('h2');title.textContent='Les Chroniques de Brumelune';const meta=document.createElement('p');meta.className='page-meta';meta.textContent='Règles fictives — texte inventé · p. '+rule.page;const section=document.createElement('h3');section.textContent=rule.section;const passage=document.createElement('p');passage.className='highlight';appendTextWithEntities(passage,rule.passage);article.append(title,meta,section,passage);page.append(article);page.scrollTop=0;}
+function showPlaceholder(){const prep=appMode==='prep';pageHeading.textContent=prep?'Fiche de l’entité sélectionnée':'Livre fictif · page citée ici';page.replaceChildren();const placeholder=document.createElement('div');placeholder.className='page-placeholder';placeholder.textContent=prep?'Touchez une entité dans Raconter ou dans le graphe : sa fiche s’ouvre ici, avec sa confiance et les actions pour la confirmer ou la retirer.':'Quand vous touchez une référence, la page s’ouvre ici et le passage cité est surligné. La fiche d’une entité touchée dans le chat ou le graphe s’ouvre aussi ici.';page.append(placeholder);}
+function renderCard(id){const entity=ENTITIES[id];pageHeading.textContent='Fiche · '+entity.name;page.replaceChildren();const article=document.createElement('article');article.className='fake-page entity-card';article.tabIndex=-1;article.dataset.kind=entity.kind;const title=document.createElement('h2');title.textContent=entity.name;const meta=document.createElement('p');meta.className='page-meta';meta.textContent='NOTE DE CAMPAGNE INVENTÉE · aucune donnée distante';const type=document.createElement('p');type.className='entity-type';type.textContent=KINDS[entity.kind].icon+' '+entity.type;const description=document.createElement('p');appendTextWithEntities(description,entity.description,id);const backstoryTitle=document.createElement('h3');backstoryTitle.textContent=id==='goblins'?'Rumeur et histoire inventées':entity.kind==='object'||entity.kind==='event'?'Histoire inventée':'Backstory inventée';const backstory=document.createElement('p');appendTextWithEntities(backstory,entity.backstory,id);const linksTitle=document.createElement('h3');linksTitle.textContent='Liens notés dans la campagne de démonstration';article.append(title,meta,type);if(appMode==='prep'&&entity.origin==='story')article.append(...createEditBlock(id));article.append(description,backstoryTitle,backstory,linksTitle);
+ const links=visibleLinks(id);if(links.length){const list=document.createElement('ul');links.forEach(linkedId=>{const li=document.createElement('li');li.append(createEntityLink(linkedId,ENTITIES[linkedId].name));list.append(li);});article.append(list);}else{const none=document.createElement('p');none.textContent='Aucun lien enregistré dans cette maquette.';article.append(none);}
+ const previous=trail[trail.length-2],fromRoot=previous.type==='chat'||previous.type==='graph'||previous.type==='narration';const back=document.createElement('button');back.type='button';back.textContent=fromRoot?'Fermer la fiche':previous.type==='page'?'Retour à la page citée':'Retour à la fiche précédente';back.addEventListener('click',()=>{if(!fromRoot){goBackTo(trail.length-2);return;}trail.length=0;renderCurrent();openView(previous.type);});article.append(back);page.append(article);page.scrollTop=0;}
+function buildGraph(){graphView.replaceChildren();const view=document.createElement('div');view.className='graph-view';const caption=document.createElement('p');caption.className='suggest-label';caption.textContent=appMode==='prep'?'Graphe de campagne inventé · entités extraites avec leur confiance · touchez un nœud pour ouvrir sa fiche':'Graphe de campagne inventé · les entités à confirmer n’apparaissent pas en jeu · touchez un nœud pour ouvrir sa fiche';const legend=document.createElement('ul');legend.className='legend';legend.setAttribute('aria-label','Légende des types');Object.entries(KINDS).forEach(([key,kind])=>{const li=document.createElement('li');li.dataset.kind=key;li.textContent=kind.icon+' '+kind.label;legend.append(li);});if(appMode==='prep'){const note=document.createElement('li');note.className='legend-note';note.textContent='┄ pointillés : à confirmer';legend.append(note);}const graph=document.createElement('div');graph.className='graph';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('aria-hidden','true');const grid=document.createElement('div');grid.className='graph-grid';visibleEntries().forEach(([id,entity])=>{const node=document.createElement('button');node.type='button';node.className='graph-node';node.dataset.entity=id;node.dataset.kind=entity.kind;const name=document.createElement('strong');name.textContent=KINDS[entity.kind].icon+' '+entity.name;const kind=document.createElement('span');kind.textContent=KINDS[entity.kind].label+(visibleLinks(id).length?'':' · aucun lien');if(entity.status)node.dataset.status=entity.status;node.append(name,kind);if(appMode==='prep'&&entity.origin==='story'){const badge=document.createElement('span');badge.className='badge';badge.textContent=entityStateLabel(entity);node.append(badge);}node.addEventListener('click',()=>showEntity(id,'graph'));grid.append(node);});graph.append(svg,grid);view.append(caption,legend,graph);graphView.append(view);const draw=()=>{const rect=graph.getBoundingClientRect();svg.setAttribute('viewBox','0 0 '+Math.max(rect.width,1)+' '+Math.max(rect.height,1));svg.setAttribute('width',rect.width);svg.setAttribute('height',rect.height);svg.replaceChildren();visibleEntries().forEach(([id,entity])=>entity.connections.filter(other=>id<other&&isVisibleInMode(other)).forEach(other=>{const a=grid.querySelector('[data-entity="'+id+'"]'),b=grid.querySelector('[data-entity="'+other+'"]');if(!a||!b)return;const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect(),line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',ar.left+ar.width/2-rect.left);line.setAttribute('y1',ar.top+ar.height/2-rect.top);line.setAttribute('x2',br.left+br.width/2-rect.left);line.setAttribute('y2',br.top+br.height/2-rect.top);if(entity.status==='pending'||ENTITIES[other].status==='pending')line.setAttribute('stroke-dasharray','7 5');svg.append(line);}));};requestAnimationFrame(draw);redrawGraph=draw;}
+function selectTab(name){if(appMode&&!MODE_TABS[appMode].includes(name))return;preview.hidden=true;['chat','graph','narration'].forEach(view=>{document.querySelector('#view-'+view).hidden=view!==name;document.querySelector('#tab-'+view).setAttribute('aria-pressed',String(view===name));});if(name==='graph')buildGraph();}
+const MODE_TABS={prep:['narration','graph'],game:['chat','graph']},MODE_NAMES={prep:'Préparation',game:'Assistance in-game'};
+function isVisibleInMode(id,mode=appMode){const entity=ENTITIES[id];if(!entity)return false;return mode==='prep'||entity.status!=='pending';}
+function visibleEntries(){return Object.entries(ENTITIES).filter(([id])=>isVisibleInMode(id));}
+function visibleLinks(id){return [...new Set(ENTITIES[id].connections.filter(other=>isVisibleInMode(other)))];}
+function setMode(mode){appMode=mode;preview.hidden=true;trail.length=0;startScreen.hidden=true;layoutEl.hidden=false;modeLabel.textContent='Mode : '+MODE_NAMES[mode];modeLabel.hidden=false;switchButton.hidden=false;document.querySelector('#left-panel').setAttribute('aria-label',mode==='prep'?'Raconter et graphe de campagne':'Chat et graphe de campagne');const bar=document.querySelector('.tabs');['chat','graph','narration'].forEach(view=>{document.querySelector('#tab-'+view).hidden=!MODE_TABS[mode].includes(view);});MODE_TABS[mode].forEach(view=>bar.append(document.querySelector('#tab-'+view)));selectTab(MODE_TABS[mode][0]);renderCurrent();syncHeader();document.querySelector('#tab-'+MODE_TABS[mode][0]).focus();}
+function syncHeader(){document.documentElement.style.setProperty('--top-h',document.querySelector('.top').offsetHeight+'px');}
+function showStart(){appMode=null;preview.hidden=true;trail.length=0;layoutEl.hidden=true;startScreen.hidden=false;modeLabel.hidden=true;switchButton.hidden=true;syncHeader();document.querySelector('#mode-prep').focus();}
+function openView(name){selectTab(name);leftPanel.scrollIntoView({block:'nearest'});}
+function showSource(rule){trail.length=0;go({type:'page',rule});}
+function showEntity(id,root){if(!isVisibleInMode(id))return;if(root)trail.length=0;go({type:'entity',id},root);}
+function go(step,root){if(!trail.length)trail.push({type:root||'chat'});const top=trail[trail.length-1];if(top.type!==step.type||top.id!==step.id||top.rule!==step.rule)trail.push(step);renderCurrent();}
+function goBackTo(index){trail.length=index+1;renderCurrent();}
+function renderCurrent(){preview.hidden=true;const step=trail[trail.length-1];if(!step)showPlaceholder();else if(step.type==='page')renderSource(step.rule);else renderCard(step.id);renderTrail();}
+function stepLabel(step){if(step.type==='chat')return 'Chat';if(step.type==='graph')return 'Graphe';if(step.type==='narration')return 'Raconter';if(step.type==='page')return 'Page p. '+step.rule.page;return KINDS[ENTITIES[step.id].kind].icon+' '+ENTITIES[step.id].name;}
+function renderTrail(){const list=trailNav.firstElementChild;list.replaceChildren();trailNav.hidden=!trail.length;trail.forEach((step,index)=>{const li=document.createElement('li'),button=document.createElement('button');button.type='button';button.textContent=stepLabel(step);if(step.type==='entity')button.dataset.kind=ENTITIES[step.id].kind;if(index===trail.length-1)button.setAttribute('aria-current','step');else button.addEventListener('click',index?()=>goBackTo(index):()=>openView(step.type));li.append(button);list.append(li);});trailNav.scrollLeft=trailNav.scrollWidth;}
+function addRuleAnswer(rule){const answer=addBubble('bubble');const quote=document.createElement('div');quote.className='quote';appendTextWithEntities(quote,'« '+rule.passage+' »');answer.append(quote);const interpretation=document.createElement('div');interpretation.className='interpret';const label=document.createElement('strong');label.textContent='Interprétation : ';interpretation.append(label);appendTextWithEntities(interpretation,rule.interpretation);answer.append(interpretation);const refRow=document.createElement('p');refRow.className='ref-row';const ref=document.createElement('button');ref.type='button';ref.className='source-link';ref.textContent='Voir la source · '+rule.section+' · p. '+rule.page;ref.addEventListener('click',()=>showSource(rule));refRow.append(ref);answer.append(refRow);
+ if(rule.entityHints.length){const note=document.createElement('p');note.className='small';note.append(document.createTextNode('Note de campagne inventée — '));rule.entityHints.forEach((id,index)=>{if(index)note.append(document.createTextNode(' · '));note.append(createEntityLink(id,ENTITIES[id].name));});answer.append(note);}
+ scrollToBubble(answer);}
+function addClarification(){const bubble=addBubble('bubble');const prompt=document.createElement('p');prompt.textContent='« Combat ? » peut désigner plusieurs règles. Quel aspect cherchez-vous ?';bubble.append(prompt);const options=document.createElement('div');options.className='clarify-options';[['Déroulement des tours','sequence'],['Discuter avec un marchand','merchant'],['Qui tranche un désaccord ?','conflict']].forEach(([text,key])=>{const button=document.createElement('button');button.type='button';button.textContent=text;button.addEventListener('click',()=>{options.remove();addRuleAnswer(RULES[key]);});options.append(button);});bubble.append(options);scrollToBubble(bubble);}
+function addNotFound(question){const answer=addBubble('bubble');const p=document.createElement('p');p.append(document.createTextNode('Je ne trouve pas d’élément probant dans le livre fictif pour répondre à « '));appendTextWithEntities(p,question);p.append(document.createTextNode(' ».'));answer.append(p);const mentioned=[...new Set(Array.from(question.matchAll(ENTITY_PATTERN),match=>ENTITY_ID_BY_NAME(match[0])).filter(id=>isVisibleInMode(id)))];if(mentioned.length){const note=document.createElement('p');note.className='small';note.append(document.createTextNode('Notes de campagne inventées : '));mentioned.forEach((id,index)=>{if(index)note.append(document.createTextNode(' · '));note.append(createEntityLink(id,ENTITIES[id].name));});answer.append(note);}else if(/\b(npc|pnj|personnage non joueur)\b/.test(normalize(question))){const note=document.createElement('p');note.className='small';note.append(document.createTextNode('Fiches de PNJ — notes inventées : '));note.append(createEntityLink('maelle'));note.append(document.createTextNode(' · '));note.append(createEntityLink('frere'));answer.append(note);}scrollToBubble(answer);}
+function ask(question){const clean=question.trim();if(!clean)return;const user=addBubble('bubble user');appendTextWithEntities(user,clean);const kind=classify(clean);if(kind==='clarify')addClarification();else if(RULES[kind])addRuleAnswer(RULES[kind]);else addNotFound(clean);}
+function storyButton(label,onClick){const button=document.createElement('button');button.type='button';button.textContent=label;button.addEventListener('click',onClick);return button;}
+function connectEntities(a,b){if(!ENTITIES[a]||!ENTITIES[b])return;if(!ENTITIES[a].connections.includes(b))ENTITIES[a].connections.push(b);if(!ENTITIES[b].connections.includes(a))ENTITIES[b].connections.push(a);}
+function removeConnection(a,b){if(ENTITIES[a])ENTITIES[a].connections=ENTITIES[a].connections.filter(id=>id!==b);if(ENTITIES[b])ENTITIES[b].connections=ENTITIES[b].connections.filter(id=>id!==a);}
+const STORY_CONFIDENCE={market:97,party:96,mayor:92,jonquilles:98,flowerquest:96,alchemy:86,illness:94,lair:91,lich:94};
+const PENDING_ENTITIES={
+ louise:{name:'Louise la vendeuse de fleurs',kind:'npc',type:'PNJ · fiche inventée',preview:'Vendeuse de fleurs, candidate de la scène de démonstration.',description:'Louise tient un étal de fleurs au marché.',backstory:'Fiche de PNJ inventée; aucun autre passé n’est décrit.',connections:['market','flowerquest'],confidence:62},
+ village:{name:'Village (nom à préciser)',kind:'location',type:'Lieu provisoire · fiche inventée',preview:'Lieu non nommé dans le récit; à confirmer.',description:'Le récit mentionne un village sans donner son nom.',backstory:'Fiche provisoire proposée par la simulation; à confirmer par le meneur.',connections:['illness'],confidence:46}
+};
+const GIMLI={name:'Gimli',kind:'player',type:'Personnage joueur · fiche inventée',preview:'Nain joué par un joueur, exemple de résolution descriptive.',description:'Gimli est le personnage nain d’un joueur dans cette campagne fictive.',backstory:'Fiche et association entièrement inventées pour la démonstration.',connections:['party']};
+const storyAutoRows=new Map(),storyExtraRefreshers=[];
+function addStoryEntity(id,entity,meta){if(!ENTITIES[id])ENTITIES[id]={...entity,connections:[...(entity.connections||[])],...meta};}
+function confidenceWord(value){return value>=80?'élevée':value>=50?'moyenne':'basse';}
+function entityStateLabel(entity){if(entity.confidence===undefined)return '';if(entity.status==='confirmed')return 'confirmée';if(entity.status==='pending')return entity.confidence+' % · à confirmer';return entity.confidence+' % · auto';}
+function removeStoryEntity(id){if(!ENTITIES[id]||ENTITIES[id].origin!=='story')return;preview.hidden=true;document.querySelectorAll('.entity-link[data-entity="'+id+'"]').forEach(link=>link.replaceWith(document.createTextNode(link.textContent)));delete ENTITIES[id];Object.values(ENTITIES).forEach(other=>{other.connections=other.connections.filter(linked=>linked!==id);});}
+function resetStoryEntities(){Object.keys(ENTITIES).filter(id=>ENTITIES[id].origin==='story').forEach(removeStoryEntity);}
+function pruneTrail(){for(let index=trail.length-1;index>=0;index--){const step=trail[index];if(step.type==='entity'&&!ENTITIES[step.id])trail.splice(index,1);}for(let index=trail.length-1;index>0;index--){const step=trail[index],before=trail[index-1];if(step.type==='entity'&&before.type==='entity'&&step.id===before.id)trail.splice(index,1);}if(trail.length===1)trail.length=0;renderCurrent();}
+function focusAfterEdit(){const card=document.querySelector('#source-page .entity-card');if(card){card.focus();return;}const tab=document.querySelector('[data-view][aria-pressed="true"]');if(tab)tab.focus();}
+function afterGraphChange(){refreshStoryLinkStatuses();if(!graphView.hidden)buildGraph();pruneTrail();}
+function linkSummary(id){const links=[...new Set(ENTITIES[id].connections.filter(other=>ENTITIES[other]))];return {count:links.length,pending:links.filter(other=>ENTITIES[other].status==='pending').length};}
+function refreshStoryLinkStatuses(){
+ storyAutoRows.forEach((row,id)=>{const entity=ENTITIES[id];row.link.disabled=!entity;if(!entity){row.conf.textContent='retirée du graphe';row.status.textContent='Retiré du graphe.';row.undo.disabled=true;return;}
+  row.conf.textContent=entity.status==='confirmed'?'confirmée · '+row.decision:entity.confidence+' % · '+confidenceWord(entity.confidence)+' · '+row.decision;
+  const {count,pending}=linkSummary(id);row.status.textContent=count?count+' lien(s) actif(s) dans le graphe'+(pending?' (dont '+pending+' provisoire(s))':'')+'.':'Aucun lien actif; le nœud est conservé.';row.undo.disabled=count===0;});
+ storyExtraRefreshers.forEach(refresh=>refresh());
+}
+function resolveMerchant(id){const entity=ENTITIES[id];if(!entity)return;connectEntities(id,'market');connectEntities(id,'flowerquest');if(id==='louise')entity.status='confirmed';else removeStoryEntity('louise');afterGraphChange();}
+function confirmEntity(id){const entity=ENTITIES[id];if(!entity)return;if(id==='louise'){resolveMerchant('louise');return;}entity.status='confirmed';if(id==='village')connectEntities('village','illness');afterGraphChange();}
+function createEditBlock(id){
+ const entity=ENTITIES[id],box=document.createElement('p');box.className='confidence-box';box.dataset.status=entity.status;
+ box.textContent=entity.status==='confirmed'?'Confirmée par le meneur · confiance simulée d’origine : '+entity.confidence+' %':'Confiance simulée : '+entity.confidence+' % · '+confidenceWord(entity.confidence)+' · '+(entity.status==='pending'?'à confirmer':'liée automatiquement')+' · extraite du récit';
+ const actions=document.createElement('div');actions.className='card-actions';
+ if(entity.status!=='confirmed')actions.append(storyButton('Confirmer',()=>{confirmEntity(id);focusAfterEdit();}));
+ actions.append(storyButton('Retirer du graphe',()=>{removeStoryEntity(id);trail.length=0;afterGraphChange();focusAfterEdit();}));
+ return [box,actions];
+}
+function renderStoryResult(){
+ const result=document.querySelector('#story-result');storyAutoRows.clear();storyExtraRefreshers.length=0;result.replaceChildren();result.hidden=false;
+ const heading=document.createElement('h3');heading.textContent='Résultat simulé — aucune analyse par IA';result.append(heading);
+ const threshold=document.createElement('p');threshold.className='small';threshold.textContent='Seuil de liaison automatique de cette démo : confiance ≥ 80 %. Les liens automatiques restent visibles et annulables.';result.append(threshold);
+ const modeNote=document.createElement('p');modeNote.className='small';modeNote.textContent='Les entités à confirmer apparaissent en pointillé dans le graphe de Préparation; elles n’existent pas en Assistance in-game tant qu’elles ne sont pas confirmées.';result.append(modeNote);
+ const decision={market:'résolution de fiche',party:'création de nœud',mayor:'création de PNJ',jonquilles:'création d’objet',flowerquest:'création de quête',alchemy:'création de savoir',illness:'création d’événement',lair:'création de lieu',lich:'création de créature'};
+ const labels={market:'« marché aux fleurs »',party:'« mon groupe / les aventuriers »',mayor:'« bourg-mestre »',jonquilles:'« joncquilles »',flowerquest:'« quête de livraison »',alchemy:'« recettes d’alchimie »',illness:'« maladie »',lair:'« repaire de la liche »',lich:'« liche »'};
+ Object.entries(PENDING_ENTITIES).forEach(([id,entity])=>addStoryEntity(id,entity,{origin:'story',status:'pending'}));
+ Object.keys(STORY_ENTITIES).forEach(id=>addStoryEntity(id,STORY_ENTITIES[id],{origin:'story',status:'auto',confidence:STORY_CONFIDENCE[id]}));
+ Object.entries(STORY_ENTITIES).forEach(([id,entity])=>entity.connections.forEach(other=>connectEntities(id,other)));
+ Object.entries(PENDING_ENTITIES).forEach(([id,entity])=>entity.connections.forEach(other=>connectEntities(id,other)));
+ const autoTitle=document.createElement('h3');autoTitle.textContent='Propositions reliées automatiquement';result.append(autoTitle);
+ const autoList=document.createElement('ul');autoList.className='story-list';
+ Object.keys(STORY_ENTITIES).forEach(id=>{
+  const li=document.createElement('li'),item=document.createElement('div');item.className='story-item';item.dataset.confidence='high';
+  const row=document.createElement('div');row.className='story-link-row';const mention=document.createElement('span'),link=createEntityLink(id,ENTITIES[id].name);mention.append(document.createTextNode(labels[id]+' → '),link);
+  const conf=document.createElement('strong');row.append(mention,conf);
+  const status=document.createElement('span');status.className='story-status';
+  const undo=storyButton('Annuler les liens de cette proposition',()=>{if(!ENTITIES[id])return;[...ENTITIES[id].connections].forEach(other=>removeConnection(id,other));afterGraphChange();});
+  storyAutoRows.set(id,{status,undo,conf,link,decision:decision[id]});item.append(row,status,undo);li.append(item);autoList.append(li);
+ });
+ result.append(autoList);
+ const unresolved=document.createElement('h3');unresolved.textContent='À confirmer — questions regroupées en fin d’analyse';result.append(unresolved);
+ const merchant=document.createElement('div');merchant.className='story-item';merchant.dataset.confidence='medium';
+ const merchantTitle=document.createElement('strong');merchantTitle.textContent='« la marchande » · confiance moyenne (62 %) : Louise ou Maëlle ?';
+ const merchantText=document.createElement('p'),louiseLink=createEntityLink('louise','Louise la vendeuse de fleurs (candidate)');merchantText.append(document.createTextNode('Choisir une fiche relie le PNJ au marché et à la quête. '),createEntityLink('maelle','Maëlle la marchande'),document.createTextNode(' · '),louiseLink);
+ const merchantStatus=document.createElement('span');merchantStatus.className='story-status';
+ const chooseMaelle=storyButton('C’est Maëlle',()=>resolveMerchant('maelle')),chooseLouise=storyButton('C’est Louise',()=>resolveMerchant('louise'));
+ merchant.append(merchantTitle,merchantText,merchantStatus,chooseMaelle,chooseLouise);result.append(merchant);
+ storyExtraRefreshers.push(()=>{
+  const louise=ENTITIES.louise,louiseChosen=louise&&louise.status==='confirmed',maelleChosen=['market','flowerquest'].some(other=>ENTITIES.maelle.connections.includes(other)),resolved=louiseChosen||maelleChosen;
+  const linkedTo=entity=>{const targets=['market','flowerquest'].filter(other=>entity.connections.includes(other)).map(other=>other==='market'?'au marché':'à la quête');return targets.length?' reliée '+targets.join(' et ')+'.':'; aucun lien actif pour le moment.';};
+  chooseMaelle.disabled=resolved;chooseLouise.disabled=resolved||!louise;louiseLink.disabled=!louise;
+  merchantStatus.textContent=louiseChosen?'Choix confirmé : Louise la vendeuse de fleurs'+linkedTo(louise):maelleChosen?'Choix confirmé : Maëlle la marchande'+linkedTo(ENTITIES.maelle):louise?'En attente : Louise est affichée en pointillé dans le graphe, avec des liens provisoires. Choisissez une fiche pour confirmer.':'Louise a été retirée du graphe; aucun lien créé pour la marchande. Vous pouvez encore choisir Maëlle.';
+ });
+ const village=document.createElement('div');village.className='story-item';village.dataset.confidence='low';
+ const villageTitle=document.createElement('strong');villageTitle.textContent='« le village » · confiance basse (46 %) : lieu non nommé';
+ const villageText=document.createElement('p'),villageLink=createEntityLink('village','Village (nom à préciser)');villageText.append(document.createTextNode('Le village pourrait désigner un lieu déjà connu. La démo l’affiche comme lieu provisoire en pointillé, sans le valider. '),villageLink);
+ const villageStatus=document.createElement('span');villageStatus.className='story-status';
+ const confirmVillage=storyButton('Confirmer le lieu provisoire',()=>confirmEntity('village'));
+ village.append(villageTitle,villageText,villageStatus,confirmVillage);result.append(village);
+ storyExtraRefreshers.push(()=>{const place=ENTITIES.village;confirmVillage.disabled=!place||place.status==='confirmed';villageLink.disabled=!place;villageStatus.textContent=!place?'Lieu provisoire retiré du graphe; aucun lien créé.':place.status==='confirmed'?'Lieu provisoire confirmé et relié à la maladie.':'En attente de confirmation : nœud en pointillé relié provisoirement à la maladie.';});
+ const branchTitle=document.createElement('h3');branchTitle.textContent='Arbre conditionnel décrit';result.append(branchTitle);
+ const branches=document.createElement('ul');branches.className='branch-tree';
+ [['Marché des fleurs','Quête de livraison proposée par la marchande'],['Garder les jonquilles','Réaliser des recettes d’alchimie'],['Demande du bourg-mestre de remettre les jonquilles','Suite non décrite dans le récit'],['Enquêter sur la maladie','Repaire de la liche, uniquement si les aventuriers choisissent de s’y aventurer']].forEach(([trigger,outcome])=>{const li=document.createElement('li');li.append(document.createTextNode(trigger+' → '));const detail=document.createElement('span');detail.textContent=outcome;if(outcome.startsWith('Suite'))detail.className='branch-unknown';li.append(detail);branches.append(li);});
+ result.append(branches);
+ const descriptionTitle=document.createElement('h3');descriptionTitle.textContent='Résolution par description';result.append(descriptionTitle);
+ const description=document.createElement('p');result.append(description);
+ const resolveGimli=storyButton('Tester cette résolution et ajouter Gimli au graphe',()=>{addStoryEntity('gimli',GIMLI,{origin:'story',status:'auto',confidence:88});connectEntities('gimli','party');afterGraphChange();});
+ result.append(resolveGimli);
+ storyExtraRefreshers.push(()=>{const dwarf=ENTITIES.gimli;resolveGimli.disabled=!!dwarf;description.textContent=dwarf?'Résolu : « le joueur qui joue un nain » → Gimli ('+(dwarf.status==='confirmed'?'confirmée':'confiance simulée 88 % · élevée · résolution par description')+'). Fiche ajoutée au graphe.':'Exemple simulé : « le joueur qui joue un nain » → Gimli (fiche fictive).';});
+ const disclaimer=document.createElement('p');disclaimer.className='small';disclaimer.textContent='Les entités et relations sont des propositions éditables de démonstration, pas des faits extraits d’un modèle.';result.append(disclaimer);
+ refreshStoryLinkStatuses();
+}
+function analyzeStory(){const field=document.querySelector('#campaign-text'),button=document.querySelector('#analyze-story');if(normalize(field.value)!==normalize(SAMPLE_STORY)){const result=document.querySelector('#story-result');result.replaceChildren();const message=document.createElement('p');message.textContent='Cette maquette simule uniquement la scène préécrite. Pour explorer le flux, restaurez le texte de démonstration.';result.append(message);result.hidden=false;return;}renderStoryResult();button.disabled=true;button.textContent='Simulation affichée';}
+document.querySelector('#analyze-story').addEventListener('click',analyzeStory);
+document.querySelector('#reset-story').addEventListener('click',()=>{resetStoryEntities();storyAutoRows.clear();storyExtraRefreshers.length=0;document.querySelector('#campaign-text').value=SAMPLE_STORY;document.querySelector('#story-result').hidden=true;const button=document.querySelector('#analyze-story');button.disabled=false;button.textContent='Analyser ce récit (simulation)';afterGraphChange();});
+form.addEventListener('submit',event=>{event.preventDefault();const question=input.value;if(question.trim()){ask(question);input.value='';input.focus();}});
+document.querySelectorAll('[data-question]').forEach(button=>button.addEventListener('click',()=>ask(button.dataset.question)));
+document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>selectTab(button.dataset.view)));
+document.querySelector('#mode-prep').addEventListener('click',()=>setMode('prep'));
+document.querySelector('#mode-game').addEventListener('click',()=>setMode('game'));
+switchButton.addEventListener('click',showStart);
+window.addEventListener('resize',()=>{syncHeader();if(redrawGraph&&!graphView.hidden)redrawGraph();});
+syncHeader();
+</script>
+</body>
+</html>

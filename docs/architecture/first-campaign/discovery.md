@@ -641,7 +641,7 @@ credentials, or real user data are included.
 - [Issue #3 — first-campaign policies](https://github.com/CoffeesoftDotDev/MerlAIn/issues/3)
 - [Issue #4 — contracts and ownership](https://github.com/CoffeesoftDotDev/MerlAIn/issues/4)
 - [Issue #5 — local Compose and Dapr foundations](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5)
-- [Core PRD](../../../.copilot-tracking/squad/members/produit/prd/2026-09-28/merlain-prd-v0.1.md):
+- [Core PRD](https://github.com/CoffeesoftDotDev/MerlAIn/blob/5b48467548c64ac9496256c0c84b6b00b0e2daa3/.copilot-tracking/squad/members/produit/prd/2026-09-28/merlain-prd-v0.1.md):
   FR-CORE-001–006, 023–024, 029–030; NFR-CORE-003, 006, 010, 015;
   CON-CORE-001/002/006; R01/R02 and E01/E02/E10.
 - [Issue #3 policy decision record](../../../docs/decisions/first-campaign-policies.md):
