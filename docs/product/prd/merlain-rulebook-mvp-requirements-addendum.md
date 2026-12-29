@@ -2,7 +2,7 @@
 title: "MerlAIn - Addendum d'exigences : premier jalon mono-utilisateur"
 description: Exigences exprimées le 2026-12-29, en complément du PRD livre de règles. Brouillon non approuvé.
 status: draft
-version: 0.2.0
+version: 0.3.0
 parent_prd: merlain-rulebook-mvp
 created_date: 2026-12-29
 review_status: pending
@@ -87,40 +87,41 @@ par rapport au jalon technique DevUI et aux priorités P1/P2 du PRD reste à con
 
 | Id | Écart constaté | Source comparée | À trancher |
 | --- | --- | --- | --- |
-| E1 | Le premier jalon doit être utilisable depuis une tablette, alors que le profil initial du PRD est local, limité à la machine hôte, sans authentification ni déploiement distant. L'accès réseau est désormais requis (point C4 de la reprise). | PRD CON-MVP-004 et NFR-MVP-001 ; reprise (C4) | Quelle protection (le plan UX recommande un code d'accès et le chiffrement) ? Le PRD est à amender ; les services internes restent non publics (NFR-MVP-002). |
+| E1 | Le premier jalon doit être utilisable depuis une tablette, alors que le profil initial du PRD est local, limité à la machine hôte, sans authentification ni déploiement distant. L'accès réseau est désormais requis (point C4 de la reprise). | PRD CON-MVP-004 et NFR-MVP-001 ; reprise (C4) | L'[ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) (proposé) retient un compte local et le HTTPS par le reverse proxy de l'opérateur. Le PRD est à amender après acceptation ; les services internes restent non publics (NFR-MVP-002). |
 | E2 | Des services du réseau local peuvent être obligatoires, alors que le PRD décrit une installation locale stricte. | PRD CON-MVP-003 et NFR-MVP-001 | Quels services peuvent être distants, et avec quelle protection ? |
 | E3 | Après un échec OCR partiel, les pages réussies doivent être disponibles ; le PRD bloque l'activation de la révision. | PRD AC-MVP-005 | « Disponibles » inclut-il la recherche ? Si oui, autoriser une activation partielle, clairement signalée. |
 | E4 | La bibliothèque est commune ; le PRD crée des documents privés. | PRD FR-MVP-001 | À reformuler pour le multi-utilisateur. |
 | E5 | Le PRD prévoit la relecture, la correction et l'approbation du Markdown avant activation ; la correction manuelle durable du texte OCR n'est demandée que plus tard. | PRD FR-MVP-002, FR-MVP-003 et AC-MVP-006 | La relecture et la correction du Markdown font-elles partie du premier jalon ? |
 | E6 | La recherche d'images, la recherche français-anglais, le stockage S3, la reprise d'un import après redémarrage et la recherche plein texte sans fournisseur ne sont pas exigés par le PRD. | PRD section 6 | Les intégrer au PRD ou les garder dans cet addendum ? |
-| E7 | Le PRD recommande des embeddings locaux ; un fournisseur cloud est autorisé. | PRD section 3 | Profil par défaut, à fixer avec l'ADR 2. |
+| E7 | Le PRD recommande des embeddings locaux ; un fournisseur cloud est autorisé. | PRD section 3 | Profil par défaut, à fixer avec l'ADR du sujet 2. |
 | E8 | Le premier jalon technique du PRD utilise DevUI, publié sur loopback seulement, et un corpus Markdown synthétique ; la section 2 inclut l'import PDF, l'OCR, la recherche d'images et l'usage depuis une tablette, qui demande donc une interface web. | PRD sections 1 et 8 ; [décision « chat d'abord »](../../decisions/rulebook-chat-first.md) | Ordre et contenu du premier jalon ? |
 | E9 | Le premier livre a du texte sélectionnable : il ne permet pas à lui seul de tester l'OCR. | Reprise | Prévoir un document scanné de test. |
 | E10 | Une bibliothèque commune rend un exemplaire importé lisible par les autres utilisateurs, alors que la reprise prévoit que chacun importe le sien. | Reprise ; PRD NFR-MVP-006 | Droits à vérifier avant le multi-utilisateur (ceci n'est pas un avis juridique). |
-| E11 | Le PRD retient l'API Responses d'un endpoint Microsoft Foundry ; la solution doit rester neutre vis-à-vis des fournisseurs. | PRD CON-MVP-006 ; reprise (Foundry proposé comme premier profil configurable) | Confirmer que Foundry n'est qu'un profil parmi d'autres (ADR 2). |
+| E11 | Le PRD retient l'API Responses d'un endpoint Microsoft Foundry ; la solution doit rester neutre vis-à-vis des fournisseurs. | PRD CON-MVP-006 ; reprise (Foundry proposé comme premier profil configurable) | Confirmer que Foundry n'est qu'un profil parmi d'autres (sujet 2). |
 
 La gestion des doublons (AC-MVP-003) et la conservation de la révision précédente
 (AC-MVP-011) n'ont pas été rediscutées ; le PRD reste la référence sur ces points.
 
-## 5. Décisions d'architecture ouvertes
+## 5. Décisions d'architecture
 
-Aucun ADR n'est rédigé ni accepté.
+Trois ADR sont **proposés** ; aucun n'est accepté.
 
-| ADR | Sujet | État | Nécessaire avant |
-| --- | --- | --- | --- |
-| 1 | Stockage et recherche documentaire pour le RAG | PostgreSQL + Meilisearch (candidat prioritaire du prototype) à comparer à PostgreSQL + pgvector | Le code définitif |
-| 2 | Modèles et embeddings | Non traité | Le prototype |
-| 3 | Imports résilients et OCR | Besoins cadrés ; Docling et un suivi des tâches dans PostgreSQL sont des pistes | Le code d'import |
-| 4 | Stockage S3 | Besoin cadré, solutions non comparées | Le premier Docker Compose qui embarque le stockage objet |
-| 5 | Authentification | Règles acceptées, technique ouverte | Tout accès réseau, dont la tablette au premier jalon |
-| 6 | Langage, interface, agent et MCP | Candidats seulement (Python, React et Vite) ; le PRD demande Agent Framework et MCP | Le code applicatif |
-| 7 | Déploiement, secrets et sauvegarde | Docker Compose demandé (LOC-18) ; secrets et sauvegarde à peine abordés | L'import de données réelles et le déploiement du premier jalon |
+| Sujet | Intitulé | ADR | État | Nécessaire avant |
+| --- | --- | --- | --- | --- |
+| 1 | Stockage et recherche documentaire pour le RAG | — | PostgreSQL + Meilisearch (candidat prioritaire du prototype) à comparer à PostgreSQL + pgvector | Le code définitif |
+| 2 | Modèles et embeddings | — | Non traité | Le prototype |
+| 3 | Imports résilients et OCR | — | Besoins cadrés ; Docling et un suivi des tâches dans PostgreSQL sont des pistes ; sans Dapr au premier jalon (ADR 0003) | Le code d'import |
+| 4 | Stockage S3 | [0001](../../planning/adrs/0001-stockage-objet-s3.md) | Proposé : API S3 configurable, Garage fourni par défaut | Le premier Docker Compose qui embarque le stockage objet |
+| 5 | Authentification | [0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) | Proposé : compte local, HTTPS par le reverse proxy de l'opérateur | Tout accès réseau, dont la tablette au premier jalon |
+| 6 | Langage, interface, agent et MCP | — | Candidats seulement (Python, React et Vite) ; le PRD demande Agent Framework et MCP | Le code applicatif |
+| 7 | Déploiement, secrets et sauvegarde | — | Docker Compose demandé (LOC-18) ; secrets et sauvegarde à peine abordés | L'import de données réelles et le déploiement du premier jalon |
+| 8 | Communications internes | [0003](../../planning/adrs/0003-communications-internes-dapr.md) | Proposé : Dapr comme cible, introduit après le premier jalon | Les fondations du parcours campagne |
 
 Redis (cache et publication/abonnement) reste une piste : sans lui, les imports et leur suivi
 continueraient en mode dégradé, sans cache ni notifications en temps réel. GraphRAG n'a pas
 été évalué.
 
-Comparaison prévue pour l'ADR 1 : les mêmes requêtes sur les deux options, avec les passages et
+Comparaison prévue pour le sujet 1 : les mêmes requêtes sur les deux options, avec les passages et
 pages attendus du livre de test, puis une revue manuelle. Elle couvre le plein texte, la
 recherche par intention dans le chat et la recherche par image ; la pondération hybride sera
 fixée par ces essais. En cas d'écart, la qualité de recherche et les fonctions priment, même au
@@ -137,9 +138,10 @@ facilement le contenu serait appréciée. **Aucun essai n'a été exécuté.**
   11.x et suivantes) limite l'usage au développement et au test non commercial, sur un seul
   nœud de 10 Tio au plus, et interdit la production, la redistribution et la connexion à un
   logiciel tiers.
-- Recommandation de session, à confirmer dans l'ADR 4 : ne fournir aucun des deux comme option
-  S3 par défaut. Un service existant reste branchable par l'API S3, sous réserve de sa version
-  et de la licence de l'opérateur. Ceci n'est pas un avis juridique.
+- L'[ADR 0001](../../planning/adrs/0001-stockage-objet-s3.md) (proposé) ne fournit aucun des
+  deux : **Garage** est l'option S3 par défaut. Un service existant reste branchable par l'API
+  S3, sous réserve de sa version et de la licence de l'opérateur. Ceci n'est pas un avis
+  juridique.
 
 Préparé avec l'assistance d'une IA à partir des déclarations du propriétaire du produit ; à
 relire avant approbation.
