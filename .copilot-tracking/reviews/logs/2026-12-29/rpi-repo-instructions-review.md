@@ -41,6 +41,7 @@ All six were raised by the fresh-context reviewer, verified against `SKILL.md`, 
 |---|---|---|---|---|---|
 | RD-001 | RV-001 to RV-006 | agent | accepted, fixed | agent | none |
 | RD-002 | RV-007 | agent | deferred | user | confirm the change before merge |
+| RD-003 | RV-007 | user, relayed by the coordinating session | accepted: keep the rule as written and open a pull request to main | user | review the pull request before merge |
 
 ## Review Record
 
