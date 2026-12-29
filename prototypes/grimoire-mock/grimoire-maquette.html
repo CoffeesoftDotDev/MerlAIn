@@ -35,7 +35,7 @@ h1 { margin:0; font:700 1.25rem Georgia,serif; }
 input { flex:1; width:0; min-width:0; min-height:44px; padding:8px; border:2px solid var(--ink); background:white; }
 .suggest-label { margin:6px 0 3px; color:var(--muted); font-size:.75rem; }
 .suggestions { display:flex; flex-wrap:nowrap; gap:7px; margin:0; padding:2px 4px 7px 2px; overflow-x:auto; overscroll-behavior-x:contain; }
-.suggestions button { flex:none; max-width:185px; min-height:44px; overflow:hidden; padding:6px 9px; text-align:left; text-overflow:ellipsis; white-space:nowrap; }
+.suggestions button { flex:none; max-width:270px; min-height:44px; overflow:hidden; padding:6px 9px; text-align:left; text-overflow:ellipsis; white-space:nowrap; }
 .fake-page { max-width:640px; min-height:340px; margin:0 auto; padding:20px; border:1px solid #777; background:#fffdf5; box-shadow:inset 0 0 0 5px #f4f0e4; font:1rem/1.65 Georgia,serif; }
 .fake-page h2 { margin:0; text-align:center; font-size:1.28rem; }
 .page-meta { margin:4px 0 18px; text-align:center; font-size:.82rem; }
@@ -108,6 +108,28 @@ input { flex:1; width:0; min-width:0; min-height:44px; padding:8px; border:2px s
 .confidence-box { margin:8px 0; padding:8px; border:2px solid var(--ink); background:#fff8cc; text-align:center; font-weight:bold; }
 .confidence-box[data-status="pending"] { border-style:dashed; }
 .card-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:0 0 10px; }
+.bubble.wide { width:96%; }
+.shape-tag { width:fit-content; max-width:100%; margin:0 0 7px; padding:1px 6px; border:1px dashed var(--ink); background:#fff8cc; font-size:.72rem; font-weight:bold; }
+.shape-body { margin:0 0 4px; }
+.quote-label { margin:10px 0 3px; font-size:.78rem; font-weight:bold; }
+.figure { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 9px; margin:8px 0 2px; }
+.figure strong { font:700 2.8rem/1 Georgia,serif; }
+.figure span { font-weight:bold; }
+.answer-list { margin:4px 0 6px; padding-left:22px; }
+.answer-list li { margin:4px 0; }
+.verdict { margin:8px 0 4px; padding:8px 10px; border:3px solid var(--ink); background:white; }
+.verdict strong { font:700 1.5rem Georgia,serif; }
+.fiche { margin:0 0 8px; padding:10px; border:4px solid var(--kind); border-radius:10px; background:white; }
+.fiche h3 { margin:0; font:700 1.15rem Georgia,serif; }
+.fiche-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:6px; margin:8px 0 0; }
+.fiche-row { margin:0; padding:5px 7px; border:1px solid #999; background:#fffef9; }
+.fiche-row dt { font-size:.82rem; font-weight:bold; }
+.fiche-row dd { margin:2px 0 0; }
+.verify { margin-left:5px; padding:0 4px; border:1px dashed var(--ink); background:#fff8cc; font-size:.62rem; font-weight:normal; white-space:nowrap; }
+.entry-dl { margin:8px 0 0; }
+.entry-dl dt { font-weight:bold; }
+.entry-dl dd { margin:0 0 6px; }
+.highlight h4 { margin:0 0 4px; font-size:1.05rem; }
 @media (orientation:portrait), (max-width:760px) {
  .layout { grid-template-columns:1fr; grid-template-rows:minmax(400px,58dvh) minmax(330px,42dvh); height:auto; min-height:calc(100dvh - var(--top-h,62px)); }
  .mode-choices { grid-template-columns:1fr; }
@@ -147,13 +169,19 @@ input { flex:1; width:0; min-width:0; min-height:44px; padding:8px; border:2px s
  </div>
  <div class="tab-view" id="view-chat">
  <div class="scroll" id="conversation" aria-live="polite" aria-relevant="additions">
-  <p class="note"><strong>Prototype :</strong> les règles et notes de campagne sont inventées pour ce jeu fictif. La page est simulée en HTML — ce n’est pas un PDF réel. Aucun service ni modèle n’est appelé.</p>
-  <div class="bubble">Posez votre question ou touchez une suggestion. La réponse distingue le passage de règle des notes de campagne.</div>
+  <p class="note"><strong>Prototype :</strong> jeu visé : The One Ring (Hobbit). Règles, valeurs, rubriques et pages sont inventées ; rien n’est recopié du livre. La page est simulée en HTML — ce n’est pas un PDF réel. Aucun service ni modèle n’est appelé.</p>
+  <div class="bubble">Posez votre question dans le champ ci-dessous (Entrée pour envoyer) ou touchez une suggestion. Le Grimoire choisit la forme de la réponse : fiche, règle chiffrée, cas, étapes ou oui/non. La réponse distingue le passage de règle des notes de campagne.</div>
  </div>
  <form class="composer" id="ask-form">
-  <div class="form-row"><input id="question" aria-label="Votre question au Grimoire" placeholder="Écrivez une question de règle…" autocomplete="off"><button type="submit">Demander</button></div>
-  <div class="suggest-label">Questions et fiches à essayer · faites défiler</div>
+  <div class="form-row"><input id="question" type="text" enterkeyhint="send" aria-label="Votre question au Grimoire" placeholder="Posez votre question de règle…" autocomplete="off"></div>
+  <div class="suggest-label">Entrée pour envoyer · questions et fiches à essayer, faites défiler</div>
   <div class="suggestions" aria-label="Questions à essayer">
+   <button type="button" data-question="J'ai besoin de retrouver les caractéristiques d'un gobelin" aria-label="J'ai besoin de retrouver les caractéristiques d'un gobelin" title="J'ai besoin de retrouver les caractéristiques d'un gobelin">Caractéristiques d’un gobelin</button>
+   <button type="button" data-question="combien de points je peux mettre dans telle caractéristique et quelles sont les conditions" aria-label="combien de points je peux mettre dans telle caractéristique et quelles sont les conditions" title="combien de points je peux mettre dans telle caractéristique et quelles sont les conditions">Points par caractéristique</button>
+   <button type="button" data-question="a quel moment je peux donner un niveau aux joueurs" aria-label="a quel moment je peux donner un niveau aux joueurs" title="a quel moment je peux donner un niveau aux joueurs">Quand donner un niveau</button>
+   <button type="button" data-question="comment est calculé le décompte des dégats" aria-label="comment est calculé le décompte des dégats" title="comment est calculé le décompte des dégats">Décompte des dégâts</button>
+   <button type="button" data-question="a-t-on un maximum d'actions dans une journée?" aria-label="a-t-on un maximum d'actions dans une journée?" title="a-t-on un maximum d'actions dans une journée?">Maximum d’actions par jour</button>
+   <button type="button" data-question="Dégâts ?" aria-label="Dégâts ?">Dégâts ?</button>
    <button type="button" data-question="Quelle est la séquence de combat ?" aria-label="Quelle est la séquence de combat ?" title="Quelle est la séquence de combat ?">Séquence de combat</button>
    <button type="button" data-question="Est-ce que je peux discuter autant que je veux avec un marchand ?" aria-label="Est-ce que je peux discuter autant que je veux avec un marchand ?" title="Est-ce que je peux discuter autant que je veux avec un marchand ?">Marchand · discuter</button>
    <button type="button" data-question="Qui tranche en cas de conflit entre un joueur et un NPC ?" aria-label="Qui tranche en cas de conflit entre un joueur et un NPC ?" title="Qui tranche en cas de conflit entre un joueur et un NPC ?">Joueur · conflit NPC</button>
@@ -178,7 +206,7 @@ input { flex:1; width:0; min-width:0; min-height:44px; padding:8px; border:2px s
 <aside class="panel" aria-label="Page ou fiche de campagne">
  <div class="panel-head" id="page-heading">Livre fictif · page citée ici</div>
  <nav class="trail" id="trail" aria-label="Chemin parcouru" hidden><ol></ol></nav>
- <div class="scroll" id="source-page"><div class="page-placeholder">Quand vous touchez une référence, la page s’ouvre ici et le passage cité est surligné. La fiche d’une entité touchée dans le chat ou le graphe s’ouvre aussi ici.</div></div>
+ <div class="scroll" id="source-page"><div class="page-placeholder">Quand le Grimoire cite une page du livre, la page s’ouvre ici et le passage cité est surligné. La fiche d’une entité touchée dans le chat ou le graphe s’ouvre aussi ici.</div></div>
 </aside>
 </main>
 <div class="entity-preview" id="entity-preview" role="tooltip" hidden></div>
@@ -199,8 +227,47 @@ const RULES = {
   section:'§ 1.3 — Le rôle du meneur', page:13, heading:'Chapitre 1 · À la table',
   passage:'En cas de désaccord sur une règle ou sur l’action d’un personnage non-joueur, le meneur écoute les joueurs, tranche pour la scène en cours, puis note toute règle maison décidée pour la suite.',
   interpretation:'Le meneur prend la décision immédiate après avoir écouté les joueurs. Une règle maison s’applique ensuite de façon cohérente.', entityHints:['frere']
+   },
+   points: {
+    shape:'figure', shapeLabel:'règle chiffrée avec conditions',
+    section:'§ 2.3 — Répartition des points', page:21, heading:'Chapitre 2 · Création du personnage',
+    passage:'À la création, répartissez 12 points entre les six caractéristiques. Aucune caractéristique ne peut dépasser 5 points, et un seul score peut atteindre 5 : tous les autres restent à 4 ou moins. Le peuple choisi peut réduire de 1 le plafond d’une caractéristique, comme l’indique sa fiche. Après la création, une caractéristique gagne 1 point à chaque niveau, sans dépasser 6.',
+    interpretation:'Le maximum est de 5 points dans n’importe laquelle des six caractéristiques, à la création, sous les conditions indiquées plus haut.',
+    figure:{value:'5', unit:'points au maximum à la création', items:['Un seul score peut atteindre 5 ; les autres restent à 4 ou moins.','Le peuple du personnage peut baisser de 1 le plafond d’une caractéristique (voir sa fiche).','Après la création : +1 point par niveau gagné, 6 points au plus.']}, entityHints:[]
+   },
+   levelup: {
+    shape:'cases', shapeLabel:'règle avec ses cas',
+    section:'§ 9.1 — Gagner un niveau', page:96, heading:'Chapitre 9 · Progression',
+    passage:'Le meneur accorde les niveaux à la fin d’une séance ou pendant un repos long, jamais au milieu d’une scène. Une quête principale terminée donne un niveau à tout le groupe. Deux quêtes secondaires terminées donnent un niveau à tout le groupe. Un joueur dont le choix sauve le groupe d’un échec grave gagne un niveau à lui seul.',
+    interpretation:'Un niveau se donne à la fin d’une séance ou pendant un repos long, jamais en pleine scène. Ensuite, tout dépend du cas, comme indiqué plus haut.',
+    cases:[['Une quête principale est terminée','un niveau pour tout le groupe'],['Deux quêtes secondaires sont terminées','un niveau pour tout le groupe'],['Un joueur sauve le groupe d’un échec grave','un niveau pour ce joueur seul'],['Aucun de ces cas','le livre ne prévoit pas de niveau']], entityHints:[]
+   },
+   damage: {
+    shape:'steps', shapeLabel:'étapes',
+    section:'§ 5.4 — Décompte des dégâts', page:51, heading:'Chapitre 5 · Blessures',
+    passage:'Quand une attaque touche, lancez le dé de dégâts de l’arme et ajoutez le bonus de la caractéristique d’attaque. Retranchez l’armure de la cible, sans descendre sous 0. Le résultat est retiré des points de résistance de la cible. À 0 point de résistance, la cible est hors combat.',
+    interpretation:'Quand une attaque touche, les dégâts se comptent en quatre étapes, dans l’ordre indiqué plus haut.',
+    steps:['Lancez le dé de dégâts de l’arme.','Ajoutez le bonus de la caractéristique d’attaque.','Retranchez l’armure de la cible (minimum 0).','Retirez le total des points de résistance de la cible ; à 0, elle est hors combat.'], entityHints:[]
+   },
+   actioncap: {
+    shape:'yesno', shapeLabel:'oui / non',
+    section:'§ 7.2 — Fatigue et journée', page:64, heading:'Chapitre 7 · Voyage et repos',
+    passage:'Il n’existe pas de limite au nombre d’actions qu’un personnage accomplit au cours d’une journée. Après le troisième affrontement de la même journée, chaque personnage gagne 1 point de fatigue, et un repos long est nécessaire pour l’effacer.',
+    interpretation:'Il n’y a pas de plafond d’actions par jour ; seule la fatigue s’accumule.',
+    verdict:{answer:'Non', text:' Le livre ne fixe pas de maximum d’actions par jour.', note:'À savoir : après le 3e affrontement de la journée, chacun gagne 1 point de fatigue, effacé par un repos long.'}, entityHints:[]
+   },
+   creature_gobelin: {
+    shape:'fiche', shapeLabel:'fiche créature',
+    title:'Gobelin des berges',
+    section:'Bestiaire — Gobelin des berges', page:117, heading:'Chapitre 11 · Bestiaire',
+    passage:'Petit chasseur des berges, le gobelin évite le combat direct et n’attaque qu’en bande.',
+    fields:[['Rôle','Éclaireur de bande ; fuit s’il est seul'],['Résistance','6 points'],['Défense','3'],['Attaques','Couteau rouillé : 1d4 · Fronde (courte portée) : 1d3'],['Capacités','Vif : agit en premier au premier tour d’un affrontement'],['Faiblesses','Lumière vive : −1 à toutes ses actions'],['Butin','1 à 3 pièces de cuivre, un objet repêché dans la rivière'],['Notes du meneur','N’apparaît jamais seul : 3 à 6 gobelins par bande']], entityHints:['goblins']
  }
 };
+  const CLARIFY={
+   clarify:{prompt:'« Combat ? » peut désigner plusieurs règles. Quel aspect cherchez-vous ?',options:[['Déroulement des tours','sequence'],['Discuter avec un marchand','merchant'],['Qui tranche un désaccord ?','conflict']]},
+   'clarify-damage':{prompt:'« Dégâts » peut désigner plusieurs règles. Lequel cherchez-vous ?',options:[['Comment les dégâts sont décomptés','damage'],['Les dégâts que fait un gobelin','creature_gobelin']]}
+  };
 const KINDS={
  location:{icon:'📍',label:'Lieu'},
  creature:{icon:'🐉',label:'Créature'},
@@ -240,6 +307,7 @@ function normalize(text){return text.toLocaleLowerCase('fr').normalize('NFD').re
 function classify(question){
  const q=normalize(question);
  if(/^(?:le )?combat$/.test(q))return 'clarify';
+ if(/^(?:les |le |des )?degats?$/.test(q))return 'clarify-damage';
  const sequence=[/^quelle est la sequence (?:de|du) combat$/,/^comment se deroule (?:un|le) combat$/,/^dans quel ordre (?:on joue|joue t on) en combat$/,/^quel est l ordre des tours(?: de combat)?$/,/^qui (?:agit|joue|commence) en premier(?: au combat| dans le combat)?$/,/^qui commence le combat$/];
  if(sequence.some(pattern=>pattern.test(q)))return 'sequence';
  const hasMerchant=/\b(marchand|marchande|vendeur|commercant)\b/.test(q);
@@ -250,6 +318,12 @@ function classify(question){
  const hasDispute=/\b(conflit|desaccord|dispute)\b/.test(q);
  const hasParty=/\b(joueur|joueurs|pnj|npc|personnage non joueur)\b/.test(q);
  if(asksRuling&&hasDispute&&hasParty)return 'conflict';
+ const has=pattern=>pattern.test(q);
+ if(has(/\b(gobelins?|goblins?)\b/)&&has(/\b(caracteristiques?|stats?|statistiques?|fiche|profil|carte)\b/))return 'creature_gobelin';
+ if(has(/\bpoints?\b/)&&has(/\b(caracteristiques?|attributs?)\b/)&&has(/\b(combien|maximum|max|plafond|limite|mettre|depasser)\b/))return 'points';
+ if(has(/\bniveaux?\b/)&&has(/\b(moment|quand)\b/)&&has(/\b(donner|donne|accorder|attribuer|offrir|gagner|monter|passer)\b/))return 'levelup';
+ if(has(/\bdegats?\b/)&&has(/\b(calcul\w*|decompte\w*|compte|compter|total|retire\w*|soustrait|retranche\w*)\b/))return 'damage';
+ if(has(/\b(maximum|max|limite|plafond)\b/)&&has(/\bactions?\b/)&&has(/\b(jour|jours|journee|journees)\b/))return 'actioncap';
  return 'unknown';
 }
 function appendTextWithEntities(parent,text,self){
@@ -264,10 +338,11 @@ function createEntityLink(id,label){
 }
 function addBubble(className){const element=document.createElement('div');element.className=className;conversation.append(element);return element;}
 function scrollToBubble(element){conversation.scrollTop=Math.max(0,element.offsetTop-5);}
-function renderSource(rule){pageHeading.textContent='Livre fictif · '+rule.heading+' · p. '+rule.page;page.replaceChildren();const article=document.createElement('article');article.className='fake-page';const title=document.createElement('h2');title.textContent='Les Chroniques de Brumelune';const meta=document.createElement('p');meta.className='page-meta';meta.textContent='Règles fictives — texte inventé · p. '+rule.page;const section=document.createElement('h3');section.textContent=rule.section;const passage=document.createElement('p');passage.className='highlight';appendTextWithEntities(passage,rule.passage);article.append(title,meta,section,passage);page.append(article);page.scrollTop=0;}
-function showPlaceholder(){const prep=appMode==='prep';pageHeading.textContent=prep?'Fiche de l’entité sélectionnée':'Livre fictif · page citée ici';page.replaceChildren();const placeholder=document.createElement('div');placeholder.className='page-placeholder';placeholder.textContent=prep?'Touchez une entité dans Raconter ou dans le graphe : sa fiche s’ouvre ici, avec sa confiance et les actions pour la confirmer ou la retirer.':'Quand vous touchez une référence, la page s’ouvre ici et le passage cité est surligné. La fiche d’une entité touchée dans le chat ou le graphe s’ouvre aussi ici.';page.append(placeholder);}
+function renderSource(rule){pageHeading.textContent='Livre fictif · '+rule.heading+' · p. '+rule.page;page.replaceChildren();const article=document.createElement('article');article.className='fake-page';const title=document.createElement('h2');title.textContent='Les Chroniques de Brumelune';const meta=document.createElement('p');meta.className='page-meta';meta.textContent='Règles fictives — texte inventé · p. '+rule.page;const section=document.createElement('h3');section.textContent=rule.section;const passage=document.createElement('p');passage.className='highlight';appendTextWithEntities(passage,rule.passage);if(rule.fields){const entry=document.createElement('div');entry.className='highlight';const name=document.createElement('h4');name.textContent=rule.title;const intro=document.createElement('p');intro.textContent=rule.passage;const list=document.createElement('dl');list.className='entry-dl';rule.fields.forEach(([label,value])=>{const dt=document.createElement('dt');dt.textContent=label;const dd=document.createElement('dd');dd.textContent=value;list.append(dt,dd);});entry.append(name,intro,list);article.append(title,meta,section,entry);}else article.append(title,meta,section,passage);page.append(article);page.scrollTop=0;}
+function showPlaceholder(){const prep=appMode==='prep';pageHeading.textContent=prep?'Fiche de l’entité sélectionnée':'Livre fictif · page citée ici';page.replaceChildren();const placeholder=document.createElement('div');placeholder.className='page-placeholder';placeholder.textContent=prep?'Touchez une entité dans Raconter ou dans le graphe : sa fiche s’ouvre ici, avec sa confiance et les actions pour la confirmer ou la retirer.':'Quand le Grimoire cite une page du livre, la page s’ouvre ici et le passage cité est surligné. La fiche d’une entité touchée dans le chat ou le graphe s’ouvre aussi ici.';page.append(placeholder);}
 function renderCard(id){const entity=ENTITIES[id];pageHeading.textContent='Fiche · '+entity.name;page.replaceChildren();const article=document.createElement('article');article.className='fake-page entity-card';article.tabIndex=-1;article.dataset.kind=entity.kind;const title=document.createElement('h2');title.textContent=entity.name;const meta=document.createElement('p');meta.className='page-meta';meta.textContent='NOTE DE CAMPAGNE INVENTÉE · aucune donnée distante';const type=document.createElement('p');type.className='entity-type';type.textContent=KINDS[entity.kind].icon+' '+entity.type;const description=document.createElement('p');appendTextWithEntities(description,entity.description,id);const backstoryTitle=document.createElement('h3');backstoryTitle.textContent=id==='goblins'?'Rumeur et histoire inventées':entity.kind==='object'||entity.kind==='event'?'Histoire inventée':'Backstory inventée';const backstory=document.createElement('p');appendTextWithEntities(backstory,entity.backstory,id);const linksTitle=document.createElement('h3');linksTitle.textContent='Liens notés dans la campagne de démonstration';article.append(title,meta,type);if(appMode==='prep'&&entity.origin==='story')article.append(...createEditBlock(id));article.append(description,backstoryTitle,backstory,linksTitle);
  const links=visibleLinks(id);if(links.length){const list=document.createElement('ul');links.forEach(linkedId=>{const li=document.createElement('li');li.append(createEntityLink(linkedId,ENTITIES[linkedId].name));list.append(li);});article.append(list);}else{const none=document.createElement('p');none.textContent='Aucun lien enregistré dans cette maquette.';article.append(none);}
+ if(id==='goblins'&&appMode==='game'){const bookTitle=document.createElement('h3');bookTitle.textContent='Dans le livre fictif';const bookLink=document.createElement('button');bookLink.type='button';bookLink.className='source-link';bookLink.textContent='Voir la page du bestiaire · p. '+RULES.creature_gobelin.page;bookLink.addEventListener('click',()=>go({type:'page',rule:RULES.creature_gobelin}));article.append(bookTitle,bookLink);}
  const previous=trail[trail.length-2],fromRoot=previous.type==='chat'||previous.type==='graph'||previous.type==='narration';const back=document.createElement('button');back.type='button';back.textContent=fromRoot?'Fermer la fiche':previous.type==='page'?'Retour à la page citée':'Retour à la fiche précédente';back.addEventListener('click',()=>{if(!fromRoot){goBackTo(trail.length-2);return;}trail.length=0;renderCurrent();openView(previous.type);});article.append(back);page.append(article);page.scrollTop=0;}
 function buildGraph(){graphView.replaceChildren();const view=document.createElement('div');view.className='graph-view';const caption=document.createElement('p');caption.className='suggest-label';caption.textContent=appMode==='prep'?'Graphe de campagne inventé · entités extraites avec leur confiance · touchez un nœud pour ouvrir sa fiche':'Graphe de campagne inventé · les entités à confirmer n’apparaissent pas en jeu · touchez un nœud pour ouvrir sa fiche';const legend=document.createElement('ul');legend.className='legend';legend.setAttribute('aria-label','Légende des types');Object.entries(KINDS).forEach(([key,kind])=>{const li=document.createElement('li');li.dataset.kind=key;li.textContent=kind.icon+' '+kind.label;legend.append(li);});if(appMode==='prep'){const note=document.createElement('li');note.className='legend-note';note.textContent='┄ pointillés : à confirmer';legend.append(note);}const graph=document.createElement('div');graph.className='graph';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('aria-hidden','true');const grid=document.createElement('div');grid.className='graph-grid';visibleEntries().forEach(([id,entity])=>{const node=document.createElement('button');node.type='button';node.className='graph-node';node.dataset.entity=id;node.dataset.kind=entity.kind;const name=document.createElement('strong');name.textContent=KINDS[entity.kind].icon+' '+entity.name;const kind=document.createElement('span');kind.textContent=KINDS[entity.kind].label+(visibleLinks(id).length?'':' · aucun lien');if(entity.status)node.dataset.status=entity.status;node.append(name,kind);if(appMode==='prep'&&entity.origin==='story'){const badge=document.createElement('span');badge.className='badge';badge.textContent=entityStateLabel(entity);node.append(badge);}node.addEventListener('click',()=>showEntity(id,'graph'));grid.append(node);});graph.append(svg,grid);view.append(caption,legend,graph);graphView.append(view);const draw=()=>{const rect=graph.getBoundingClientRect();svg.setAttribute('viewBox','0 0 '+Math.max(rect.width,1)+' '+Math.max(rect.height,1));svg.setAttribute('width',rect.width);svg.setAttribute('height',rect.height);svg.replaceChildren();visibleEntries().forEach(([id,entity])=>entity.connections.filter(other=>id<other&&isVisibleInMode(other)).forEach(other=>{const a=grid.querySelector('[data-entity="'+id+'"]'),b=grid.querySelector('[data-entity="'+other+'"]');if(!a||!b)return;const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect(),line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',ar.left+ar.width/2-rect.left);line.setAttribute('y1',ar.top+ar.height/2-rect.top);line.setAttribute('x2',br.left+br.width/2-rect.left);line.setAttribute('y2',br.top+br.height/2-rect.top);if(entity.status==='pending'||ENTITIES[other].status==='pending')line.setAttribute('stroke-dasharray','7 5');svg.append(line);}));};requestAnimationFrame(draw);redrawGraph=draw;}
 function selectTab(name){if(appMode&&!MODE_TABS[appMode].includes(name))return;preview.hidden=true;['chat','graph','narration'].forEach(view=>{document.querySelector('#view-'+view).hidden=view!==name;document.querySelector('#tab-'+view).setAttribute('aria-pressed',String(view===name));});if(name==='graph')buildGraph();}
@@ -286,12 +361,23 @@ function goBackTo(index){trail.length=index+1;renderCurrent();}
 function renderCurrent(){preview.hidden=true;const step=trail[trail.length-1];if(!step)showPlaceholder();else if(step.type==='page')renderSource(step.rule);else renderCard(step.id);renderTrail();}
 function stepLabel(step){if(step.type==='chat')return 'Chat';if(step.type==='graph')return 'Graphe';if(step.type==='narration')return 'Raconter';if(step.type==='page')return 'Page p. '+step.rule.page;return KINDS[ENTITIES[step.id].kind].icon+' '+ENTITIES[step.id].name;}
 function renderTrail(){const list=trailNav.firstElementChild;list.replaceChildren();trailNav.hidden=!trail.length;trail.forEach((step,index)=>{const li=document.createElement('li'),button=document.createElement('button');button.type='button';button.textContent=stepLabel(step);if(step.type==='entity')button.dataset.kind=ENTITIES[step.id].kind;if(index===trail.length-1)button.setAttribute('aria-current','step');else button.addEventListener('click',index?()=>goBackTo(index):()=>openView(step.type));li.append(button);list.append(li);});trailNav.scrollLeft=trailNav.scrollWidth;}
-function addRuleAnswer(rule){const answer=addBubble('bubble');const quote=document.createElement('div');quote.className='quote';appendTextWithEntities(quote,'« '+rule.passage+' »');answer.append(quote);const interpretation=document.createElement('div');interpretation.className='interpret';const label=document.createElement('strong');label.textContent='Interprétation : ';interpretation.append(label);appendTextWithEntities(interpretation,rule.interpretation);answer.append(interpretation);const refRow=document.createElement('p');refRow.className='ref-row';const ref=document.createElement('button');ref.type='button';ref.className='source-link';ref.textContent='Voir la source · '+rule.section+' · p. '+rule.page;ref.addEventListener('click',()=>showSource(rule));refRow.append(ref);answer.append(refRow);
+function addRuleAnswer(rule){if(rule.shape==='fiche')return addCreatureAnswer(rule);const answer=addBubble(rule.shape?'bubble wide':'bubble');if(rule.shape){answer.append(shapeTag(rule,true));const body=document.createElement('div');body.className='shape-body';appendShapeBody(body,rule);answer.append(body);const quoteLabel=document.createElement('p');quoteLabel.className='quote-label';quoteLabel.textContent='Le livre dit :';answer.append(quoteLabel);}const quote=document.createElement('div');quote.className='quote';appendTextWithEntities(quote,'« '+rule.passage+' »');answer.append(quote);const interpretation=document.createElement('div');interpretation.className='interpret';const label=document.createElement('strong');label.textContent='Interprétation : ';interpretation.append(label);appendTextWithEntities(interpretation,rule.interpretation);answer.append(interpretation);const refRow=document.createElement('p');refRow.className='ref-row';const ref=document.createElement('button');ref.type='button';ref.className='source-link';ref.textContent='Voir la source · '+rule.section+' · p. '+rule.page;ref.addEventListener('click',()=>showSource(rule));refRow.append(ref);answer.append(refRow);
  if(rule.entityHints.length){const note=document.createElement('p');note.className='small';note.append(document.createTextNode('Note de campagne inventée — '));rule.entityHints.forEach((id,index)=>{if(index)note.append(document.createTextNode(' · '));note.append(createEntityLink(id,ENTITIES[id].name));});answer.append(note);}
- scrollToBubble(answer);}
-function addClarification(){const bubble=addBubble('bubble');const prompt=document.createElement('p');prompt.textContent='« Combat ? » peut désigner plusieurs règles. Quel aspect cherchez-vous ?';bubble.append(prompt);const options=document.createElement('div');options.className='clarify-options';[['Déroulement des tours','sequence'],['Discuter avec un marchand','merchant'],['Qui tranche un désaccord ?','conflict']].forEach(([text,key])=>{const button=document.createElement('button');button.type='button';button.textContent=text;button.addEventListener('click',()=>{options.remove();addRuleAnswer(RULES[key]);});options.append(button);});bubble.append(options);scrollToBubble(bubble);}
-function addNotFound(question){const answer=addBubble('bubble');const p=document.createElement('p');p.append(document.createTextNode('Je ne trouve pas d’élément probant dans le livre fictif pour répondre à « '));appendTextWithEntities(p,question);p.append(document.createTextNode(' ».'));answer.append(p);const mentioned=[...new Set(Array.from(question.matchAll(ENTITY_PATTERN),match=>ENTITY_ID_BY_NAME(match[0])).filter(id=>isVisibleInMode(id)))];if(mentioned.length){const note=document.createElement('p');note.className='small';note.append(document.createTextNode('Notes de campagne inventées : '));mentioned.forEach((id,index)=>{if(index)note.append(document.createTextNode(' · '));note.append(createEntityLink(id,ENTITIES[id].name));});answer.append(note);}else if(/\b(npc|pnj|personnage non joueur)\b/.test(normalize(question))){const note=document.createElement('p');note.className='small';note.append(document.createTextNode('Fiches de PNJ — notes inventées : '));note.append(createEntityLink('maelle'));note.append(document.createTextNode(' · '));note.append(createEntityLink('frere'));answer.append(note);}scrollToBubble(answer);}
-function ask(question){const clean=question.trim();if(!clean)return;const user=addBubble('bubble user');appendTextWithEntities(user,clean);const kind=classify(clean);if(kind==='clarify')addClarification();else if(RULES[kind])addRuleAnswer(RULES[kind]);else addNotFound(clean);}
+ scrollToBubble(answer);showSource(rule);}
+function shapeTag(rule,interpretation){const tag=document.createElement('p');tag.className='shape-tag';tag.textContent=(interpretation?'Interprétation du Grimoire · ':'Forme de réponse : ')+rule.shapeLabel;return tag;}
+function appendShapeBody(parent,rule){
+ if(rule.shape==='figure'){const figure=document.createElement('div');figure.className='figure';const value=document.createElement('strong');value.textContent=rule.figure.value;const unit=document.createElement('span');unit.textContent=rule.figure.unit;figure.append(value,unit);const list=document.createElement('ul');list.className='answer-list';rule.figure.items.forEach(text=>{const li=document.createElement('li');li.textContent=text;list.append(li);});parent.append(figure,list);}
+ else if(rule.shape==='cases'){const list=document.createElement('ul');list.className='answer-list';rule.cases.forEach(([condition,result])=>{const li=document.createElement('li');const si=document.createElement('strong');si.textContent='Si ';li.append(si,document.createTextNode(condition.charAt(0).toLowerCase()+condition.slice(1)+' → '+result));list.append(li);});parent.append(list);}
+ else if(rule.shape==='steps'){const list=document.createElement('ol');list.className='answer-list';rule.steps.forEach(text=>{const li=document.createElement('li');li.textContent=text;list.append(li);});parent.append(list);}
+ else if(rule.shape==='yesno'){const verdict=document.createElement('p');verdict.className='verdict';const answer=document.createElement('strong');answer.textContent=rule.verdict.answer+'.';verdict.append(answer,document.createTextNode(rule.verdict.text));const note=document.createElement('p');note.textContent=rule.verdict.note;parent.append(verdict,note);}
+}
+function addCreatureAnswer(rule){const answer=addBubble('bubble wide');answer.append(shapeTag(rule));const card=document.createElement('article');card.className='fiche';card.dataset.kind='creature';const title=document.createElement('h3');title.textContent=KINDS.creature.icon+' '+rule.title;const meta=document.createElement('p');meta.className='small';meta.textContent='Fiche tirée du bestiaire, p. '+rule.page+' · valeurs inventées';const grid=document.createElement('dl');grid.className='fiche-grid';rule.fields.forEach(([label,value])=>{const row=document.createElement('div');row.className='fiche-row';const dt=document.createElement('dt');dt.append(document.createTextNode(label));const verify=document.createElement('span');verify.className='verify';verify.textContent='à vérifier dans le livre';dt.append(verify);const dd=document.createElement('dd');dd.textContent=value;row.append(dt,dd);grid.append(row);});card.append(title,meta,grid);answer.append(card);
+ const refRow=document.createElement('p');refRow.className='ref-row';const ref=document.createElement('button');ref.type='button';ref.className='source-link';ref.textContent='Voir la page · '+rule.section+' · p. '+rule.page;ref.addEventListener('click',()=>showSource(rule));refRow.append(ref);answer.append(refRow);
+ const note=document.createElement('p');note.className='small';note.append(document.createTextNode('Note de campagne inventée — '));rule.entityHints.forEach((id,index)=>{if(index)note.append(document.createTextNode(' · '));note.append(createEntityLink(id,ENTITIES[id].name));});answer.append(note);
+ scrollToBubble(answer);showSource(rule);}
+function addClarification(spec){const bubble=addBubble('bubble');const prompt=document.createElement('p');prompt.textContent=spec.prompt;bubble.append(prompt);const options=document.createElement('div');options.className='clarify-options';spec.options.forEach(([text,key])=>{const button=document.createElement('button');button.type='button';button.textContent=text;button.addEventListener('click',()=>{options.remove();addRuleAnswer(RULES[key]);});options.append(button);});bubble.append(options);scrollToBubble(bubble);}
+function addNotFound(question){const answer=addBubble('bubble');const p=document.createElement('p');p.append(document.createTextNode('Le livre ne le dit pas. Je ne trouve pas d’élément probant dans le livre fictif pour répondre à « '));appendTextWithEntities(p,question);p.append(document.createTextNode(' ».'));answer.append(p);const mentioned=[...new Set(Array.from(question.matchAll(ENTITY_PATTERN),match=>ENTITY_ID_BY_NAME(match[0])).filter(id=>isVisibleInMode(id)))];if(mentioned.length){const note=document.createElement('p');note.className='small';note.append(document.createTextNode('Notes de campagne inventées : '));mentioned.forEach((id,index)=>{if(index)note.append(document.createTextNode(' · '));note.append(createEntityLink(id,ENTITIES[id].name));});answer.append(note);}else if(/\b(npc|pnj|personnage non joueur)\b/.test(normalize(question))){const note=document.createElement('p');note.className='small';note.append(document.createTextNode('Fiches de PNJ — notes inventées : '));note.append(createEntityLink('maelle'));note.append(document.createTextNode(' · '));note.append(createEntityLink('frere'));answer.append(note);}scrollToBubble(answer);}
+function ask(question){const clean=question.trim();if(!clean)return;const user=addBubble('bubble user');appendTextWithEntities(user,clean);const kind=classify(clean);if(CLARIFY[kind])addClarification(CLARIFY[kind]);else if(RULES[kind])addRuleAnswer(RULES[kind]);else addNotFound(clean);}
 function storyButton(label,onClick){const button=document.createElement('button');button.type='button';button.textContent=label;button.addEventListener('click',onClick);return button;}
 function connectEntities(a,b){if(!ENTITIES[a]||!ENTITIES[b])return;if(!ENTITIES[a].connections.includes(b))ENTITIES[a].connections.push(b);if(!ENTITIES[b].connections.includes(a))ENTITIES[b].connections.push(a);}
 function removeConnection(a,b){if(ENTITIES[a])ENTITIES[a].connections=ENTITIES[a].connections.filter(id=>id!==b);if(ENTITIES[b])ENTITIES[b].connections=ENTITIES[b].connections.filter(id=>id!==a);}

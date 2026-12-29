@@ -13,8 +13,10 @@ clickable design prototype with invented content, in [`prototypes/`](prototypes/
 The GM resumed the rulebook-chat-first plan: **a chat over the rulebook is the first
 milestone**, and the cockpit (Campaign Studio, Live GM Console, agent-assisted NPC path)
 comes after. This departs from the campaign-first milestone described below and from the
-issue order in the readiness guide, which have not been reconciled with it yet. The
-rulebook specification it resumes is on the `feat/scaffolding` branch, not on `main`.
+issue order in the readiness guide, which have not been reconciled with it yet.
+
+**Resuming the work, for example from another machine? Start with the
+[handoff](docs/handoff.md):** what is decided, proposed, simulated and open, and the next steps.
 
 - [Decision record](docs/decisions/rulebook-chat-first.md): what changed, what it departs
   from and what remains open.
@@ -23,17 +25,19 @@ rulebook specification it resumes is on the `feat/scaffolding` branch, not on `m
 
 ## Start here
 
-The PRD and squad links below point to a historical snapshot, because `.copilot-tracking/` is no
-longer tracked in this repository.
+The PRDs below are snapshots restored from the history; `.copilot-tracking/` is ignored by Git
+and holds only local workflow records.
 
 | Document | Purpose |
 | --- | --- |
-| [Core PRD](https://github.com/CoffeesoftDotDev/MerlAIn/blob/5b48467548c64ac9496256c0c84b6b00b0e2daa3/.copilot-tracking/squad/members/produit/prd/2026-09-28/merlain-prd-v0.1.md) | Campaigns, characters, permissions, imports, optional AI, exports and acceptance criteria |
-| [Session-memory PRD](https://github.com/CoffeesoftDotDev/MerlAIn/blob/5b48467548c64ac9496256c0c84b6b00b0e2daa3/.copilot-tracking/squad/members/produit/prd/2026-09-28/merlain-session-memory-prd.md) | Audio transcription, Graphiti/GraphRAG, Storyteller summaries and orchestration |
+| [Handoff](docs/handoff.md) | Entry point to resume the work |
+| [Product blueprint](docs/product/RPG_GM_Assistant_Product_UX_Blueprint.md) | Product, UX and agent intent |
+| [Rulebook MVP PRD](docs/product/prd/merlain-rulebook-mvp-prd.md) | Draft for the first milestone (from `feat/scaffolding`) |
+| [Core PRD](docs/product/prd/merlain-prd-v0.1.md) | Campaigns, characters, permissions, imports, optional AI, exports and acceptance criteria |
+| [Session-memory PRD](docs/product/prd/merlain-session-memory-prd.md) | Audio transcription, Graphiti/GraphRAG, Storyteller summaries and orchestration |
 | [Implementation readiness](docs/implementation-readiness.md) | Remaining decisions, team issue dependencies and the new baseline |
-| [Squad federation](https://github.com/CoffeesoftDotDev/MerlAIn/blob/5b48467548c64ac9496256c0c84b6b00b0e2daa3/.copilot-tracking/squad/federation.md) | Product and platform squad responsibilities |
 
-The PRDs are reviewed drafts, **not human-approved delivery commitments**. The core
+The PRDs are reviewed or unreviewed drafts, **not human-approved delivery commitments**. The core
 PRD's sections 11 and 14 distinguish confirmed requirements, proposed policies and
 missing evidence. Merging documentation does not approve its recommendations.
 
@@ -84,9 +88,9 @@ campaign backend and UI work can proceed in parallel.
 | Path | Contents |
 | --- | --- |
 | `README.md` | Current project entry point |
-| `docs/` | Decision records, design notes, readiness guidance and clearly marked historical documentation |
+| `docs/` | Handoff, decision records, design notes, product documents, readiness guidance and clearly marked historical documentation |
 | `prototypes/grimoire-mock/` | Clickable single-file design prototype with invented content, its headless checks and screenshots; no application code |
-| `.copilot-tracking/` | Local, git-ignored Copilot workflow records. Earlier PRDs, plans and squad records remain readable in the history at [commit 5b48467](https://github.com/CoffeesoftDotDev/MerlAIn/tree/5b48467548c64ac9496256c0c84b6b00b0e2daa3/.copilot-tracking) |
+| `.copilot-tracking/` | Local, git-ignored Copilot workflow records. Records tracked earlier (PRD reviews, research, plans, squad records) remain in Git history up to commit `5b48467` |
 | `.github/copilot-instructions.md` | Repository instructions for the RPI workflow |
 | `.github/copilot/settings.json` | Offers the HVE Core plugin to everyone who opens the repository |
 | `.github/instructions/` | Retained Copilot authoring guidance; reconcile stack-specific rules before coding |

@@ -1,10 +1,10 @@
 # The Grimoire tablet mock: design notes
 
-**Status:** Prototype notes, written 2026-12-29. The mock is a design-validation page, not application code. All of its content is invented (the one borrowed name is the placeholder "Gimli", taken from the GM's own example), its rulebook page is simulated in HTML, and no model or service is called. Nothing here has been tried on a real tablet or at a table.
+**Status:** Prototype notes, written 2026-12-29 and updated the same day for version P20. The mock is a design-validation page, not application code. All of its content is invented (the one borrowed name is the placeholder "Gimli", taken from the GM's own example; "The One Ring (Hobbit)" is named only as the target game), its rulebook page is simulated in HTML, and no model or service is called. Nothing here has been tried on a real tablet or at a table.
 
-**Mock version described:** [`grimoire-maquette.html`](../../prototypes/grimoire-mock/grimoire-maquette.html), SHA-256 `5BF29D301EDBEF21BEDA22082D9C8D5C99FABD00B4E8C4A83A33DDD27FE80FD5` for the file as produced on Windows (CRLF line endings). Git stores it with LF endings, so a checkout with LF endings hashes to `1EAB5E5933E4FD0E7E48548ACAF9E0A412901B3C2240185289BC6900CA537B57`; both hashes describe the same content. If the file changes, update this page and the screenshots.
+**Mock version described:** [`grimoire-maquette.html`](../../prototypes/grimoire-mock/grimoire-maquette.html), version P20, SHA-256 `8BB9F16422326CDF5FD2BCFFE230C9C0F75306C368520C6CBC1E12ACA1382244` for the file as produced on Windows (CRLF line endings). Git stores it with LF endings, so a checkout with LF endings hashes to `E654A75B4B7369038E629E2A87C3D6DF163B78DFB12496B44477623C0F3F8FAE`; both hashes describe the same content. If the file changes, update this page and the screenshots.
 
-The direction behind the mock, rulebook chat first, is recorded in [Resume the rulebook chat as the first milestone](../decisions/rulebook-chat-first.md).
+The direction behind the mock, rulebook chat first, is recorded in [Resume the rulebook chat as the first milestone](../decisions/rulebook-chat-first.md). Open points and next steps are in the [handoff](../handoff.md).
 
 ## How to read the status labels
 
@@ -21,11 +21,16 @@ The direction behind the mock, rulebook chat first, is recorded in [Resume the r
 
 | Decision | Status |
 | --- | --- |
-| An answer shows the quoted passage first, then a separate, labelled interpretation, then a section and page reference. Touching the reference opens that page beside the conversation with the passage highlighted. | Said (the page beside the answer); the exact layout is assumed. |
+| One input field, sent with Enter; no « Chercher » or « Demander » button. The Grimoire guesses the form of the answer. | Said |
+| Five real questions of the GM each get their form: a creature card (goblin), a numeric rule with conditions, a rule with its cases, numbered steps, and yes or no. | Said (the questions and the expected behaviour for the goblin and for one field); the shapes for the other four are the coach's reading, not confirmed |
+| For the four forms above (other than the card), the answer shows « Interprétation du Grimoire · [forme] » and the form first, then « Le livre dit : » and the quoted passage, then « Interprétation : » and the reference. | Said |
+| Answers without a form (combat sequence, merchant, conflict) keep the quote first, then the interpretation. | Said |
+| The goblin card has fixed fields, all visible, with the bestiary page beside it; card and page stand for the quote. The field names are ours and are marked « à vérifier dans le livre ». | Said (card and page); field names assumed |
+| A cited page opens beside the conversation without a tap, passage highlighted, and replaces an open entity card. « Voir la source » reopens it. An unanswered question opens nothing. | Said |
+| A clarification is asked only when the meaning is really ambiguous (« Dégâts ? » alone, « Combat ? »). A question the book does not answer gets « Le livre ne le dit pas », not a guess. | Said (only when unsure); the wording is assumed |
 | Tablet first: the conversation on one side, the source page on the other, usable in landscape and portrait. | Said |
 | The first book is a PDF with selectable text. | Said |
-| A question the book does not answer gets an explicit "no evidence found" reply, not a guess. A vague question such as "Combat ?" gets a clarifying choice first. | Assumed |
-| Four example questions are covered: the combat sequence, how much a player can talk with a merchant, who rules on a player and NPC conflict, and the vague "Combat ?". | Said (the examples); the answers are invented text for a fictional game. |
+| The earlier test timer and test mode are removed. | Said |
 
 ### Entities and graph
 
@@ -44,6 +49,9 @@ A start screen offers the two modes at every load. A "Changer de mode" button st
 | --- | --- | --- |
 | **Préparation** | Raconter and the graph in one tabbed panel, with the card of the selected entity beside it. No chat. | Said |
 | **Assistance in-game** | Chat and the graph in one tabbed panel, with the card of the selected entity or the rule page beside it. No Raconter. | Said |
+
+| Decision | Status |
+| --- | --- |
 | Both modes read and write one campaign graph. Switching mode keeps the graph and the narrative text, closes the open card and empties the trail. | Said (one graph); the switching behaviour is assumed. |
 | Confidence and doubts appear only in Préparation. The rulebook page stays an in-game feature. | Assumed |
 
@@ -64,15 +72,17 @@ The mock's Raconter is a single pre-written scene. It does not analyse text. Its
 
 ## Wished but not built
 
-- **Full-text search and occurrence-by-occurrence reading of the book**, like a classic PDF reader. The GM asked for this. The mock only shows the cited page.
-- Browsing the book beyond the cited page.
+- **Browsing the whole rulebook** linked to what is shown, with the cited page preselected. Newest wish, not planned yet.
+- **Full-text search and occurrence-by-occurrence reading of the book**, like a classic PDF reader. The GM asked for this earlier. The mock only shows the cited page.
+- **Voice:** a microphone button in the chat to speak in natural language, without an activation word. Not planned.
 
 ## Open or unproven
 
+- **RV-001 (medium):** in portrait the cited page opens below the chat, off screen: at load the highlighted passage is 44 % visible at 768 by 1024 and not visible at 390 by 844. The placement is not decided. See the [handoff](../handoff.md#review-2-of-the-mock-p20) for this and the four low findings.
 - No test on a real tablet, with a real mouse hover, with touch, or with a screen reader. The only runs are headless Edge.
-- The matching of mentions to entities is simulated, and so is all campaign data. Model accuracy is unknown.
-- No real rulebook question has been collected, so the example questions may not resemble real ones.
-- The book, its edition, its language and the lawful use of its text are undecided. See the decision record.
+- The understanding of questions, the matching of mentions to entities, and all campaign data are simulated. Model accuracy is unknown.
+- No real rulebook page has been used; the five questions come from the GM, but no page or search time was measured for them.
+- Edition, language and card fields of the book are not confirmed. See the decision record.
 - The auto-link threshold versus validation before canon, and tablet first versus desktop Studio first, are open. See the decision record.
 
 ## Opening the mock
@@ -93,12 +103,12 @@ node verify-modes.js
 
 `verify-modes.js` looks for Edge in its usual install locations. Set `EDGE_PATH` to the browser executable to override that. Set `SHOT_DIR` to choose where screenshots go; the default is a temporary folder.
 
-On 2026-12-29, against the file version above, `check-syntax.js` reported one inline script with no syntax error and no external resource, and `verify-modes.js` ended with `PASS: 61 checks`, exit code 0 and no page error.
+On 2026-12-29, against the file version above, `check-syntax.js` reported one inline script with no syntax error and no external resource, and `verify-modes.js` ended with `PASS: 89 checks`, exit code 0 and no page error.
 
-These checks cover the start screen, both modes, the rule flows, confidence and confirmation, the trail, and layout at 1180 by 820, 768 by 1024 and 390 by 844. They do not show that the design suits the GM, and they do not replace a test on a tablet.
+These checks cover the start screen, both modes, the single field and the five answer forms, the source page opening, confidence and confirmation, the trail, and layout at 1180 by 820, 768 by 1024 and 390 by 844. **One check is weaker than its name:** the portrait check for the visible page (FR-031) passes only because an earlier check leaves the window scrolled (RV-001). They do not show that the design suits the GM, and they do not replace a test on a tablet.
 
 ## Screenshots
 
-Headless captures from the run above are in [`prototypes/grimoire-mock/screenshots`](../../prototypes/grimoire-mock/screenshots): an in-game answer with its source page, the Préparation graph, an entity card with its confidence box, the Raconter panel, and the entity card in portrait.
+Headless captures from the run above are in [`prototypes/grimoire-mock/screenshots`](../../prototypes/grimoire-mock/screenshots): an in-game answer with its source page, a numeric answer in the new order, the goblin card with the bestiary page, a portrait view (scrolled by the check, so it shows more than a fresh load does), the Préparation graph, an entity card with its confidence box, the Raconter panel, and the entity card in portrait.
 
 AI assistance prepared these notes from the GM's statements and the mock's records. The product owner must review them.

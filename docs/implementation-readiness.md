@@ -7,15 +7,14 @@
 > and this order have not been reconciled with that direction. Read the work order below as
 > the campaign-first plan, not as the current first milestone.
 >
-> The PRD links in this guide point to a historical snapshot, because
-> `.copilot-tracking/` is no longer tracked in this repository. For the same reason, the
+> The PRD links in this guide point to snapshots under `docs/product/prd/`. The
 > "What changed in this branch" section describes the earlier cleanup state, not the
 > current tree.
 
 This guide separates work the team can start now from decisions and evidence needed
 before implementation or activation. It does not approve policies, choose a new stack,
-or replace the [core PRD](https://github.com/CoffeesoftDotDev/MerlAIn/blob/5b48467548c64ac9496256c0c84b6b00b0e2daa3/.copilot-tracking/squad/members/produit/prd/2026-09-28/merlain-prd-v0.1.md)
-and [session-memory addendum](https://github.com/CoffeesoftDotDev/MerlAIn/blob/5b48467548c64ac9496256c0c84b6b00b0e2daa3/.copilot-tracking/squad/members/produit/prd/2026-09-28/merlain-session-memory-prd.md).
+or replace the [core PRD](product/prd/merlain-prd-v0.1.md)
+and [session-memory addendum](product/prd/merlain-session-memory-prd.md).
 
 ## What changed in this branch
 
