@@ -30,9 +30,58 @@ public class PdfTextTests
         using var document = PdfDocument.Open(builder.Build());
         var text = TextLayer.Read(document.GetPage(1));
 
-        Assert.StartsWith("## Combat", text);
+        Assert.StartsWith("# Combat", text);
         Assert.Contains("swords and shields used by every fighter during", text);
         Assert.True(text.IndexOf("war.", StringComparison.Ordinal) < text.IndexOf("Right column", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Bookmarks_give_the_heading_levels_whatever_the_font_size()
+    {
+        var builder = new PdfDocumentBuilder();
+        var font = builder.AddStandard14Font(Standard14Font.Helvetica);
+        var page = builder.AddPage(PageSize.A4);
+        page.AddText("ENDURANCE AND HOPE", 6.8, new PdfPoint(200, 820), font);
+        page.AddText("ENDURANCE", 24, new PdfPoint(50, 780), font);
+        page.AddText("AND HOPE", 24, new PdfPoint(50, 752), font);
+        page.AddText("A hero spends endurance to keep going.", 10, new PdfPoint(50, 710), font);
+        page.AddText("Hope", 12, new PdfPoint(50, 670), font);
+        page.AddText("Hope measures the spirit of a hero.", 10, new PdfPoint(50, 640), font);
+        page.AddText("SERIOUS INJURIES When a hero is badly hurt,", 10, new PdfPoint(50, 600), font);
+        page.AddText("the player rolls on the table of wounds.", 10, new PdfPoint(50, 587), font);
+        var outline = new PdfOutline(
+        [
+            new OutlineHeading(1, 1, "Chapter 3: Characters"),
+            new OutlineHeading(1, 2, "Endurance and Hope"),
+            new OutlineHeading(1, 3, "Hope"),
+            new OutlineHeading(1, 3, "Serious Injuries"),
+        ]);
+
+        using var document = PdfDocument.Open(builder.Build());
+        var text = TextLayer.Read(document.GetPage(1), outline);
+
+        var headings = text.Split('\n').Where(l => l.StartsWith('#'));
+        Assert.Equal(["# Chapter 3: Characters", "## Endurance and Hope", "### Hope", "### Serious Injuries"], headings);
+        Assert.Contains("When a hero is badly hurt, the player rolls", text);
+    }
+
+    [Fact]
+    public void Scanned_pages_get_their_headings_from_the_line_heights()
+    {
+        var rows = new List<string> { "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext" };
+        void AddLine(int block, int height, string words)
+        {
+            rows.Add($"4\t1\t{block}\t1\t1\t0\t0\t0\t500\t{height}\t-1\t");
+            rows.AddRange(words.Split(' ').Select((w, i) => $"5\t1\t{block}\t1\t1\t{i + 1}\t0\t0\t40\t{height}\t95\t{w}"));
+        }
+
+        AddLine(1, 60, "Combat");
+        AddLine(2, 38, "Attacks");
+        AddLine(3, 30, "Roll the dice and add your skill to the result.");
+
+        var markdown = TesseractTsv.ToMarkdown(string.Join("\r\n", rows));
+
+        Assert.Equal("# Combat\n\n### Attacks\n\nRoll the dice and add your skill to the result.", markdown);
     }
 
     [Fact]

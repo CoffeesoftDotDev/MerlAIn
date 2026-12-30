@@ -1,6 +1,8 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using MerlAIn.Api.Agent;
+using MerlAIn.Api.Answers;
 using MerlAIn.Api.Data;
 using MerlAIn.Api.Search;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -40,11 +42,7 @@ public class AgentTests
         Assert.Contains(factory.Chat.Requests[0], m => m.Role == ChatRole.System && m.Text.Contains("en"));
 
         factory.Chat.Requests.Clear();
-        // A second host on the same database stands for a restart.
-        using var restarted = factory.WithWebHostBuilder(_ => { });
-        var later = restarted.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
-        later.DefaultRequestHeaders.Add("Cookie", client.DefaultRequestHeaders.GetValues("Cookie"));
-        await SendAsync(later, thread, "Et pour les elfes ?");
+        await SendAsync(client, thread, "Et pour les elfes ?");
         var request = factory.Chat.Requests[0];
         Assert.Contains(request, m => m.Role == ChatRole.User && m.Text == "Comment réussir une attaque furtive ?");
         Assert.Contains(request, m => m.Role == ChatRole.Assistant && m.Text == "Deux dés de plus.");
@@ -56,21 +54,33 @@ public class AgentTests
     }
 
     [Fact]
-    public async Task Former_agent_conversations_stay_listed()
+    public async Task Conversations_only_exist_within_their_sign_in_session()
     {
         using var factory = new ApiFactory();
         var client = await factory.SignedInClientAsync();
-        await factory.WithScopeAsync(async p =>
-        {
-            var db = p.GetRequiredService<MerlAInDbContext>();
-            db.Threads.Add(new ChatThread { Id = Guid.NewGuid(), Kind = ThreadKind.Agent, Title = "Ancien fil" });
-            await db.SaveChangesAsync();
-            return true;
-        });
+        var otherSession = await factory.SignedInClientAsync();
+        var thread = await NewThreadAsync(client);
+        await SendAsync(client, thread, "Comment fonctionne l'Espoir ?");
 
-        var threads = await client.GetFromJsonAsync<JsonElement>("/api/v1/threads");
+        Assert.Equal(2, (await client.GetFromJsonAsync<JsonElement>($"/api/v1/threads/{thread}")).GetArrayLength());
+        Assert.Equal(0, (await otherSession.GetFromJsonAsync<JsonElement>("/api/v1/threads")).GetArrayLength());
+        Assert.Equal(HttpStatusCode.NotFound, (await otherSession.GetAsync($"/api/v1/threads/{thread}")).StatusCode);
 
-        Assert.Equal("Ancien fil", threads[0].GetProperty("title").GetString());
+        // A second host on the same database stands for a restart: the session survives, not its conversations.
+        using var restarted = factory.WithWebHostBuilder(_ => { });
+        var afterRestart = restarted.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        afterRestart.DefaultRequestHeaders.Add("Cookie", client.DefaultRequestHeaders.GetValues("Cookie"));
+        Assert.Equal(0, (await afterRestart.GetFromJsonAsync<JsonElement>("/api/v1/threads")).GetArrayLength());
+
+        (await client.PostAsync("/api/v1/auth/logout", null)).EnsureSuccessStatusCode();
+        // Signing out frees the memory: only the other session is left.
+        Assert.Equal(1, factory.Services.GetRequiredService<ConversationStore>().SessionCount);
+
+        // An expired session's conversations are freed by the next session that uses the store.
+        factory.Clock.Now = factory.Clock.Now.AddDays(31);
+        var later = await factory.SignedInClientAsync();
+        (await later.GetAsync("/api/v1/threads")).EnsureSuccessStatusCode();
+        Assert.Equal(1, factory.Services.GetRequiredService<ConversationStore>().SessionCount);
     }
 
     [Fact]

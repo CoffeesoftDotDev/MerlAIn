@@ -316,6 +316,11 @@ depuis une interface web simple, sans portail de campagne complet.
 Quand le MJ enregistre un travail, le systeme doit conserver le corpus et les
 brouillons, conversations et images avec leurs liens de version.
 
+> Decision du proprietaire (2026-12-30) : les conversations ne sont plus conservees ;
+> elles n'existent que pendant la session de connexion. Les mentions de conversations
+> ou de messages sauvegardes dans FR-MVP-011, AC-MVP-031 et le premier jalon sont
+> remplacees par cette decision.
+
 - **AC-MVP-031** : Quand l'installation redemarre apres enregistrement, livres actifs, messages sauvegardes, brouillons et images restent consultables.
 - **AC-MVP-032** : Quand le MJ regenere ou reimporte, les corrections sauvegardees ne sont pas ecrasees sans action explicite ; les anciennes versions restent identifiables.
 - **AC-MVP-033** : Si un fournisseur IA est desactive ou indisponible, les contenus enregistres restent lisibles et les brouillons editables, meme si de nouvelles reponses/generations sont impossibles.

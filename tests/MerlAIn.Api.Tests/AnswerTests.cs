@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using MerlAIn.Api.Agent;
 using MerlAIn.Api.Answers;
 using MerlAIn.Api.Data;
 using MerlAIn.Api.Search;
@@ -135,6 +136,82 @@ public class AnswerTests
         Assert.Equal(4, history.GetArrayLength());
         var threads = await client.GetFromJsonAsync<JsonElement>("/api/v1/threads");
         Assert.Equal("sneak attack", threads[0].GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Each_intent_keeps_its_passages_and_the_searches_are_listed()
+    {
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        var potion = new SearchHit(new SearchSection("potion", BookId, 1, "Gear", "A potion costs three gold."), 0.6);
+        factory.Search.Answer = q => q == "potion price" ? [potion] : [.. Enumerable.Range(1, 8).Select(p => Hit(p, Rule, 0.9))];
+        var toolResult = "";
+        factory.Chat.Reply = messages =>
+        {
+            if (messages[^1].Contents.OfType<FunctionResultContent>().FirstOrDefault() is not { } result)
+            {
+                return FakeModel.Search("sneak attack", " Sneak Attack ", "", "potion price");
+            }
+
+            toolResult = result.Result?.ToString() ?? "";
+            return FakeModel.Json(new { supported = true, passageIds = new[] { "P2" }, text = "Trois pièces d'or." });
+        };
+
+        var reply = await AskAsync(factory, "Que fait une attaque furtive et combien coûte une potion ?");
+
+        // Weaker than every other hit, and on an already cited page: still among the passages.
+        Assert.Contains("three gold", toolResult);
+        Assert.Equal("A potion costs three gold.", reply.GetProperty("quote").GetProperty("excerpt").GetString());
+        Assert.Equal(["sneak attack", "potion price"], reply.GetProperty("searches").EnumerateArray().Select(s => s.GetString()!));
+        Assert.Equal(["sneak attack", "potion price"], factory.Search.Queries);
+    }
+
+    [Fact]
+    public async Task Only_four_intents_are_searched()
+    {
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        factory.Search.Answer = q => [.. Enumerable.Range(1, 3).Select(p => Hit(q[^1] * 10 + p, Rule, 0.9))];
+        var toolResult = "";
+        factory.Chat.Reply = messages =>
+        {
+            if (messages[^1].Contents.OfType<FunctionResultContent>().FirstOrDefault() is not { } result)
+            {
+                return FakeModel.Search("intent 1", "intent 2", "intent 3", "intent 4", "intent 5");
+            }
+
+            toolResult = result.Result?.ToString() ?? "";
+            return FakeModel.Json(new { supported = true, passageIds = new[] { "P1" }, text = "Oui." });
+        };
+
+        await AskAsync(factory, "Cinq questions en une.");
+
+        Assert.Equal(["intent 1", "intent 2", "intent 3", "intent 4"], factory.Search.Queries.Order());
+        // Twelve hits for four intents, cut to the budget of ten.
+        Assert.Contains("[P10]", toolResult);
+        Assert.DoesNotContain("[P11]", toolResult);
+    }
+
+    [Fact]
+    public async Task A_search_without_any_query_is_refused()
+    {
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        factory.Search.Answer = _ => [Hit(4, Rule, 0.9)];
+        var toolResult = "";
+        factory.Chat.Reply = messages =>
+        {
+            if (messages[^1].Contents.OfType<FunctionResultContent>().FirstOrDefault() is not { } result)
+            {
+                return FakeModel.Search(" ");
+            }
+
+            toolResult = result.Result?.ToString() ?? "";
+            return FakeModel.Json(new { supported = false });
+        };
+
+        var reply = await AskAsync(factory, "sneak attack");
+
+        Assert.StartsWith(RulesToolGateway.FailurePrefix, toolResult);
+        Assert.Contains("n'a pas cherché", reply.GetProperty("notice").GetString());
+        Assert.Equal(JsonValueKind.Null, reply.GetProperty("searches").ValueKind);
     }
 
     [Fact]

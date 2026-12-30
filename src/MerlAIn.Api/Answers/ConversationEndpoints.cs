@@ -1,6 +1,4 @@
-using System.Text.Json;
-using MerlAIn.Api.Data;
-using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace MerlAIn.Api.Answers;
 
@@ -23,39 +21,21 @@ public static class ConversationEndpoints
     {
         var threads = app.MapGroup("/threads");
 
-        // Former agent conversations (issue #21) are listed with the others, as plain text.
-        threads.MapGet("", async (MerlAInDbContext db, CancellationToken ct) =>
-            await db.Threads.OrderByDescending(t => t.UpdatedAt)
-                .Select(t => new ThreadDto(t.Id, t.Title, t.UpdatedAt))
-                .ToListAsync(ct))
-            .WithName("listChatThreads").WithSummary("Lists conversations, most recent first.");
+        threads.MapGet("", (ClaimsPrincipal user, ConversationStore store) => store.For(user).List().ToArray())
+            .WithName("listChatThreads").WithSummary("Lists the conversations of the current session, most recent first.");
 
-        threads.MapPost("", async (MerlAInDbContext db, TimeProvider clock, CancellationToken ct) =>
-        {
-            var now = clock.GetUtcNow().UtcDateTime;
-            var thread = new ChatThread { Id = Guid.NewGuid(), Kind = ThreadKind.Chat, Title = NewTitle, CreatedAt = now, UpdatedAt = now };
-            db.Threads.Add(thread);
-            await db.SaveChangesAsync(ct);
-            return Results.Ok(new ThreadDto(thread.Id, thread.Title, thread.UpdatedAt));
-        })
-            .WithName("createChatThread").WithSummary("Creates an empty conversation.")
+        threads.MapPost("", (ClaimsPrincipal user, ConversationStore store, TimeProvider clock) =>
+            Results.Ok(store.For(user).Create(NewTitle, clock.GetUtcNow().UtcDateTime).ToThread()))
+            .WithName("createChatThread").WithSummary("Creates an empty conversation, kept until sign-out, session expiry or server restart.")
             .Produces<ThreadDto>();
 
-        threads.MapGet("/{id:guid}", async (Guid id, MerlAInDbContext db, CancellationToken ct) =>
-        {
-            if (!await db.Threads.AnyAsync(t => t.Id == id, ct))
-            {
-                return Results.NotFound();
-            }
-
-            var messages = await db.Messages.Where(m => m.ThreadId == id).OrderBy(m => m.Id).ToListAsync(ct);
-            return Results.Ok(messages.Select(ToDto));
-        })
+        threads.MapGet("/{id:guid}", (Guid id, ClaimsPrincipal user, ConversationStore store) =>
+            store.For(user).Find(id) is { } conversation ? Results.Ok(conversation.Messages()) : Results.NotFound())
             .WithName("listChatMessages").WithSummary("Returns the messages of a conversation, oldest first.")
             .Produces<MessageDto[]>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        threads.MapPost("/{id:guid}/messages", async (Guid id, MessageRequest request, AnswerService answers, MerlAInDbContext db, TimeProvider clock, CancellationToken ct) =>
+        threads.MapPost("/{id:guid}/messages", async (Guid id, MessageRequest request, ClaimsPrincipal user, AnswerService answers, ConversationStore store, TimeProvider clock, CancellationToken ct) =>
         {
             var text = request.Text?.Trim();
             if (string.IsNullOrEmpty(text) || text.Length > MaxQuestionLength)
@@ -63,64 +43,27 @@ public static class ConversationEndpoints
                 return Results.Problem($"La question doit contenir entre 1 et {MaxQuestionLength} caractères.", statusCode: StatusCodes.Status400BadRequest);
             }
 
-            var thread = await db.Threads.FirstOrDefaultAsync(t => t.Id == id, ct);
-            if (thread is null)
+            var conversation = store.For(user).Find(id);
+            if (conversation is null)
             {
                 return Results.NotFound();
             }
 
-            var answer = await answers.AskAsync(text, await HistoryAsync(db, id, ct), ct);
+            var answer = await answers.AskAsync(text, conversation.History(RememberedExchanges), ct);
             var now = clock.GetUtcNow().UtcDateTime;
-            var question = new ChatMessageRecord { ThreadId = id, Role = "user", Text = text, CreatedAt = now };
-            var reply = new ChatMessageRecord
-            {
-                ThreadId = id,
-                Role = "assistant",
-                Text = answer.Interpretation ?? answer.Quote?.Excerpt ?? "Aucune réponse fiable trouvée.",
-                AnswerJson = JsonSerializer.Serialize(answer, JsonSerializerOptions.Web),
-                CreatedAt = now,
-            };
-            db.Messages.Add(question);
-            db.Messages.Add(reply);
-            thread.UpdatedAt = now;
-            if (thread.Title == NewTitle)
-            {
-                thread.Title = text.Length > 60 ? text[..60] + "…" : text;
-            }
-
-            await db.SaveChangesAsync(ct);
-            return Results.Ok(new MessageExchange(ToDto(question), ToDto(reply)));
+            var question = new MessageDto(store.NextMessageId(), "user", text, null, now);
+            var reply = new MessageDto(
+                store.NextMessageId(),
+                "assistant",
+                answer.Interpretation ?? answer.Quote?.Excerpt ?? "Aucune réponse fiable trouvée.",
+                answer,
+                now);
+            conversation.Add(question, reply, text.Length > 60 ? text[..60] + "…" : text);
+            return Results.Ok(new MessageExchange(question, reply));
         })
             .WithName("sendChatMessage").WithSummary("Asks a question in a conversation and returns the cited answer.")
             .Produces<MessageExchange>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
-
-    // Only the questions and interpretations: stored message texts can be book excerpts.
-    private static async Task<List<Exchange>> HistoryAsync(MerlAInDbContext db, Guid threadId, CancellationToken ct)
-    {
-        var messages = await db.Messages.Where(m => m.ThreadId == threadId)
-            .OrderByDescending(m => m.Id).Take(RememberedExchanges * 2).ToListAsync(ct);
-        messages.Reverse();
-        var history = new List<Exchange>();
-        foreach (var message in messages)
-        {
-            if (message.Role == "user")
-            {
-                history.Add(new Exchange(message.Text, null));
-            }
-            else if (history.Count > 0 && ReadAnswer(message) is { Interpretation: { } interpretation })
-            {
-                history[^1] = history[^1] with { Interpretation = interpretation };
-            }
-        }
-
-        return history;
-    }
-
-    private static Answer? ReadAnswer(ChatMessageRecord m) =>
-        m.AnswerJson is null ? null : JsonSerializer.Deserialize<Answer>(m.AnswerJson, JsonSerializerOptions.Web);
-
-    private static MessageDto ToDto(ChatMessageRecord m) => new(m.Id, m.Role, m.Text, ReadAnswer(m), m.CreatedAt);
 }

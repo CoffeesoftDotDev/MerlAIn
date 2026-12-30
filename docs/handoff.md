@@ -77,6 +77,7 @@ deployment and its API behaviour are still to try. Keep credentials out of the r
 | Answer order | For an answer with a form (number with conditions, cases, steps, yes or no): « Interprétation du Grimoire · [forme] » comes first, then « Le livre dit : » and the quote, then « Interprétation : » and the reference. Answers without a form are unchanged (quote, then interpretation). |
 | Goblin exception | « gobelin » shows the creature card with fixed fields and the associated page; card and page stand for the quote. The GM wants all the card's information visible. |
 | Source page | A cited page opens beside the conversation without a tap and **replaces an open entity card** (confirmed in the mock as it is). |
+| Conversations | The GM's conversations are not stored (2026-12-30): they live in the server's memory for the sign-in session and are gone after sign-out, session expiry or a restart. |
 | Device and book | Tablet first. The first book is a PDF with selectable text; the GM named « The One Ring (Hobbit) ». French and English books. |
 | Model and rights | A remote model may receive book excerpts. Homebrew use of the GM's own copy, including card extraction and page display: the GM's declaration, not legal advice. |
 | Raconter | Preparation and recap, not play. Above a confidence threshold link automatically, otherwise ask. Flag an undescribed branch, invent nothing. Resolve descriptions, not only names. |

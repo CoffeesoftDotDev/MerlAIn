@@ -21,6 +21,7 @@ public sealed class RulesTurn
 {
     private static readonly AsyncLocal<RulesTurn?> Current = new();
     private readonly List<(string Id, Citation Passage)> _passages = [];
+    private readonly List<string> _searches = [];
 
     public static RulesTurn Begin() => Current.Value = new RulesTurn();
 
@@ -34,6 +35,12 @@ public sealed class RulesTurn
 
     /// <summary>Retrieved sections with the identifiers given to the model.</summary>
     public IReadOnlyList<(string Id, Citation Passage)> Passages => _passages;
+
+    /// <summary>Queries the agent searched, one per intent, in the order first asked.</summary>
+    public IReadOnlyList<string> Searches => _searches;
+
+    public void Searched(IEnumerable<string> queries) =>
+        _searches.AddRange(queries.Where(q => !_searches.Contains(q, StringComparer.OrdinalIgnoreCase)).ToList());
 
     /// <summary>Returns the identifier of the section, the same one if it was already retrieved.</summary>
     public string Register(Citation passage)
@@ -58,10 +65,14 @@ public sealed class RulesToolGateway(IServiceScopeFactory scopes, ILoggerFactory
 {
     public const string SearchToolName = "search_rules";
     public const string ToolDescription =
-        "Recherche en lecture seule dans les livres de règles importés. Renvoie des sections avec leur référence, ou AUCUNE PREUVE.";
+        "Recherche en lecture seule dans les livres de règles importés : une recherche par requête, "
+        + "résultats fusionnés. Renvoie des sections avec leur référence, ou AUCUNE PREUVE.";
     public const string NoEvidence = "AUCUNE PREUVE : aucune section des livres importés ne répond à la recherche.";
     public const string FailurePrefix = "ERREUR OUTIL :";
-    private const int PassagesPerCall = 6;
+    public const int MaxQueries = 4;
+    private const string QueriesDescription =
+        "Une requête courte par intention de la question, dans la langue du livre (4 au maximum).";
+    private const int MaxQueryLength = 2000;
 
     private readonly ILogger _logger = loggers.CreateLogger<RulesToolGateway>();
     private readonly SemaphoreSlim _lock = new(1, 1);
@@ -93,34 +104,48 @@ public sealed class RulesToolGateway(IServiceScopeFactory scopes, ILoggerFactory
     }
 
     /// <summary>Calls the tool; failures come back as an explicit error, never as "no result".</summary>
-    public async Task<string> SearchAsync(string query, CancellationToken ct = default)
+    public async Task<string> SearchAsync(IReadOnlyList<string>? queries, CancellationToken ct = default)
     {
+        var wanted = (queries ?? [])
+            .Select(q => q?.Trim() ?? "")
+            .Where(q => q.Length > 0)
+            .Select(q => q.Length > MaxQueryLength ? q[..MaxQueryLength] : q)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(MaxQueries)
+            .ToArray();
+        if (wanted.Length == 0)
+        {
+            return $"{FailurePrefix} aucune requête à rechercher : donne au moins une requête.";
+        }
+
         var turn = RulesTurn.Ambient;
         if (turn is not null)
         {
             turn.Calls++;
+            turn.Searched(wanted);
         }
 
+        var asked = string.Join(" | ", wanted);
         try
         {
             var client = await ConnectAsync(ct);
             var result = await client.CallToolAsync(
                 SearchToolName,
-                new Dictionary<string, object?> { ["query"] = query },
+                new Dictionary<string, object?> { ["queries"] = wanted },
                 cancellationToken: ct);
             if (result.IsError != true)
             {
                 var json = string.Concat(result.Content.OfType<TextContentBlock>().Select(c => c.Text));
                 var found = JsonSerializer.Deserialize<ToolPassages>(json, JsonSerializerOptions.Web)
                     ?? throw new JsonException("Empty tool result.");
-                return Describe(query, found, turn);
+                return Describe(asked, found, turn);
             }
 
-            _logger.LogError("MCP search tool returned an error for {Query}.", query);
+            _logger.LogError("MCP search tool returned an error for {Count} queries.", wanted.Length);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogError(ex, "MCP search call failed for {Query}.", query);
+            _logger.LogError(ex, "MCP search call failed for {Count} queries.", wanted.Length);
             await ResetAsync();
         }
 
@@ -138,8 +163,11 @@ public sealed class RulesToolGateway(IServiceScopeFactory scopes, ILoggerFactory
         _stop.Dispose();
     }
 
-    /// <summary>Numbers the passages for the model and logs the references, never the passage text.</summary>
-    private string Describe(string query, ToolPassages found, RulesTurn? turn)
+    /// <summary>
+    /// Numbers the passages for the model and logs the references, never the passage text.
+    /// Queries derive from the GM's question, which is never persisted, so they are logged at Debug only.
+    /// </summary>
+    private string Describe(string asked, ToolPassages found, RulesTurn? turn)
     {
         var text = new StringBuilder();
         var references = new List<string>();
@@ -153,7 +181,8 @@ public sealed class RulesToolGateway(IServiceScopeFactory scopes, ILoggerFactory
                 .AppendLine(passage.Excerpt).AppendLine();
         }
 
-        _logger.LogInformation("search_rules {Query} returned {References}.", query, string.Join(", ", references));
+        _logger.LogDebug("search_rules queries: {Queries}.", asked);
+        _logger.LogInformation("search_rules returned {References}.", string.Join(", ", references));
         if (turn is not null)
         {
             turn.Notice ??= found.Notice;
@@ -200,11 +229,13 @@ public sealed class RulesToolGateway(IServiceScopeFactory scopes, ILoggerFactory
 
     // Read-only, with a new DI scope per call: the gateway is a singleton, the search service is not.
     private McpServerTool CreateTool() => McpServerTool.Create(
-        async ([Description("La question ou les mots-clés recherchés.")] string query, CancellationToken ct) =>
+        async ([Description(QueriesDescription)] string[] queries, CancellationToken ct) =>
         {
             await using var scope = scopes.CreateAsyncScope();
             var search = scope.ServiceProvider.GetRequiredService<BookSearch>();
-            var result = await search.SearchAsync(query, SearchMode.Hybrid, PassagesPerCall, ct: ct);
+            // Three passages per intent, within a budget the model can read.
+            var limit = Math.Clamp(queries.Length * 3, 6, 10);
+            var result = await search.SearchManyAsync(queries, SearchMode.Hybrid, limit, ct: ct);
             return JsonSerializer.Serialize(new ToolPassages(result.Notice, result.Citations), JsonSerializerOptions.Web);
         },
         new McpServerToolCreateOptions { Name = SearchToolName, Description = ToolDescription, ReadOnly = true });

@@ -8,8 +8,13 @@ namespace MerlAIn.Api.Search;
 /// <summary>The search engine cannot serve the request; other features keep working.</summary>
 public sealed class SearchUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
 
-/// <summary>One searchable passage of one page.</summary>
-public sealed record SearchSection(string Id, Guid BookId, int Page, string Heading, string Text);
+/// <summary>One searchable passage of one page, with the titles (levels 1 to 3) it falls under.</summary>
+public sealed record SearchSection(string Id, Guid BookId, int Page, string Heading, string Text)
+{
+    public string H1 { get; init; } = "";
+    public string H2 { get; init; } = "";
+    public string H3 { get; init; } = "";
+}
 
 public enum SearchMode
 {
@@ -40,6 +45,10 @@ public sealed class MeilisearchSectionSearch(
     public const string HttpClientName = "meilisearch";
     private const string EmbedderName = "default";
 
+    // Guarded: passages indexed before the heading fields would otherwise make the settings update fail.
+    private const string DocumentTemplate =
+        "{% if doc.h1 %}{{doc.h1}} {% endif %}{% if doc.h2 %}{{doc.h2}} {% endif %}{% if doc.h3 %}{{doc.h3}} {% endif %}{{doc.text}}";
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -60,7 +69,9 @@ public sealed class MeilisearchSectionSearch(
     public async Task IndexAsync(IReadOnlyList<SearchSection> sections, CancellationToken ct = default)
     {
         await EnsureIndexAsync(ct);
-        var documents = sections.Select(s => new Document(s.Id, s.BookId.ToString("N"), s.Page, s.Heading, s.Text)).ToList();
+        var documents = sections
+            .Select(s => new Document(s.Id, s.BookId.ToString("N"), s.Page, s.Heading, s.H1, s.H2, s.H3, s.Text))
+            .ToList();
         var task = await SendAsync(HttpMethod.Post, $"indexes/{Options.Index}/documents", documents, ct);
         await WaitAsync(task, TimeSpan.FromMinutes(10), ct);
     }
@@ -110,7 +121,12 @@ public sealed class MeilisearchSectionSearch(
 
         var body = await response.Content.ReadFromJsonAsync<SearchResponse>(Json, ct);
         return ([.. body!.Hits.Select(h => new SearchHit(
-            new SearchSection(h.Id, Guid.ParseExact(h.BookId, "N"), h.Page, h.Heading, h.Text), h.RankingScore))], null);
+            new SearchSection(h.Id, Guid.ParseExact(h.BookId, "N"), h.Page, h.Heading, h.Text)
+            {
+                H1 = h.H1 ?? "",
+                H2 = h.H2 ?? "",
+                H3 = h.H3 ?? "",
+            }, h.RankingScore))], null);
     }
 
     /// <summary>Creates the index and its settings once; a failed embedder leaves full-text search usable.</summary>
@@ -144,7 +160,7 @@ public sealed class MeilisearchSectionSearch(
 
             var settings = await SendAsync(HttpMethod.Patch, $"indexes/{Options.Index}/settings", new
             {
-                searchableAttributes = new[] { "heading", "text" },
+                searchableAttributes = new[] { "heading", "h3", "h2", "h1", "text" },
                 filterableAttributes = new[] { "bookId" },
                 stopWords = StopWords,
             }, ct);
@@ -155,7 +171,7 @@ public sealed class MeilisearchSectionSearch(
             {
                 await SendAsync(HttpMethod.Patch, $"indexes/{Options.Index}/settings/embedders", new Dictionary<string, object>
                 {
-                    [EmbedderName] = new { source = "huggingFace", model = Options.Embedder, documentTemplate = "{{doc.heading}} {{doc.text}}" },
+                    [EmbedderName] = new { source = "huggingFace", model = Options.Embedder, documentTemplate = DocumentTemplate },
                 }, ct);
             }
 
@@ -224,10 +240,15 @@ public sealed class MeilisearchSectionSearch(
         throw new SearchUnavailableException("L'indexation prend trop de temps ; relancez-la plus tard.");
     }
 
-    private sealed record Document(string Id, string BookId, int Page, string Heading, string Text);
+    private sealed record Document(string Id, string BookId, int Page, string Heading, string H1, string H2, string H3, string Text);
 
     private sealed record Hit(string Id, string BookId, int Page, string Heading, string Text)
     {
+        // Passages indexed before the three heading levels have none of them.
+        public string? H1 { get; init; }
+        public string? H2 { get; init; }
+        public string? H3 { get; init; }
+
         [JsonPropertyName("_rankingScore")]
         public double RankingScore { get; init; }
     }

@@ -1,3 +1,4 @@
+using MerlAIn.Api.Answers;
 using Microsoft.Extensions.Options;
 
 namespace MerlAIn.Api.Auth;
@@ -53,18 +54,19 @@ public static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
-        auth.MapPost("/logout", async (HttpContext http, AccountService accounts, CancellationToken ct) =>
+        auth.MapPost("/logout", async (HttpContext http, AccountService accounts, ConversationStore conversations, CancellationToken ct) =>
         {
             if (http.Request.Cookies.TryGetValue(SessionAuthenticationHandler.CookieName, out var token))
             {
                 await accounts.RevokeAsync(token, ct);
             }
 
+            conversations.Forget(http.User);
             http.Response.Cookies.Delete(SessionAuthenticationHandler.CookieName);
             return Results.NoContent();
         })
             .WithName("logout")
-            .WithSummary("Closes the current session.")
+            .WithSummary("Closes the current session and discards its conversations.")
             .Produces(StatusCodes.Status204NoContent);
     }
 

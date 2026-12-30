@@ -105,7 +105,7 @@
         "tags": [
           "MerlAIn.Api"
         ],
-        "summary": "Closes the current session.",
+        "summary": "Closes the current session and discards its conversations.",
         "operationId": "logout",
         "responses": {
           "401": {
@@ -616,7 +616,7 @@
         "tags": [
           "MerlAIn.Api"
         ],
-        "summary": "Lists conversations, most recent first.",
+        "summary": "Lists the conversations of the current session, most recent first.",
         "operationId": "listChatThreads",
         "responses": {
           "401": {
@@ -648,7 +648,7 @@
         "tags": [
           "MerlAIn.Api"
         ],
-        "summary": "Creates an empty conversation.",
+        "summary": "Creates an empty conversation, kept until sign-out, session expiry or server restart.",
         "operationId": "createChatThread",
         "responses": {
           "401": {
@@ -968,6 +968,15 @@
               "null",
               "string"
             ]
+          },
+          "searches": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

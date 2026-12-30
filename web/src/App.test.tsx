@@ -38,6 +38,7 @@ let nextAnswer: {
   interpretation: unknown
   citations: unknown[]
   notice: string | null
+  searches?: string[]
 }
 
 function json(data: unknown, status = 200) {
@@ -113,6 +114,7 @@ describe('MerlAIn app', () => {
       interpretation: 'Le personnage tombe inconscient.',
       citations: [citation],
       notice: null,
+      searches: ['inconscience', 'points de vie à zéro'],
     }
 
     render(<App />)
@@ -122,6 +124,28 @@ describe('MerlAIn app', () => {
 
     await waitFor(() => expect(screen.getByRole('region', { name: /Le livre des règles/i })).toBeInTheDocument())
     expect(await screen.findByText('Page PDF 4')).toBeInTheDocument()
+    expect(screen.getByText('Recherches effectuées (2)')).toBeInTheDocument()
+    expect(screen.getByText('points de vie à zéro')).toBeInTheDocument()
+  })
+
+  it('reloads the conversations and says so when the current one is gone', async () => {
+    const fetchMock = vi.mocked(globalThis.fetch)
+    const defaultFetch = fetchMock.getMockImplementation()
+    if (!defaultFetch) throw new Error('Expected the test fetch implementation.')
+
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input) === '/api/v1/threads/thread-1/messages' && init?.method === 'POST') return json({}, 404)
+      return defaultFetch(input, init)
+    })
+
+    render(<App />)
+    const question = await screen.findByRole('textbox', { name: 'Votre question' })
+    fireEvent.change(question, { target: { value: 'Que se passe-t-il ?' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+
+    expect(await screen.findByText(/Cette conversation n’existe plus/)).toBeInTheDocument()
+    expect(fetchMock.mock.calls.filter(([url]) => String(url) === '/api/v1/threads')).toHaveLength(2)
+    expect(question).toHaveValue('Que se passe-t-il ?')
   })
 
   it('confirms imported book metadata', async () => {

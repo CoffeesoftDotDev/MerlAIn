@@ -41,6 +41,7 @@ type Answer = {
   interpretation: string | null
   citations: Citation[]
   notice: string | null
+  searches?: string[] | null
 }
 type Message = {
   id: number
@@ -106,7 +107,7 @@ function Login({ onSignedIn, setupRequired, initialError }: { onSignedIn: () => 
       <section className="login-card" aria-labelledby="login-title">
         <p className="eyebrow">MERLAIN · GRIMOIRE DE TABLE</p>
         <h1 id="login-title">Retrouver vos règles</h1>
-        <p className="muted">Connectez-vous pour retrouver vos livres et conversations.</p>
+        <p className="muted">Connectez-vous pour retrouver vos livres.</p>
         {setupRequired && (
           <p className="notice" role="status">
             Le compte local n’est pas encore configuré. Lancez la commande <code>--admin-setup</code> sur l’hôte.
@@ -336,6 +337,14 @@ function MessageContent({
           ))}
         </div>
       )}
+      {answer.searches && answer.searches.length > 0 && (
+        <details className="answer-searches">
+          <summary>Recherches effectuées ({answer.searches.length})</summary>
+          <ul>
+            {answer.searches.map(query => <li key={query}>{query}</li>)}
+          </ul>
+        </details>
+      )}
     </div>
   )
 }
@@ -540,6 +549,8 @@ export default function App() {
   const [source, setSource] = useState<Source | null>(null)
   const [fullscreen, setFullscreen] = useState(false)
   const sourceTriggerRef = useRef<HTMLButtonElement | null>(null)
+  // Bumped when the session ends, so a late answer never reaches the next session.
+  const sessionRef = useRef(0)
 
   const loadMessages = useCallback(async (id: string) => {
     const result = await api<Message[]>(`/api/v1/threads/${id}`)
@@ -680,12 +691,25 @@ export default function App() {
     try {
       await loadMessages(id)
     } catch (cause) {
-      setWorkspaceError(problemMessage(cause))
+      if (cause instanceof ApiError && cause.status === 404) {
+        await recoverLostConversation()
+      } else {
+        setWorkspaceError(problemMessage(cause))
+      }
     }
+  }
+
+  // Conversations live in the server's memory: a restart discards them.
+  async function recoverLostConversation() {
+    setSource(null)
+    setMessages([])
+    await loadWorkspace()
+    setChatError('Cette conversation n’existe plus. Vous pouvez continuer dans celle-ci.')
   }
 
   async function sendMessage(text: string): Promise<boolean> {
     if (!threadId) return false
+    const session = sessionRef.current
     setChatBusy(true)
     setChatError('')
     try {
@@ -693,6 +717,7 @@ export default function App() {
         method: 'POST',
         body: JSON.stringify({ text }),
       })
+      if (session !== sessionRef.current) return false
       setMessages(current => [...current, result.question, result.reply])
       const firstCitation = result.reply.answer?.quote ?? result.reply.answer?.citations[0]
       if (firstCitation && result.reply.answer?.status !== 'no_reliable_answer') {
@@ -704,7 +729,14 @@ export default function App() {
       ))
       return true
     } catch (cause) {
-      setChatError(problemMessage(cause))
+      if (session !== sessionRef.current) return false
+      if (cause instanceof ApiError && cause.status === 401) {
+        endSession()
+      } else if (cause instanceof ApiError && cause.status === 404) {
+        await recoverLostConversation()
+      } else {
+        setChatError(problemMessage(cause))
+      }
       return false
     } finally {
       setChatBusy(false)
@@ -730,14 +762,24 @@ export default function App() {
 
   const toggleFullscreen = useCallback(() => setFullscreen(value => !value), [])
 
+  function endSession() {
+    sessionRef.current += 1
+    setAuthState('signed-out')
+    setThreads([])
+    setMessages([])
+    setThreadId('')
+    setSource(null)
+    setChatError('')
+  }
+
   async function signOut() {
     try {
       await api<void>('/api/v1/auth/logout', { method: 'POST' })
-      setAuthState('signed-out')
-      setMessages([])
-      setThreadId('')
+      endSession()
     } catch (cause) {
-      setWorkspaceError(problemMessage(cause))
+      // An expired session is already signed out.
+      if (cause instanceof ApiError && cause.status === 401) endSession()
+      else setWorkspaceError(problemMessage(cause))
     }
   }
 
@@ -776,7 +818,7 @@ export default function App() {
           />
           <section className="threads-panel" aria-labelledby="threads-title">
             <div className="section-heading">
-              <div><p className="eyebrow">HISTORIQUE</p><h2 id="threads-title">Conversations</h2></div>
+              <div><p className="eyebrow">CETTE SESSION</p><h2 id="threads-title">Conversations</h2></div>
               <button className="icon-button small-icon-button" type="button" onClick={() => void createConversation()} aria-label="Nouvelle conversation">＋</button>
             </div>
             {workspaceBusy && <p className="muted">Chargement…</p>}

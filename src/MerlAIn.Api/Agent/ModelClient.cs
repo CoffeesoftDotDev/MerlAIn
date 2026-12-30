@@ -31,7 +31,7 @@ public static class ModelClientFactory
                 clientOptions)
             : new OpenAIClient(new ApiKeyCredential(model.ApiKey), clientOptions);
 
-        // Provider-side storage is disabled so conversation history lives only in our database.
+        // Provider-side storage is disabled so conversation history lives only in server memory.
         return model.Api.Equals("chat", StringComparison.OrdinalIgnoreCase)
             ? client.GetChatClient(model.Name).AsIChatClient()
             : client.GetResponsesClient().AsIChatClientWithStoredOutputDisabled(model.Name, includeReasoningEncryptedContent: false);

@@ -28,6 +28,20 @@ public class SearchTests
     }
 
     [Fact]
+    public void Chunks_carry_the_three_heading_levels_across_pages()
+    {
+        var path = HeadingPath.Empty;
+        PageChunker.Split("# Chapitre\n\n## Endurance et espoir\n\n### Espoir\n\nDébut de la règle.", ref path);
+
+        var chunks = PageChunker.Split("Suite de la règle.\n\n## Ombre\n\n#### Détail\n\nAutre règle.", ref path);
+
+        Assert.Equal(("Chapitre", "Endurance et espoir", "Espoir", "Espoir"),
+            (chunks[0].H1, chunks[0].H2, chunks[0].H3, chunks[0].Heading));
+        Assert.Equal(("Chapitre", "Ombre", ""), (chunks[1].H1, chunks[1].H2, chunks[1].H3));
+        Assert.Contains("#### Détail", chunks[1].Text);
+    }
+
+    [Fact]
     public async Task Meilisearch_falls_back_to_keywords_when_the_embedder_fails()
     {
         var bookId = Guid.NewGuid();
