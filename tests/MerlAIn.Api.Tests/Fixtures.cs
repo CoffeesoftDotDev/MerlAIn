@@ -285,8 +285,8 @@ internal static class FakeModel
             ? answer(result.Result?.ToString() ?? "")
             : Search(query);
 
-    public static ChatResponse Search(string query) => new(new ChatMessage(ChatRole.Assistant,
-        [new FunctionCallContent(Guid.NewGuid().ToString("N"), RulesToolGateway.SearchToolName, new Dictionary<string, object?> { ["query"] = query })]));
+    public static ChatResponse Search(params string[] queries) => new(new ChatMessage(ChatRole.Assistant,
+        [new FunctionCallContent(Guid.NewGuid().ToString("N"), RulesToolGateway.SearchToolName, new Dictionary<string, object?> { ["queries"] = queries })]));
 
     public static ChatResponse Json(object value) =>
         new(new ChatMessage(ChatRole.Assistant, JsonSerializer.Serialize(value, JsonSerializerOptions.Web)));

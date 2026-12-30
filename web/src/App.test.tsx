@@ -38,6 +38,7 @@ let nextAnswer: {
   interpretation: unknown
   citations: unknown[]
   notice: string | null
+  searches?: string[]
 }
 
 function json(data: unknown, status = 200) {
@@ -113,6 +114,7 @@ describe('MerlAIn app', () => {
       interpretation: 'Le personnage tombe inconscient.',
       citations: [citation],
       notice: null,
+      searches: ['inconscience', 'points de vie à zéro'],
     }
 
     render(<App />)
@@ -122,6 +124,8 @@ describe('MerlAIn app', () => {
 
     await waitFor(() => expect(screen.getByRole('region', { name: /Le livre des règles/i })).toBeInTheDocument())
     expect(await screen.findByText('Page PDF 4')).toBeInTheDocument()
+    expect(screen.getByText('Recherches effectuées (2)')).toBeInTheDocument()
+    expect(screen.getByText('points de vie à zéro')).toBeInTheDocument()
   })
 
   it('confirms imported book metadata', async () => {

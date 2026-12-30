@@ -34,6 +34,13 @@ curl -b cookies.txt -H 'Content-Type: application/json' \
 
 `cookies.txt` contient une session valide : ne le partagez pas et supprimez-le après usage.
 
+## Recherche guidée par l'agent
+
+Dans une conversation (`POST /api/v1/threads/{id}/messages`), l'agent découpe la question en
+intentions et lance jusqu'à 4 requêtes par appel. La réponse liste les requêtes tentées dans
+`searches` ; le champ est absent ou `null` quand l'agent n'a pas cherché (par exemple sans modèle
+configuré). `POST /api/v1/search` exécute, lui, une seule requête, sans découpage.
+
 ## Règles
 
 - **Version** : les ajouts compatibles restent sous `/api/v1` ; une rupture crée `/api/v2` avec une

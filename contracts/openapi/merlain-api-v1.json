@@ -968,6 +968,15 @@
               "null",
               "string"
             ]
+          },
+          "searches": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

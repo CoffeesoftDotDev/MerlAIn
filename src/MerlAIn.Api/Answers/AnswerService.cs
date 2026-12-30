@@ -35,7 +35,8 @@ public sealed record Answer(
     Citation? Quote,
     string? Interpretation,
     IReadOnlyList<Citation> Citations,
-    string? Notice);
+    string? Notice,
+    IReadOnlyList<string>? Searches = null);
 
 /// <summary>Structured output asked from the agent.</summary>
 public sealed record Interpretation(
@@ -68,6 +69,13 @@ public sealed class AnswerService(
     public async Task<Answer> AskAsync(string question, IReadOnlyList<Exchange> history, CancellationToken ct = default)
     {
         var turn = RulesTurn.Begin();
+        var answer = await AnswerAsync(turn, question, history, ct);
+        return turn.Searches.Count == 0 ? answer : answer with { Searches = [.. turn.Searches] };
+    }
+
+    private async Task<Answer> AnswerAsync(
+        RulesTurn turn, string question, IReadOnlyList<Exchange> history, CancellationToken ct)
+    {
         if (!options.Value.IsConfigured)
         {
             return await PassagesFallbackAsync(question, history, turn,

@@ -41,6 +41,7 @@ type Answer = {
   interpretation: string | null
   citations: Citation[]
   notice: string | null
+  searches?: string[] | null
 }
 type Message = {
   id: number
@@ -335,6 +336,14 @@ function MessageContent({
             </button>
           ))}
         </div>
+      )}
+      {answer.searches && answer.searches.length > 0 && (
+        <details className="answer-searches">
+          <summary>Recherches effectuées ({answer.searches.length})</summary>
+          <ul>
+            {answer.searches.map(query => <li key={query}>{query}</li>)}
+          </ul>
+        </details>
       )}
     </div>
   )
