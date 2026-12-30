@@ -83,8 +83,8 @@ answers cite the source pages. **Nothing below is built yet.**
 - One local account, with HTTPS from the operator's own reverse proxy.
 - Containers described with Docker Compose from development on.
 
-Image search, campaigns and campaign entities, and other users come later. Build order: an
-agent in DevUI on synthetic text, then the real book, then the web interface.
+Image search, campaigns and campaign entities, and other users come later. Build order: the
+agent on synthetic text, then the real book, then the web interface.
 
 | Area | Choice recorded on 2026-12-29 |
 | --- | --- |

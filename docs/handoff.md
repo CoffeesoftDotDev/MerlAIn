@@ -89,7 +89,7 @@ deployment and its API behaviour are still to try. Keep credentials out of the r
 | OCR and images | OCR is part of the first milestone. Image search (by visual description, similar images) comes later. |
 | Partial OCR | Successful pages are searchable; the book is flagged as partial (addendum, E3). |
 | Markdown review | None in the first milestone: an imported book is searchable without review or approval (E5). |
-| Build order | DevUI agent on synthetic text, then the real book, then the web interface (E8). |
+| Build order | Agent on synthetic text, then the real book, then the web interface (E8). DevUI is no longer required (2026-12-30); Microsoft Agent Framework stays. |
 | Campaigns, first milestone | No campaigns or campaign entities; the creature card from the book stays in (E12). |
 | Library and campaigns, later | Books are common to all signed-in users; campaign assets stay in their campaign. Linking books to a campaign limits search there. A GM is a player who created a campaign or was promoted; a campaign has one or more GMs. |
 | Open source | Usable by anyone later: self-hostable, provider-neutral, under the [MIT license](../LICENSE). |
@@ -150,7 +150,7 @@ before card extraction).
 | --- | --- | --- | --- |
 | C1 | Canon and automatic linking: always validate, link as « proposed » above the threshold, or accept automatically | Proposed link, validated in batch | The GM asked for automatic linking; the blueprint asks for validation before canon. |
 | C2 | Tablet everywhere, tablet for rules and console with a desktop Studio, or desktop first | Middle option | The GM asked for tablet first. |
-| C3 | What gates the chat: the DevUI-first PRD, or issues #3 to #5 first | DevUI-first PRD | **Answered on 2026-12-29:** DevUI on synthetic text first ([addendum, E8](product/prd/merlain-rulebook-mvp-requirements-addendum.md#4-écarts-et-points-à-trancher)). |
+| C3 | What gates the chat: the DevUI-first PRD, or issues #3 to #5 first | DevUI-first PRD | **Answered on 2026-12-29:** the agent on synthetic text first ([addendum, E8](product/prd/merlain-rulebook-mvp-requirements-addendum.md#4-écarts-et-points-à-trancher)). DevUI dropped on 2026-12-30. |
 | C4 | Tablet access: protected local network, or loopback only | Local network with access code and encryption | **Answered on 2026-12-29:** local network, one local account, HTTPS through the operator's reverse proxy, no access code ([ADR 0002](planning/adrs/0002-protection-acces-comptes-locaux.md)). |
 | C5 | UI stack: Next.js or React and Vite | React and Vite | **Answered on 2026-12-29:** React and Vite. |
 | C6 | Agent language: Python or .NET | Python | **Answered on 2026-12-29:** .NET. |
@@ -219,10 +219,10 @@ verified or tested: PyPI versions on 2026-12-29 of `agent-framework` 1.29.0,
 `agent-framework-openai` 1.19.1, `agent-framework-foundry` 2.1.0, `agent-framework-devui`
 1.0.0b261208 (beta), `agent-framework-postgres` 1.0.0a261112 (alpha), `mcp` 2.4.1, `fastmcp`
 4.2.12, `fastembed` 0.10.0, `sentence-transformers` 6.3.0, `meilisearch-mcp` 0.7.0. To check:
-DevUI persistence, authentication and binding; Responses with application credentials;
-Meilisearch's experimental MCP route against a small local adapter; local multilingual
-embeddings. Merging `feat/scaffolding` (diverged at `02e1330`) was not tried. The language
-chosen since is .NET, so these Python package versions are history only.
+Responses with application credentials; Meilisearch's experimental MCP route against a small
+local adapter; local multilingual embeddings. Merging `feat/scaffolding` (diverged at
+`02e1330`) was not tried. The language chosen since is .NET, so these Python package versions
+are history only. DevUI, also listed then, is no longer required.
 
 ## Not transferred
 

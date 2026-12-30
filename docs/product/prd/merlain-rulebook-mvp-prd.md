@@ -49,7 +49,7 @@ requirement_id_prefixes:
 > | Parsing, index and retrieval on the local installation (CON-MVP-003) | Self-hosted services elsewhere on the local network may be required (E2) |
 > | A failed OCR page blocks activation (AC-MVP-005) | Successful pages are searchable and the book is flagged as partial (E3) |
 > | Markdown review and approval before activation (FR-MVP-002, FR-MVP-003, AC-MVP-006) | No review or approval (E5) |
-> | DevUI and a synthetic corpus as the first technical milestone (CON-MVP-001) | Also PDF import, OCR and a web interface: DevUI on synthetic text, then the real book, then the web interface (E8) |
+> | DevUI and a synthetic corpus as the first technical milestone (CON-MVP-001) | Also PDF import, OCR and a web interface: the agent on synthetic text, then the real book, then the web interface (E8). DevUI is no longer required wherever this PRD names it (2026-12-30) |
 > | Microsoft Foundry endpoint (CON-MVP-006) | The remote LLM is configurable; Foundry is one profile (E11) |
 
 ## 1. Resume et autorite

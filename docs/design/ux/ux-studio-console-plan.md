@@ -10,7 +10,9 @@
 > fiches (C13) reste ouverte. Depuis sa rédaction : le blueprint et le PRD DevUI-first ont été ajoutés au
 > dépôt (une partie de P01-T01) ; la maquette est passée à la version P20, dans laquelle le
 > meneur a confirmé que la page remplace une fiche ouverte (ce que C14 demande, avec une
-> recommandation différente). L'état à jour est dans le [document de reprise](../../handoff.md).
+> recommandation différente). DevUI est retiré des exigences depuis le 2026-12-30 : ses
+> mentions dans ce document, y compris ci-dessus, sont historiques. L'état à jour est dans le
+> [document de reprise](../../handoff.md).
 
 ## Task Metadata
 

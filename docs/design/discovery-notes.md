@@ -86,7 +86,8 @@ chat through an agent framework to Microsoft Foundry (Responses API, application
 local read-only MCP search over a small synthetic Markdown corpus and operator-supplied excerpts
 never committed, an answer with a section reference or a statement that evidence is missing,
 conversations kept in PostgreSQL through Compose and resumable after restart, DevUI on loopback
-only. Added by the GM: quoted passage first, then a clearly labelled interpretation.
+only. Added by the GM: quoted passage first, then a clearly labelled interpretation. DevUI was
+dropped on 2026-12-30.
 
 Changed during the concept review: the first usable version shows the source page beside the
 answer. This pulls PDF import with page numbers forward and likely needs a dedicated screen.

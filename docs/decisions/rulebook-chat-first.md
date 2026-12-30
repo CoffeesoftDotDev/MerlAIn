@@ -1,6 +1,6 @@
 # Resume the rulebook chat as the first milestone
 
-**Status:** Recorded on 2026-12-29 from the GM's direction (@Justrebl) and updated the same day. It is a product-direction record, not an approved PRD, and it does not change any GitHub issue. The rulebook specification it resumes is a draft awaiting review.
+**Status:** Recorded on 2026-12-29 from the GM's direction (@Justrebl), updated the same day and on 2026-12-30. It is a product-direction record, not an approved PRD, and it does not change any GitHub issue. The rulebook specification it resumes is a draft awaiting review.
 
 **Decision-maker:** @Justrebl, who is also the first user. Players come later.
 
@@ -14,6 +14,10 @@
 The GM also decided, for the first milestone: one input field where the Grimoire guesses the answer form; a creature card from the book with its page beside it for « gobelin »; the cited page opening beside the conversation; a remote model may receive book excerpts; homebrew use of the GM's own copy (a declaration, not legal advice). The details and their labels are in the [handoff](../handoff.md#decided).
 
 The GM then asked that this milestone be single-user and include an instance deployed on the local network, tested from the tablet. See the [requirements addendum](../product/prd/merlain-rulebook-mvp-requirements-addendum.md) and [ADR 0002](../planning/adrs/0002-protection-acces-comptes-locaux.md) (accepted on 2026-12-30).
+
+## Added on 2026-12-30
+
+The GM dropped DevUI: the milestone keeps Microsoft Agent Framework, and the agent is first tried from a console command. « DevUI-first » above names the earlier plan.
 
 ## Departure from what `main` records
 
