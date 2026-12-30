@@ -53,7 +53,7 @@ export default function PdfPage({
     async function renderPage() {
       try {
         loadingTask = pdfjs.getDocument({
-          url: `/api/books/${bookId}/file`,
+          url: `/api/v1/books/${bookId}/file`,
           withCredentials: true,
         })
         const document = await loadingTask.promise

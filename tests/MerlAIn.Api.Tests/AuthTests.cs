@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using MerlAIn.Api.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MerlAIn.Api.Tests;
@@ -15,12 +17,33 @@ public class AuthTests
         using var factory = new ApiFactory();
         var client = factory.CreateClient();
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/books")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/threads")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/agent/threads")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/books")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/threads")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health")).StatusCode);
-        var me = await client.GetAsync("/api/auth/me");
+        var me = await client.GetAsync("/api/v1/auth/me");
         Assert.True((await me.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("setupRequired").GetBoolean());
+    }
+
+    /// <summary>Only sign-in and session state may be reached without a session.</summary>
+    [Fact]
+    public void Every_operation_requires_a_session()
+    {
+        using var factory = new ApiFactory();
+        var operations = factory.Services.GetServices<EndpointDataSource>()
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Select(e => (Route: "/" + e.RoutePattern.RawText!.TrimStart('/'), Endpoint: e))
+            .Where(o => o.Route.StartsWith("/api/v1/") || o.Route.StartsWith("/openapi/"))
+            .ToList();
+
+        var anonymous = operations
+            .Where(o => o.Endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+            .Select(o => o.Route)
+            .Order();
+
+        Assert.Contains(operations, o => o.Route == "/api/v1/threads/{id:guid}/messages");
+        Assert.Contains(operations, o => o.Route.StartsWith("/openapi/"));
+        Assert.Equal(["/api/v1/auth/login", "/api/v1/auth/me"], anonymous);
     }
 
     [Fact]
@@ -34,10 +57,10 @@ public class AuthTests
         });
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
 
-        var wrong = await client.PostAsJsonAsync("/api/auth/login", new { username = "mj", password = "mauvais-mot-de-passe" });
+        var wrong = await client.PostAsJsonAsync("/api/v1/auth/login", new { username = "mj", password = "mauvais-mot-de-passe" });
         Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
 
-        var login = await client.PostAsJsonAsync("/api/auth/login", new { username = "mj", password = ApiFactory.Password });
+        var login = await client.PostAsJsonAsync("/api/v1/auth/login", new { username = "mj", password = ApiFactory.Password });
         Assert.Equal(HttpStatusCode.NoContent, login.StatusCode);
         var cookie = Assert.Single(login.Headers.GetValues("Set-Cookie"));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
@@ -45,11 +68,11 @@ public class AuthTests
         Assert.Contains("samesite=lax", cookie, StringComparison.OrdinalIgnoreCase);
 
         client.DefaultRequestHeaders.Add("Cookie", cookie.Split(';')[0]);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/auth/me")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/unknown")).StatusCode);
 
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/auth/logout", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/books")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/v1/auth/logout", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/books")).StatusCode);
     }
 
     [Fact]
@@ -62,15 +85,15 @@ public class AuthTests
             await p.GetRequiredService<AccountService>().ResetPasswordAsync("un-autre-mot-de-passe");
             return true;
         });
-        Assert.Equal(HttpStatusCode.Unauthorized, (await first.GetAsync("/api/books")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await first.GetAsync("/api/v1/books")).StatusCode);
 
         var token = await factory.WithScopeAsync(p => p.GetRequiredService<AccountService>().SignInAsync("mj", "un-autre-mot-de-passe"));
         var second = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
         second.DefaultRequestHeaders.Add("Cookie", $"{SessionAuthenticationHandler.CookieName}={token}");
-        Assert.Equal(HttpStatusCode.OK, (await second.GetAsync("/api/books")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await second.GetAsync("/api/v1/books")).StatusCode);
 
         factory.Clock.Now = factory.Clock.Now.AddDays(31);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await second.GetAsync("/api/books")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await second.GetAsync("/api/v1/books")).StatusCode);
     }
 
     [Fact]
@@ -96,7 +119,7 @@ public class AuthTests
         factory.Settings["Auth:AllowHttpLocalhost"] = allowLocalhost;
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(baseAddress) });
 
-        var login = await client.PostAsJsonAsync("/api/auth/login", new { username = "mj", password = ApiFactory.Password });
+        var login = await client.PostAsJsonAsync("/api/v1/auth/login", new { username = "mj", password = ApiFactory.Password });
 
         Assert.Equal(HttpStatusCode.Forbidden, login.StatusCode);
     }
@@ -109,7 +132,7 @@ public class AuthTests
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://merlain.lan") });
         client.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
 
-        var login = await client.PostAsJsonAsync("/api/auth/login", new { username = "mj", password = ApiFactory.Password });
+        var login = await client.PostAsJsonAsync("/api/v1/auth/login", new { username = "mj", password = ApiFactory.Password });
 
         Assert.Equal(HttpStatusCode.Forbidden, login.StatusCode);
     }
@@ -122,7 +145,7 @@ public class AuthTests
         var statuses = new List<HttpStatusCode>();
         for (var i = 0; i < 6; i++)
         {
-            statuses.Add((await client.PostAsJsonAsync("/api/auth/login", new { username = "mj", password = "x" })).StatusCode);
+            statuses.Add((await client.PostAsJsonAsync("/api/v1/auth/login", new { username = "mj", password = "x" })).StatusCode);
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, statuses[^1]);

@@ -57,11 +57,11 @@ describe('MerlAIn app', () => {
     }
     globalThis.fetch = vi.fn(async (input, init) => {
       const url = String(input)
-      if (url === '/api/auth/me') return json({ username: 'mj' })
-      if (url === '/api/books/') return json([partialBook])
-      if (url === '/api/threads/') return json([thread])
-      if (url === '/api/threads/thread-1') return json([])
-      if (url === '/api/threads/thread-1/messages' && init?.method === 'POST') {
+      if (url === '/api/v1/auth/me') return json({ username: 'mj' })
+      if (url === '/api/v1/books') return json([partialBook])
+      if (url === '/api/v1/threads') return json([thread])
+      if (url === '/api/v1/threads/thread-1') return json([])
+      if (url === '/api/v1/threads/thread-1/messages' && init?.method === 'POST') {
         return json({
           question: { id: 2, role: 'user', text: 'Que se passe-t-il ?', answer: null, createdAt: '' },
           reply: {
@@ -130,7 +130,7 @@ describe('MerlAIn app', () => {
     if (!defaultFetch) throw new Error('Expected the test fetch implementation.')
 
     fetchMock.mockImplementation(async (input, init) => {
-      if (String(input) === '/api/books/book-1/metadata' && init?.method === 'POST') {
+      if (String(input) === '/api/v1/books/book-1/metadata' && init?.method === 'POST') {
         return json({
           ...partialBook,
           title: 'Guide du donjon',
@@ -154,7 +154,7 @@ describe('MerlAIn app', () => {
     expect(await screen.findByText('Dungeons & Dragons · Cinquième édition · EN')).toBeInTheDocument()
     expect(screen.queryByText('Informations à confirmer')).not.toBeInTheDocument()
     const request = fetchMock.mock.calls.find(([url, init]) =>
-      String(url) === '/api/books/book-1/metadata' && init?.method === 'POST')
+      String(url) === '/api/v1/books/book-1/metadata' && init?.method === 'POST')
     expect(JSON.parse(request?.[1]?.body as string)).toEqual({
       title: 'Guide du donjon',
       game: 'Dungeons & Dragons',
@@ -170,11 +170,11 @@ describe('MerlAIn app', () => {
     const retryRequests: string[] = []
 
     fetchMock.mockImplementation(async (input, init) => {
-      if (String(input) === '/api/books/book-1/retry' && init?.method === 'POST') {
+      if (String(input) === '/api/v1/books/book-1/retry' && init?.method === 'POST') {
         retryRequests.push(String(init.body))
         return json(partialBook)
       }
-      if (String(input) === '/api/books/book-1') return json(partialBook)
+      if (String(input) === '/api/v1/books/book-1') return json(partialBook)
       return defaultFetch(input, init)
     })
 

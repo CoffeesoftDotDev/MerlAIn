@@ -1,7 +1,11 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using MerlAIn.Api.Books;
+using MerlAIn.Api.Data;
 using MerlAIn.Api.Search;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -73,6 +77,73 @@ public class SearchTests
         Assert.Contains("| 1/1 |", report);
         Assert.Contains("hybride 0.5", report);
     }
+
+    [Fact]
+    public async Task Search_route_returns_cited_passages_above_the_relevance_threshold()
+    {
+        await using var factory = new ApiFactory();
+        var book = await AddBookAsync(factory);
+        factory.Search.Answer = _ =>
+        [
+            new SearchHit(new SearchSection("a", book, 12, "Espoir", "Texte sur l'espoir."), 0.9),
+            new SearchHit(new SearchSection("b", book, 12, "Espoir", "Même page."), 0.8),
+            new SearchHit(new SearchSection("c", book, 40, "Bruit", "Sans rapport."), 0.1),
+        ];
+        var client = await factory.SignedInClientAsync();
+
+        var response = await client.PostAsJsonAsync("/api/v1/search", new { q = "espoir", mode = "keyword" });
+
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Keyword", body.GetProperty("mode").GetString());
+        var hit = Assert.Single(body.GetProperty("hits").EnumerateArray());
+        Assert.Equal("The One Ring", hit.GetProperty("game").GetString());
+        Assert.Equal("2e", hit.GetProperty("edition").GetString());
+        Assert.Equal(12, hit.GetProperty("page").GetInt32());
+        Assert.Equal("Texte sur l'espoir.", hit.GetProperty("excerpt").GetString());
+    }
+
+    [Theory]
+    [InlineData("""{"q":" "}""")]
+    [InlineData("""{"q":"espoir","mode":"7"}""")]
+    [InlineData("""{"q":"espoir","mode":"zzz"}""")]
+    [InlineData("""{"q":"espoir","limit":21}""")]
+    [InlineData("""{"q":"espoir","mode":"Keyword","semanticRatio":0.5}""")]
+    public async Task Search_route_rejects_invalid_requests(string json)
+    {
+        await using var factory = new ApiFactory();
+        var client = await factory.SignedInClientAsync();
+
+        var response = await client.PostAsync("/api/v1/search", new StringContent(json, Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Search_route_answers_503_when_search_is_unavailable()
+    {
+        await using var factory = new ApiFactory();
+        factory.Search.Answer = _ => throw new SearchUnavailableException("La recherche ne répond pas.");
+        var client = await factory.SignedInClientAsync();
+
+        var response = await client.PostAsJsonAsync("/api/v1/search", new { q = "espoir" });
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+    }
+
+    private static Task<Guid> AddBookAsync(ApiFactory factory) => factory.WithScopeAsync(async provider =>
+    {
+        var db = provider.GetRequiredService<MerlAInDbContext>();
+        var book = new Book
+        {
+            Id = Guid.NewGuid(), Sha256 = "x", FileName = "tor.pdf", Title = "Règles", Game = "The One Ring",
+            Edition = "2e", Language = "en", Status = BookStatus.Ready,
+        };
+        db.Books.Add(book);
+        await db.SaveChangesAsync();
+        return book.Id;
+    });
 
     private static HttpResponseMessage Json(string body) =>
         new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };

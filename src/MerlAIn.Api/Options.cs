@@ -69,6 +69,9 @@ public sealed class ModelOptions
     public string ClientSecret { get; set; } = "";
     public string Scope { get; set; } = "https://ai.azure.com/.default";
 
+    /// <summary>Time allowed for one agent turn before falling back to the passages.</summary>
+    public int TurnTimeoutSeconds { get; set; } = 120;
+
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(Endpoint) && !string.IsNullOrWhiteSpace(Name)
         && (!string.IsNullOrWhiteSpace(ApiKey)

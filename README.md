@@ -45,7 +45,8 @@ expose the app over plain HTTP or publish internal services.
 
 The model endpoint is optional. Without it, rulebook consultation and retrieved passages remain
 available without generated interpretation. Meilisearch may download its multilingual embedding
-model when semantic search is first initialized.
+model when semantic search is first initialized. `Model__TurnTimeoutSeconds` (default 120) bounds
+one model turn; past it, the retrieved passages are shown.
 
 ## Development and tests
 
@@ -57,7 +58,7 @@ npm ci
 npm run dev
 ```
 
-The Vite server proxies `/api` to `http://127.0.0.1:5080`.
+The Vite server proxies `/api` to `http://127.0.0.1:5080`. Every API feature lives under `/api/v1`.
 
 Run the API and web checks from the repository root:
 
@@ -98,6 +99,7 @@ available in the default Compose stack but is not used by the app with that conf
 
 ## Project references
 
+- [Writing a client](docs/api/ecrire-un-client.md) (in French): API contract, sign-in and rules
 - [Handoff](docs/handoff.md)
 - [Rulebook-chat-first decision](docs/decisions/rulebook-chat-first.md)
 - [Tablet mock notes](docs/design/grimoire-tablet-mock.md)

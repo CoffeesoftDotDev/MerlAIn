@@ -643,6 +643,7 @@
 
 .citation-button {
   width: 100%;
+  flex-wrap: wrap;
   min-height: 54px;
   padding: 8px 10px;
   gap: 10px;
@@ -674,7 +675,7 @@
 
 .citation-button > span:nth-child(2) {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 7rem;
   display: grid;
   gap: 2px;
 }

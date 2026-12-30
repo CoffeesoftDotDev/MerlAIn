@@ -22,7 +22,7 @@ public class BookImportTests
         var client = await factory.SignedInClientAsync();
         var bytes = Pdfs.Make(PageOne, PageTwo);
 
-        var upload = await client.PostAsync("/api/books", Pdfs.Upload(bytes));
+        var upload = await client.PostAsync("/api/v1/books", Pdfs.Upload(bytes));
         Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
         var id = (await upload.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
@@ -32,16 +32,16 @@ public class BookImportTests
         Assert.False(book.GetProperty("metadataConfirmed").GetBoolean());
         Assert.Equal([1, 2], factory.Search.Indexed.Values.Select(s => s.Page).Distinct().Order());
 
-        var metadata = await client.PostAsJsonAsync($"/api/books/{id}/metadata", new { title = "Manuel", game = "Brume", edition = "1", language = "en" });
+        var metadata = await client.PostAsJsonAsync($"/api/v1/books/{id}/metadata", new { title = "Manuel", game = "Brume", edition = "1", language = "en" });
         Assert.True((await metadata.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("metadataConfirmed").GetBoolean());
 
-        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/books/{id}/file");
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/books/{id}/file");
         request.Headers.Range = new(0, 3);
         var file = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.PartialContent, file.StatusCode);
         Assert.Equal("%PDF", await file.Content.ReadAsStringAsync());
 
-        var again = await client.PostAsync("/api/books", Pdfs.Upload(bytes, "copie.pdf"));
+        var again = await client.PostAsync("/api/v1/books", Pdfs.Upload(bytes, "copie.pdf"));
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
     }
 
@@ -63,7 +63,7 @@ public class BookImportTests
             _ => new byte[2 * 1024 * 1024],
         };
 
-        var upload = await client.PostAsync("/api/books", Pdfs.Upload(bytes));
+        var upload = await client.PostAsync("/api/v1/books", Pdfs.Upload(bytes));
 
         Assert.Equal(expected, upload.StatusCode);
         Assert.Empty(factory.Files.Objects);
@@ -81,7 +81,7 @@ public class BookImportTests
         Assert.Equal(1, factory.Ocr.Calls);
         Assert.Contains(factory.Search.Indexed.Values, s => s.Page == 2 && s.Text.Contains("numérisée"));
 
-        var retry = await client.PostAsJsonAsync($"/api/books/{id}/retry", new { forceOcr = true });
+        var retry = await client.PostAsJsonAsync($"/api/v1/books/{id}/retry", new { forceOcr = true });
         Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
         await WaitForAsync(client, id, "Ready");
         Assert.Equal(3, factory.Ocr.Calls);
@@ -113,7 +113,7 @@ public class BookImportTests
 
         extractor.FailPage = 0;
         extractor.Calls.Clear();
-        var retry = await client.PostAsJsonAsync($"/api/books/{id}/retry", new { forceOcr = false });
+        var retry = await client.PostAsJsonAsync($"/api/v1/books/{id}/retry", new { forceOcr = false });
         Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
 
         await WaitForAsync(client, id, "Ready");
@@ -169,7 +169,7 @@ public class BookImportTests
 
     private static async Task<Guid> UploadAsync(HttpClient client, byte[] bytes)
     {
-        var upload = await client.PostAsync("/api/books", Pdfs.Upload(bytes));
+        var upload = await client.PostAsync("/api/v1/books", Pdfs.Upload(bytes));
         upload.EnsureSuccessStatusCode();
         return (await upload.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
     }
@@ -179,7 +179,7 @@ public class BookImportTests
         JsonElement book = default;
         for (var i = 0; i < 100; i++)
         {
-            book = await client.GetFromJsonAsync<JsonElement>($"/api/books/{id}");
+            book = await client.GetFromJsonAsync<JsonElement>($"/api/v1/books/{id}");
             if (book.GetProperty("status").GetString() == status)
             {
                 return book;

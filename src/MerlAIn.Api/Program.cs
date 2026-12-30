@@ -17,12 +17,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 
-if (args is ["--mcp-server", ..])
-{
-    await SyntheticRulesTools.RunServerAsync();
-    return 0;
-}
-
 var command = args.FirstOrDefault() is AdminCommands.Setup or AdminCommands.Reset or ReplayCommand.Name ? args[0] : null;
 var builder = WebApplication.CreateBuilder(command is null ? args : []);
 var configuration = builder.Configuration;
@@ -32,12 +26,33 @@ services.Configure<AuthOptions>(configuration.GetSection("Auth"));
 services.Configure<StorageOptions>(configuration.GetSection("Storage"));
 services.Configure<ImportOptions>(configuration.GetSection("Import"));
 services.Configure<SearchOptions>(configuration.GetSection("Search"));
-services.Configure<ModelOptions>(configuration.GetSection("Model"));
+services.AddOptions<ModelOptions>()
+    .Bind(configuration.GetSection("Model"))
+    .Validate(o => o.TurnTimeoutSeconds > 0, "Model__TurnTimeoutSeconds must be positive.")
+    .ValidateOnStart();
 
 services.AddSingleton(TimeProvider.System);
 services.AddDbContext<MerlAInDbContext>(o => o.UseNpgsql(configuration.GetConnectionString("MerlAIn")));
-services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    // Numbers stay numbers in the OpenAPI contract instead of "integer or string".
+    o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
 services.AddProblemDetails();
+// A body that cannot be bound answers 400 (not an exception) in every environment.
+services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
+services.AddOpenApi("v1", o =>
+{
+    o.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info.Title = "MerlAIn API";
+        // The server URL depends on the request; without it the committed contract stays stable.
+        document.Servers?.Clear();
+        return Task.CompletedTask;
+    });
+    o.AddSchemaTransformer(SearchEndpoints.DescribeRequestAsync);
+});
 
 // Authentication: every endpoint requires a session unless marked anonymous.
 services.AddScoped<AccountService>();
@@ -77,15 +92,14 @@ services.AddHttpClient(MeilisearchSectionSearch.HttpClientName, (provider, clien
 });
 services.AddSingleton<ISectionSearch, MeilisearchSectionSearch>();
 services.AddSingleton(provider => ModelClientFactory.Create(provider.GetRequiredService<IOptions<ModelOptions>>()));
-services.AddSingleton<IAnswerInterpreter, ModelInterpreter>();
+services.AddScoped<BookSearch>();
 services.AddScoped<AnswerService>();
 
-// Agent conversations with the local MCP search tool.
+// The rules agent and its local MCP search tool.
 services.AddSingleton<RulesToolGateway>();
 services.AddSingleton(provider => RulesAgent.Create(
     provider.GetRequiredService<IChatClient>(),
     provider.GetRequiredService<RulesToolGateway>()));
-services.AddScoped<AgentConversations>();
 
 var app = builder.Build();
 
@@ -137,6 +151,8 @@ if (!string.IsNullOrWhiteSpace(auth.TrustedProxies))
 }
 
 app.UseExceptionHandler();
+// Errors without a body (401, 404, 429…) are returned as application/problem+json.
+app.UseStatusCodePages();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseRouting();
@@ -144,18 +160,22 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
-app.MapAuthEndpoints();
-app.MapBookEndpoints();
-app.MapConversationEndpoints();
-app.MapGet("/api/status", (IOptions<ModelOptions> model, IOcrEngine ocr) => new
-{
-    modelConfigured = model.Value.IsConfigured,
-    modelName = model.Value.IsConfigured ? model.Value.Name : null,
-    ocr = ocr.IsAvailable,
-});
-app.Map("/api/{**rest}", () => Results.NotFound());
-app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
-app.MapFallbackToFile("index.html").AllowAnonymous();
+// Every feature is served under /api/v1 (ADR 0005).
+var api = app.MapGroup("/api/v1");
+api.ProducesProblem(StatusCodes.Status401Unauthorized);
+api.MapAuthEndpoints();
+api.MapBookEndpoints();
+api.MapConversationEndpoints();
+api.MapSearchEndpoints();
+api.MapGet("/status", (IOptions<ModelOptions> model, IOcrEngine ocr) =>
+        new StatusResponse(model.Value.IsConfigured, model.Value.IsConfigured ? model.Value.Name : null, ocr.IsAvailable))
+    .WithName("getStatus").WithSummary("Says which optional capabilities are configured.");
+app.Map("/api/{**rest}", () => Results.NotFound()).ExcludeFromDescription();
+app.MapGet("/health", () => new HealthResponse("ok")).AllowAnonymous()
+    .WithName("getHealth").WithSummary("Liveness probe.");
+// Served to signed-in clients only, like every other endpoint.
+app.MapOpenApi();
+app.MapFallbackToFile("index.html").AllowAnonymous().ExcludeFromDescription();
 
 await app.RunAsync();
 return 0;

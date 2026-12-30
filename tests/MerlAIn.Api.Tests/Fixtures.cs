@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
+using MerlAIn.Api.Agent;
 using MerlAIn.Api.Auth;
 using MerlAIn.Api.Books;
 using MerlAIn.Api.Data;
@@ -245,11 +247,23 @@ internal sealed class FakeChatClient : IChatClient
     public Func<IReadOnlyList<ChatMessage>, ChatResponse> Reply { get; set; } =
         _ => new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok"));
 
-    public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+    /// <summary>Waits before answering, to simulate a slow provider.</summary>
+    public Func<CancellationToken, Task>? Delay { get; set; }
+
+    public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
         var list = messages.ToList();
         Requests.Add(list);
-        return Task.FromResult(Reply(list));
+        if (Delay is not null)
+        {
+            await Delay(cancellationToken);
+        }
+
+        var reply = Reply(list);
+        // Like a real model, it cannot call a tool it was not offered: it has to answer.
+        return options?.Tools is not { Count: > 0 } && reply.Messages.Any(m => m.Contents.OfType<FunctionCallContent>().Any())
+            ? FakeModel.Json(new { supported = false })
+            : reply;
     }
 
     public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
@@ -260,6 +274,22 @@ internal sealed class FakeChatClient : IChatClient
     public void Dispose()
     {
     }
+}
+
+/// <summary>Replies a fake model can give to the agent.</summary>
+internal static class FakeModel
+{
+    /// <summary>Asks for the search tool first, then answers from what the tool returned.</summary>
+    public static Func<IReadOnlyList<ChatMessage>, ChatResponse> SearchThen(string query, Func<string, ChatResponse> answer) =>
+        messages => messages[^1].Contents.OfType<FunctionResultContent>().FirstOrDefault() is { } result
+            ? answer(result.Result?.ToString() ?? "")
+            : Search(query);
+
+    public static ChatResponse Search(string query) => new(new ChatMessage(ChatRole.Assistant,
+        [new FunctionCallContent(Guid.NewGuid().ToString("N"), RulesToolGateway.SearchToolName, new Dictionary<string, object?> { ["query"] = query })]));
+
+    public static ChatResponse Json(object value) =>
+        new(new ChatMessage(ChatRole.Assistant, JsonSerializer.Serialize(value, JsonSerializerOptions.Web)));
 }
 
 internal static class Pdfs

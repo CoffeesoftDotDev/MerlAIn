@@ -3,6 +3,7 @@ using MerlAIn.Api.Data;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Microsoft.OpenApi;
 
 namespace MerlAIn.Api.Books;
 
@@ -35,15 +36,51 @@ public static class BookEndpoints
 
     public static void MapBookEndpoints(this IEndpointRouteBuilder app)
     {
-        var books = app.MapGroup("/api/books");
+        var books = app.MapGroup("/books");
 
-        books.MapGet("/", async (MerlAInDbContext db, CancellationToken ct) =>
-            (await db.Books.OrderBy(b => b.CreatedAt).ToListAsync(ct)).Select(BookDto.From));
+        books.MapGet("", async (MerlAInDbContext db, CancellationToken ct) =>
+                (await db.Books.OrderBy(b => b.CreatedAt).ToListAsync(ct)).Select(BookDto.From))
+            .WithName("listBooks").WithSummary("Lists the imported books and their import progress.");
 
         books.MapGet("/{id:guid}", async (Guid id, MerlAInDbContext db, CancellationToken ct) =>
-            await db.Books.FindAsync([id], ct) is { } book ? Results.Ok(BookDto.From(book)) : Results.NotFound());
+                await db.Books.FindAsync([id], ct) is { } book ? Results.Ok(BookDto.From(book)) : Results.NotFound())
+            .WithName("getBook").WithSummary("Returns one book.")
+            .Produces<BookDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
-        books.MapPost("/", UploadAsync).DisableAntiforgery();
+        // The form is read by hand (size limits first), so the multipart body is described here.
+        books.MapPost("", UploadAsync).DisableAntiforgery()
+            .WithName("uploadBook").WithSummary("Uploads a PDF rulebook and queues its import.")
+            .Produces<BookDto>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                operation.RequestBody = new OpenApiRequestBody
+                {
+                    Required = true,
+                    Content = new Dictionary<string, OpenApiMediaType>
+                    {
+                        ["multipart/form-data"] = new()
+                        {
+                            Schema = new OpenApiSchema
+                            {
+                                Type = JsonSchemaType.Object,
+                                Properties = new Dictionary<string, IOpenApiSchema>
+                                {
+                                    ["file"] = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" },
+                                    ["forceOcr"] = new OpenApiSchema { Type = JsonSchemaType.Boolean },
+                                },
+                                Required = new HashSet<string> { "file" },
+                            },
+                        },
+                    },
+                };
+                return Task.CompletedTask;
+            });
 
         books.MapPost("/{id:guid}/metadata", async (Guid id, MetadataRequest request, MerlAInDbContext db, CancellationToken ct) =>
         {
@@ -66,7 +103,11 @@ public static class BookEndpoints
             book.MetadataConfirmed = true;
             await db.SaveChangesAsync(ct);
             return Results.Ok(BookDto.From(book));
-        });
+        })
+            .WithName("updateBookMetadata").WithSummary("Confirms the title, game, edition and language of a book.")
+            .Produces<BookDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         books.MapPost("/{id:guid}/retry", async (Guid id, RetryRequest request, MerlAInDbContext db, BookImportQueue queue, CancellationToken ct) =>
         {
@@ -91,7 +132,12 @@ public static class BookEndpoints
             await db.SaveChangesAsync(ct);
             queue.Enqueue(id);
             return Results.Ok(BookDto.From(book));
-        });
+        })
+            .WithName("retryBookImport").WithSummary("Imports failed pages again, or every page with forced OCR.")
+            .Produces<BookDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         books.MapPost("/{id:guid}/reindex", async (Guid id, MerlAInDbContext db, BookImporter importer, CancellationToken ct) =>
         {
@@ -110,7 +156,12 @@ public static class BookEndpoints
             return book.IndexError is null
                 ? Results.Ok(BookDto.From(book))
                 : Results.Problem(book.IndexError, statusCode: StatusCodes.Status503ServiceUnavailable);
-        });
+        })
+            .WithName("reindexBook").WithSummary("Rebuilds the search index of a book.")
+            .Produces<BookDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         books.MapGet("/{id:guid}/file", async (Guid id, MerlAInDbContext db, IBookFileStore files, CancellationToken ct) =>
         {
@@ -123,7 +174,27 @@ public static class BookEndpoints
             return cached is null
                 ? Results.Problem("Le stockage des livres est indisponible.", statusCode: StatusCodes.Status503ServiceUnavailable)
                 : Results.File(cached, "application/pdf", enableRangeProcessing: true);
-        });
+        })
+            .WithName("getBookFile").WithSummary("Downloads the original PDF; range requests are supported.")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                operation.Responses ??= [];
+                foreach (var (status, description) in new[] { ("200", "The PDF file."), ("206", "The requested byte range.") })
+                {
+                    operation.Responses[status] = new OpenApiResponse
+                    {
+                        Description = description,
+                        Content = new Dictionary<string, OpenApiMediaType>
+                        {
+                            ["application/pdf"] = new() { Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" } },
+                        },
+                    };
+                }
+
+                return Task.CompletedTask;
+            });
     }
 
     private static async Task<IResult> UploadAsync(
@@ -243,7 +314,7 @@ public static class BookEndpoints
             }
 
             queue.Enqueue(book.Id);
-            return Results.Created($"/api/books/{book.Id}", BookDto.From(book));
+            return Results.Created($"/api/v1/books/{book.Id}", BookDto.From(book));
         }
         finally
         {

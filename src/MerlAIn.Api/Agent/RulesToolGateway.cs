@@ -1,5 +1,11 @@
+using System.ComponentModel;
+using System.IO.Pipelines;
+using System.Text;
+using System.Text.Json;
+using MerlAIn.Api.Search;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 
 namespace MerlAIn.Api.Agent;
 
@@ -7,29 +13,65 @@ namespace MerlAIn.Api.Agent;
 public sealed class ToolUnavailableException(Exception? inner = null)
     : Exception("L'outil de recherche MCP est indisponible.", inner);
 
-/// <summary>Records tool failures of the current agent run so the answer can report them.</summary>
-public sealed class ToolFailures
+/// <summary>What the search tool returns across the MCP transport.</summary>
+public sealed record ToolPassages(string? Notice, IReadOnlyList<Citation> Passages);
+
+/// <summary>Collects what one agent turn retrieved, on the agent side of the MCP transport.</summary>
+public sealed class RulesTurn
 {
-    private static readonly AsyncLocal<List<string>?> Current = new();
+    private static readonly AsyncLocal<RulesTurn?> Current = new();
+    private readonly List<(string Id, Citation Passage)> _passages = [];
 
-    public static List<string> Begin() => Current.Value = [];
+    public static RulesTurn Begin() => Current.Value = new RulesTurn();
 
-    public static void Add(string message) => Current.Value?.Add(message);
+    public static RulesTurn? Ambient => Current.Value;
+
+    public int Calls { get; set; }
+
+    public bool SearchFailed { get; set; }
+
+    public string? Notice { get; set; }
+
+    /// <summary>Retrieved sections with the identifiers given to the model.</summary>
+    public IReadOnlyList<(string Id, Citation Passage)> Passages => _passages;
+
+    /// <summary>Returns the identifier of the section, the same one if it was already retrieved.</summary>
+    public string Register(Citation passage)
+    {
+        foreach (var (id, known) in _passages)
+        {
+            if (known.BookId == passage.BookId && known.Page == passage.Page
+                && known.Heading == passage.Heading && known.Excerpt == passage.Excerpt)
+            {
+                return id;
+            }
+        }
+
+        var next = $"P{_passages.Count + 1}";
+        _passages.Add((next, passage));
+        return next;
+    }
 }
 
-/// <summary>Client of the local MCP server, started on first use over stdio.</summary>
-public sealed class RulesToolGateway(ILogger<RulesToolGateway> logger) : IAsyncDisposable
+/// <summary>Local MCP server and client linked in memory; its only tool searches the imported books.</summary>
+public sealed class RulesToolGateway(IServiceScopeFactory scopes, ILoggerFactory loggers) : IAsyncDisposable
 {
+    public const string SearchToolName = "search_rules";
+    public const string ToolDescription =
+        "Recherche en lecture seule dans les livres de règles importés. Renvoie des sections avec leur référence, ou AUCUNE PREUVE.";
+    public const string NoEvidence = "AUCUNE PREUVE : aucune section des livres importés ne répond à la recherche.";
     public const string FailurePrefix = "ERREUR OUTIL :";
+    private const int PassagesPerCall = 6;
 
+    private readonly ILogger _logger = loggers.CreateLogger<RulesToolGateway>();
     private readonly SemaphoreSlim _lock = new(1, 1);
+    private readonly CancellationTokenSource _stop = new();
     private McpClient? _client;
+    private McpServer? _server;
+    private Task? _serving;
 
-    /// <summary>Command launching the server; overridable for tests.</summary>
-    public string[] ServerArguments { get; init; } = [typeof(RulesToolGateway).Assembly.Location, "--mcp-server"];
-
-    /// <summary>Extra environment variables of the server process.</summary>
-    public Dictionary<string, string?>? ServerEnvironment { get; init; }
+    /// <summary>Runs before connecting; lets tests make the tool unavailable.</summary>
+    public Action? BeforeConnect { get; init; }
 
     public async Task EnsureAvailableAsync(CancellationToken ct = default)
     {
@@ -37,14 +79,14 @@ public sealed class RulesToolGateway(ILogger<RulesToolGateway> logger) : IAsyncD
         {
             var client = await ConnectAsync(ct);
             var tools = await client.ListToolsAsync(cancellationToken: ct);
-            if (!tools.Any(t => t.Name == SyntheticRulesTools.SearchToolName))
+            if (!tools.Any(t => t.Name == SearchToolName))
             {
-                throw new InvalidOperationException("search_rules is not exposed by the MCP server.");
+                throw new InvalidOperationException($"{SearchToolName} is not exposed by the MCP server.");
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "MCP search server unavailable.");
+            _logger.LogError(ex, "MCP search server unavailable.");
             await ResetAsync();
             throw new ToolUnavailableException(ex);
         }
@@ -53,47 +95,102 @@ public sealed class RulesToolGateway(ILogger<RulesToolGateway> logger) : IAsyncD
     /// <summary>Calls the tool; failures come back as an explicit error, never as "no result".</summary>
     public async Task<string> SearchAsync(string query, CancellationToken ct = default)
     {
+        var turn = RulesTurn.Ambient;
+        if (turn is not null)
+        {
+            turn.Calls++;
+        }
+
         try
         {
             var client = await ConnectAsync(ct);
             var result = await client.CallToolAsync(
-                SyntheticRulesTools.SearchToolName,
+                SearchToolName,
                 new Dictionary<string, object?> { ["query"] = query },
                 cancellationToken: ct);
-            var text = string.Join("\n", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
             if (result.IsError != true)
             {
-                return text;
+                var json = string.Concat(result.Content.OfType<TextContentBlock>().Select(c => c.Text));
+                var found = JsonSerializer.Deserialize<ToolPassages>(json, JsonSerializerOptions.Web)
+                    ?? throw new JsonException("Empty tool result.");
+                return Describe(query, found, turn);
             }
 
-            logger.LogError("MCP search tool returned an error.");
+            _logger.LogError("MCP search tool returned an error for {Query}.", query);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "MCP search call failed.");
+            _logger.LogError(ex, "MCP search call failed for {Query}.", query);
             await ResetAsync();
         }
 
-        ToolFailures.Add("La recherche de règles a échoué.");
+        if (turn is not null)
+        {
+            turn.SearchFailed = true;
+        }
+
         return $"{FailurePrefix} la recherche a échoué. Dis-le clairement et ne réponds pas de mémoire.";
     }
 
-    public async ValueTask DisposeAsync() => await ResetAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await ResetAsync();
+        _stop.Dispose();
+    }
+
+    /// <summary>Numbers the passages for the model and logs the references, never the passage text.</summary>
+    private string Describe(string query, ToolPassages found, RulesTurn? turn)
+    {
+        var text = new StringBuilder();
+        var references = new List<string>();
+        foreach (var passage in found.Passages)
+        {
+            var id = turn?.Register(passage) ?? $"P{references.Count + 1}";
+            references.Add($"{id}={passage.BookId:N} p.{passage.Page}");
+            text.Append('[').Append(id).Append("] ").Append(passage.BookTitle)
+                .Append(" (").Append(passage.Game).Append(' ').Append(passage.Edition).Append(", ").Append(passage.Language)
+                .Append("), p. ").Append(passage.Page).Append(" — ").AppendLine(passage.Heading)
+                .AppendLine(passage.Excerpt).AppendLine();
+        }
+
+        _logger.LogInformation("search_rules {Query} returned {References}.", query, string.Join(", ", references));
+        if (turn is not null)
+        {
+            turn.Notice ??= found.Notice;
+        }
+
+        return references.Count == 0 ? NoEvidence : text.ToString().TrimEnd();
+    }
 
     private async Task<McpClient> ConnectAsync(CancellationToken ct)
     {
         await _lock.WaitAsync(ct);
         try
         {
-            return _client ??= await McpClient.CreateAsync(
-                new StdioClientTransport(new StdioClientTransportOptions
-                {
-                    Name = "merlain-rules",
-                    Command = "dotnet",
-                    Arguments = ServerArguments,
-                    EnvironmentVariables = ServerEnvironment,
-                }),
-                cancellationToken: ct);
+            if (_client is not null)
+            {
+                return _client;
+            }
+
+            BeforeConnect?.Invoke();
+            var toServer = new Pipe();
+            var toClient = new Pipe();
+            _server = McpServer.Create(
+                new StreamServerTransport(toServer.Reader.AsStream(), toClient.Writer.AsStream(), "merlain-rules", loggers),
+                new McpServerOptions { ToolCollection = [CreateTool()] },
+                loggers);
+            _serving = _server.RunAsync(_stop.Token);
+            try
+            {
+                return _client = await McpClient.CreateAsync(
+                    new StreamClientTransport(toServer.Writer.AsStream(), toClient.Reader.AsStream(), loggers),
+                    cancellationToken: ct);
+            }
+            catch
+            {
+                await CloseAsync();
+                throw;
+            }
         }
         finally
         {
@@ -101,13 +198,55 @@ public sealed class RulesToolGateway(ILogger<RulesToolGateway> logger) : IAsyncD
         }
     }
 
+    // Read-only, with a new DI scope per call: the gateway is a singleton, the search service is not.
+    private McpServerTool CreateTool() => McpServerTool.Create(
+        async ([Description("La question ou les mots-clés recherchés.")] string query, CancellationToken ct) =>
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var search = scope.ServiceProvider.GetRequiredService<BookSearch>();
+            var result = await search.SearchAsync(query, SearchMode.Hybrid, PassagesPerCall, ct: ct);
+            return JsonSerializer.Serialize(new ToolPassages(result.Notice, result.Citations), JsonSerializerOptions.Web);
+        },
+        new McpServerToolCreateOptions { Name = SearchToolName, Description = ToolDescription, ReadOnly = true });
+
     private async Task ResetAsync()
     {
-        var client = _client;
-        _client = null;
+        await _lock.WaitAsync();
+        try
+        {
+            await CloseAsync();
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    // The caller holds _lock.
+    private async Task CloseAsync()
+    {
+        var (client, server, serving) = (_client, _server, _serving);
+        (_client, _server, _serving) = (null, null, null);
         if (client is not null)
         {
             await client.DisposeAsync();
+        }
+
+        if (server is not null)
+        {
+            await server.DisposeAsync();
+        }
+
+        if (serving is not null)
+        {
+            try
+            {
+                await serving;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "MCP server stopped.");
+            }
         }
     }
 }

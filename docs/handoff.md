@@ -11,8 +11,11 @@ previous machine; what is needed to continue is carried here and in the linked d
 
 ## Where things stand
 
-- **No application code.** The repository holds specifications, decisions and one clickable,
-  single-file [design mock](design/grimoire-tablet-mock.md) (version P20) with invented content.
+- **Application code:** the Jalon 1 rulebook chat is in `src/` and `web/`. Every capability is an
+  operation under `/api/v1` ([writing a client](api/ecrire-un-client.md)), and the conversation
+  agent reaches the imported books through its `search_rules` tool. The
+  [design mock](design/grimoire-tablet-mock.md) (version P20) with invented content remains the
+  reference for the cockpit.
 - **Requirements and architecture:** the first milestone is single-user and is tested from the
   tablet over the local network
   ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Five

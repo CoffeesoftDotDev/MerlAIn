@@ -89,7 +89,7 @@ function Login({ onSignedIn, setupRequired, initialError }: { onSignedIn: () => 
     setBusy(true)
     setError('')
     try {
-      await api<void>('/api/auth/login', {
+      await api<void>('/api/v1/auth/login', {
         method: 'POST',
         body: JSON.stringify({ username, password }),
       })
@@ -542,7 +542,7 @@ export default function App() {
   const sourceTriggerRef = useRef<HTMLButtonElement | null>(null)
 
   const loadMessages = useCallback(async (id: string) => {
-    const result = await api<Message[]>(`/api/threads/${id}`)
+    const result = await api<Message[]>(`/api/v1/threads/${id}`)
     setMessages(result)
   }, [])
 
@@ -551,13 +551,13 @@ export default function App() {
     setWorkspaceError('')
     try {
       const [loadedBooks, loadedThreads] = await Promise.all([
-        api<Book[]>('/api/books/'),
-        api<Thread[]>('/api/threads/'),
+        api<Book[]>('/api/v1/books'),
+        api<Thread[]>('/api/v1/threads'),
       ])
       setBooks(loadedBooks)
       let activeThreads = loadedThreads
       if (activeThreads.length === 0) {
-        const created = await api<Thread>('/api/threads/', { method: 'POST' })
+        const created = await api<Thread>('/api/v1/threads', { method: 'POST' })
         activeThreads = [created]
       }
       setThreads(activeThreads)
@@ -572,7 +572,7 @@ export default function App() {
   }, [loadMessages])
 
   useEffect(() => {
-    api<{ username: string }>('/api/auth/me')
+    api<{ username: string }>('/api/v1/auth/me')
       .then(() => {
         setAuthState('signed-in')
         void loadWorkspace()
@@ -593,7 +593,7 @@ export default function App() {
     let active = true
     const poll = async () => {
       try {
-        const book = await api<Book>(`/api/books/${pollingBookId}`)
+        const book = await api<Book>(`/api/v1/books/${pollingBookId}`)
         if (!active) return
         setBooks(current => current.map(item => item.id === book.id ? book : item))
         if (completedStatuses.has(book.status)) setPollingBookId('')
@@ -623,7 +623,7 @@ export default function App() {
     const form = new FormData()
     form.set('file', file)
     try {
-      const book = await api<Book>('/api/books/', { method: 'POST', body: form })
+      const book = await api<Book>('/api/v1/books', { method: 'POST', body: form })
       setBooks(current => [book, ...current.filter(item => item.id !== book.id)])
       setPollingBookId(book.id)
     } finally {
@@ -634,7 +634,7 @@ export default function App() {
   async function retryBookWithOcr(book: Book, forceOcr: boolean) {
     setWorkspaceError('')
     try {
-      const updated = await api<Book>(`/api/books/${book.id}/retry`, {
+      const updated = await api<Book>(`/api/v1/books/${book.id}/retry`, {
         method: 'POST',
         body: JSON.stringify({ forceOcr }),
       })
@@ -646,7 +646,7 @@ export default function App() {
   }
 
   async function confirmMetadata(book: Book, metadata: BookMetadata) {
-    const updated = await api<Book>(`/api/books/${book.id}/metadata`, {
+    const updated = await api<Book>(`/api/v1/books/${book.id}/metadata`, {
       method: 'POST',
       body: JSON.stringify(metadata),
     })
@@ -655,7 +655,7 @@ export default function App() {
 
   async function reindexBook(book: Book) {
     try {
-      const updated = await api<Book>(`/api/books/${book.id}/reindex`, { method: 'POST' })
+      const updated = await api<Book>(`/api/v1/books/${book.id}/reindex`, { method: 'POST' })
       setBooks(current => current.map(item => item.id === updated.id ? updated : item))
     } catch (cause) {
       setWorkspaceError(problemMessage(cause))
@@ -665,7 +665,7 @@ export default function App() {
   async function createConversation() {
     setWorkspaceError('')
     try {
-      const thread = await api<Thread>('/api/threads/', { method: 'POST' })
+      const thread = await api<Thread>('/api/v1/threads', { method: 'POST' })
       setThreads(current => [thread, ...current])
       setThreadId(thread.id)
       setMessages([])
@@ -689,7 +689,7 @@ export default function App() {
     setChatBusy(true)
     setChatError('')
     try {
-      const result = await api<ThreadMessages>(`/api/threads/${threadId}/messages`, {
+      const result = await api<ThreadMessages>(`/api/v1/threads/${threadId}/messages`, {
         method: 'POST',
         body: JSON.stringify({ text }),
       })
@@ -732,7 +732,7 @@ export default function App() {
 
   async function signOut() {
     try {
-      await api<void>('/api/auth/logout', { method: 'POST' })
+      await api<void>('/api/v1/auth/logout', { method: 'POST' })
       setAuthState('signed-out')
       setMessages([])
       setThreadId('')

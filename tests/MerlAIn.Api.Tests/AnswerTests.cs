@@ -20,7 +20,7 @@ public class AnswerTests
     {
         using var factory = await SeededAsync(new ApiFactory().WithModel());
         factory.Search.Answer = _ => [Hit(9, "Other rule text here.", 0.95), Hit(4, Rule, 0.9)];
-        factory.Chat.Reply = _ => Json(new
+        factory.Chat.Reply = FakeModel.SearchThen("sneak attack", _ => FakeModel.Json(new
         {
             supported = true,
             passageIds = new[] { "P2", "P1" },
@@ -29,7 +29,7 @@ public class AnswerTests
             headline = "+2 dés",
             items = new[] { new { label = "Condition", value = "un allié au contact" } },
             text = "L'attaque furtive ajoute deux dés.",
-        });
+        }));
 
         var reply = await AskAsync(factory, "Combien de dégâts fait une attaque furtive ?");
 
@@ -45,7 +45,14 @@ public class AnswerTests
     {
         using var factory = await SeededAsync(new ApiFactory().WithModel());
         factory.Search.Answer = _ => [Hit(4, Rule, 0.9)];
-        factory.Chat.Reply = _ => Json(new { supported = true, passageIds = new[] { "P1" }, quote = "Sneak attacks deal ten dice.", form = "none", text = "Deux dés." });
+        factory.Chat.Reply = FakeModel.SearchThen("sneak attack", _ => FakeModel.Json(new
+        {
+            supported = true,
+            passageIds = new[] { "P1" },
+            quote = "Sneak attacks deal ten dice.",
+            form = "none",
+            text = "Deux dés.",
+        }));
 
         var reply = await AskAsync(factory, "sneak attack");
 
@@ -54,15 +61,21 @@ public class AnswerTests
     }
 
     [Fact]
-    public async Task Weak_matches_give_no_reliable_answer_without_calling_the_model()
+    public async Task Weak_matches_are_hidden_from_the_model_and_give_no_reliable_answer()
     {
         using var factory = await SeededAsync(new ApiFactory().WithModel());
         factory.Search.Answer = _ => [Hit(4, Rule, 0.1)];
+        var toolResult = "";
+        factory.Chat.Reply = FakeModel.SearchThen("capitale", result =>
+        {
+            toolResult = result;
+            return FakeModel.Json(new { supported = false });
+        });
 
         var reply = await AskAsync(factory, "Quelle est la capitale ?");
 
         Assert.Equal("no_reliable_answer", reply.GetProperty("status").GetString());
-        Assert.Empty(factory.Chat.Requests);
+        Assert.DoesNotContain("sneak", toolResult);
     }
 
     [Fact]
@@ -70,7 +83,7 @@ public class AnswerTests
     {
         using var factory = await SeededAsync(new ApiFactory().WithModel());
         factory.Search.Answer = _ => [Hit(4, Rule, 0.9)];
-        factory.Chat.Reply = _ => Json(new { supported = false });
+        factory.Chat.Reply = FakeModel.SearchThen("sneak attack ships", _ => FakeModel.Json(new { supported = false }));
 
         var reply = await AskAsync(factory, "sneak attack on ships");
 
@@ -109,18 +122,18 @@ public class AnswerTests
         using var factory = await SeededAsync(new ApiFactory());
         factory.Search.Answer = q => q.Contains("sneak") ? [Hit(4, Rule, 0.9)] : [];
         var client = await factory.SignedInClientAsync();
-        var thread = (await (await client.PostAsync("/api/threads", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var thread = (await (await client.PostAsync("/api/v1/threads", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
-        await client.PostAsJsonAsync($"/api/threads/{thread}/messages", new { text = "sneak attack" });
-        var second = await client.PostAsJsonAsync($"/api/threads/{thread}/messages", new { text = "et pour un elfe ?" });
+        await client.PostAsJsonAsync($"/api/v1/threads/{thread}/messages", new { text = "sneak attack" });
+        var second = await client.PostAsJsonAsync($"/api/v1/threads/{thread}/messages", new { text = "et pour un elfe ?" });
         var reply = (await second.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("reply").GetProperty("answer");
 
         Assert.Equal("passages", reply.GetProperty("status").GetString());
         Assert.Equal("sneak attack et pour un elfe ?", factory.Search.Queries[^1]);
 
-        var history = await client.GetFromJsonAsync<JsonElement>($"/api/threads/{thread}");
+        var history = await client.GetFromJsonAsync<JsonElement>($"/api/v1/threads/{thread}");
         Assert.Equal(4, history.GetArrayLength());
-        var threads = await client.GetFromJsonAsync<JsonElement>("/api/threads");
+        var threads = await client.GetFromJsonAsync<JsonElement>("/api/v1/threads");
         Assert.Equal("sneak attack", threads[0].GetProperty("title").GetString());
     }
 
@@ -129,18 +142,15 @@ public class AnswerTests
     {
         using var factory = new ApiFactory();
         var client = await factory.SignedInClientAsync();
-        var thread = (await (await client.PostAsync("/api/threads", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var thread = (await (await client.PostAsync("/api/v1/threads", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
-        var response = await client.PostAsJsonAsync($"/api/threads/{thread}/messages", new { text = "   " });
+        var response = await client.PostAsJsonAsync($"/api/v1/threads/{thread}/messages", new { text = "   " });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     private static SearchHit Hit(int page, string text, double score) =>
         new(new SearchSection($"{BookId:N}-{page}-0", BookId, page, "Rules", text), score);
-
-    private static ChatResponse Json(object value) =>
-        new(new ChatMessage(ChatRole.Assistant, JsonSerializer.Serialize(value, JsonSerializerOptions.Web)));
 
     private static async Task<ApiFactory> SeededAsync(ApiFactory factory)
     {
@@ -157,8 +167,8 @@ public class AnswerTests
     private static async Task<JsonElement> AskAsync(ApiFactory factory, string question)
     {
         var client = await factory.SignedInClientAsync();
-        var thread = (await (await client.PostAsync("/api/threads", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        var response = await client.PostAsJsonAsync($"/api/threads/{thread}/messages", new { text = question });
+        var thread = (await (await client.PostAsync("/api/v1/threads", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var response = await client.PostAsJsonAsync($"/api/v1/threads/{thread}/messages", new { text = question });
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("reply").GetProperty("answer");
     }
