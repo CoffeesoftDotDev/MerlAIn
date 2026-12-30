@@ -5,17 +5,35 @@ description: Start here to resume MerlAIn on another machine with only the clone
 
 # Resume MerlAIn from here
 
-**Snapshot: 2026-12-30.** This page is the entry point for resuming the work with only a clone of
+**Snapshot: 2026-12-31.** This page is the entry point for resuming the work with only a clone of
 the repository. The conversations, local workflow records and attachments stayed on the
 previous machine; what is needed to continue is carried here and in the linked documents.
 
 ## Where things stand
 
-- **Application code:** the Jalon 1 rulebook chat is in `src/` and `web/`. Every capability is an
-  operation under `/api/v1` ([writing a client](api/ecrire-un-client.md)), and the conversation
-  agent reaches the imported books through its `search_rules` tool. The
-  [design mock](design/grimoire-tablet-mock.md) (version P20) with invented content remains the
-  reference for the cockpit.
+- **Application code:** the Jalon 1 rulebook chat is in `src/` and `web/`, merged into `main`
+  ([#32](https://github.com/CoffeesoftDotDev/MerlAIn/pull/32),
+  [#33](https://github.com/CoffeesoftDotDev/MerlAIn/pull/33)):
+  - Sign-in with one local account; PDF import with S3 storage, background processing, OCR of
+    scanned pages and partial-failure reporting.
+  - Passages split at heading levels 1 to 3, indexed in Meilisearch with local multilingual
+    embeddings, with a manual reindex.
+  - Chat through Microsoft Agent Framework and an MCP `search_rules` tool over the imported
+    books. The agent splits a question into up to four queries, and the answer lists them.
+    Without a model, the retrieved passages are shown.
+  - Conversations live only for the sign-in session.
+  - Every capability is an operation under `/api/v1`
+    ([writing a client](api/ecrire-un-client.md)).
+- **Verified on 2026-12-31:** on the development host, `dotnet test` passed 58 tests and skipped 3
+  (two S3 contract tests that need a real service, and the Tesseract test, since the host has no
+  Tesseract); the web tests passed (12). The PDF text tests, including the Tesseract one, passed
+  in a Linux container. GitHub Actions runs queued since 2026-12-30 had not run, so CI has not
+  confirmed this code.
+- **Not verified:** a real tablet, the layout at 320, 390, 768 and 1180 px, a deployment on the
+  local network, a real scanned book, and the comparison of retrieval options on real French and
+  English questions.
+- The [design mock](design/grimoire-tablet-mock.md) (version P20) with invented content remains
+  the reference for the cockpit.
 - **Requirements and architecture:** the first milestone is single-user and is tested from the
   tablet over the local network
   ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Five
@@ -27,9 +45,9 @@ previous machine; what is needed to continue is carried here and in the linked d
   Nothing from it is implemented.
 - **Mock review:** the second review of P20 found one medium and four low findings (below).
 - **Work tracking:** the first milestone is tracked in the GitHub
-  [Jalon 1 milestone](https://github.com/CoffeesoftDotDev/MerlAIn/milestone/1):
-  [#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5) (project skeleton, ready now) and
-  #21 to #26. Issues #3, #4 and #6 to #11 stay open outside it. #3, #4 and #6 to #9 are campaign
+  [Jalon 1 milestone](https://github.com/CoffeesoftDotDev/MerlAIn/milestone/1) (#5 and #21 to
+  #26). Each issue carries its current state and evidence. Issues #3, #4 and #6 to #11 stay open
+  outside it. #3, #4 and #6 to #9 are campaign
   work: review them against the current decisions before starting. The
   [readiness guide](history/implementation-readiness.md) that ordered them is archived. All of
   #3, #4 and #6 to #11 carry the `deferred` label, as do
@@ -37,6 +55,7 @@ previous machine; what is needed to continue is carried here and in the linked d
   milestone) and [#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29) (backup
   methodology, much later).
 - **Branches:** `feat/scaffolding` (PR #13, DevUI-first rulebook PRD) is not merged into `main`.
+  Its PRD was restored under `docs/product/prd/`; DevUI is no longer required.
 
 ## How to read this page
 
@@ -54,18 +73,17 @@ previous machine; what is needed to continue is carried here and in the linked d
    `hve-core` plugin. In Copilot, confirm that the plugin is installed and that `/rpi` is
    available. If it is not, apply [the repository instructions](../.github/copilot-instructions.md)
    by hand.
-3. Open `prototypes/grimoire-mock/grimoire-maquette.html` in a browser.
-4. Optionally run the checks (Node.js 22 or later and Microsoft Edge); see
+3. Run the application with Docker Compose (or Podman Compose): follow
+   [Run locally](../README.md#run-locally), which also covers the optional remote model. Each
+   user imports their own book.
+4. Optionally open `prototypes/grimoire-mock/grimoire-maquette.html` in a browser and run its
+   checks (Node.js 22 or later and Microsoft Edge); see
    [Checking it again](design/grimoire-tablet-mock.md#checking-it-again). On 2026-12-29 they
    ended with `PASS: 89 checks`.
-5. **Services:** nothing to deploy yet. Docker Compose is meant to serve from development
-   on. The owner's own instance takes its service dependencies from the `Justrebl/homelab`
-   repository (private; you need access to it).
 
-Machine-specific, to check again: the old machine's records disagree about a container engine
-(one found none, a later one found Podman). The GM confirmed access to Azure AI Foundry; the
-deployment and its API behaviour are still to try. Keep credentials out of the repository
-(`.env` is ignored).
+The owner's own instance takes its service dependencies from the `Justrebl/homelab` repository
+(private; you need access to it). An Azure OpenAI deployment was configured through `.env` on the
+development machine on 2026-12-30. Keep credentials out of the repository (`.env` is ignored).
 
 ## Decided
 
@@ -91,7 +109,9 @@ deployment and its API behaviour are still to try. Keep credentials out of the r
 | Language and interface | .NET for the agent and backend; React and Vite for the web interface. |
 | Models | Embeddings run locally by default; the remote LLM is configurable. |
 | OCR and images | OCR is part of the first milestone. Image search (by visual description, similar images) comes later. |
-| PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, TesseractOCR for OCR. Docling is the fallback if tests on the real book or the scanned test document fail. Not tried yet. |
+| PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, Tesseract for OCR. As built, OCR runs the Tesseract command-line tool installed in the app image (`fra` and `eng`) rather than the TesseractOCR package first named. Docling is the fallback if tests on the real book or the scanned test document fail. |
+| Passage blocks | Split at heading levels 1 to 3, keeping `h1`, `h2` and `h3` on each indexed passage. Font size stays the fallback when a book has no bookmarks. |
+| Question splitting | The agent splits a question into several search intents and merges their results (agentic retrieval). |
 | Partial OCR | Successful pages are searchable; the book is flagged as partial (addendum, E3). |
 | Markdown review | None in the first milestone: an imported book is searchable without review or approval (E5). |
 | Build order | Agent on synthetic text, then the real book, then the web interface (E8). DevUI is no longer required (2026-12-30); Microsoft Agent Framework stays. |
@@ -114,9 +134,9 @@ indexes), no secret, no personal data. Each user imports their own copy.
   prototype before the decided build order, then a cockpit prototype and one NPC path end to
   end after it.
 - Automatic links stay visible and can be undone; doubts are gathered at the end of a story.
-- Technical candidates: Meilisearch, Foundry as the first configurable model profile. For storage
-  and search, PostgreSQL with Meilisearch is to be compared with PostgreSQL with pgvector. None
-  was assembled or tested.
+- Storage and search: PostgreSQL with Meilisearch is in use. The comparison with PostgreSQL with
+  pgvector planned before definitive code has not been run
+  ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22)).
 - Sheet safety: an unfound value shows « non trouvé », the original page image is the check,
   and a manual correction survives a new extraction.
 - The recommended option of each open choice from C1 to C14, in the table below.
@@ -170,37 +190,25 @@ before card extraction).
 
 ### Other open points
 
-- Book edition, language, card fields, and lawful digital text for it.
-- The « under 20 seconds » target is not confirmed, and no real question has been timed.
+- Book edition, language, card fields, and lawful digital text for it. The creature card is not
+  built, since its fields are not defined.
+- A French question and its English equivalent can return different pages; not measured on a
+  question set yet ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22)).
+- The « under 20 seconds » target is not confirmed, and no real question has been timed. A model
+  turn is bounded at 120 seconds, after which the passages are shown.
 - Still without an ADR: storage and search for retrieval, models and embeddings, resilient import
   and OCR, language, interface, agent and MCP, and deployment and secrets
   ([addendum, section 5](product/prd/merlain-rulebook-mvp-requirements-addendum.md#5-décisions-darchitecture)).
+- Access for non-browser clients (CLI or targeted MCP servers) needs an ADR before the first one
+  ([writing a client](api/ecrire-un-client.md)).
 - Backup is left to the host, with no procedure or restore trial from the project
   ([ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)). The installation guide still
   has to list the volumes and the NFS limits before real data
   ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)). The backup methodology is a
   topic of its own, outside the first milestone
   ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)).
-- The first book has selectable text, so testing OCR needs a scanned test document.
-- The [TesseractOCR package](https://www.nuget.org/packages/TesseractOCR/) ships the Linux OCR
-  libraries without their other native dependencies, so the project's container image has to
-  provide them. Proposed starting point, from documentation only and not tried: the .NET Alpine
-  image, Alpine's `tesseract-ocr` package to bring in those dependencies (as the package's README
-  advises), and the
-  [full ICU data](https://github.com/dotnet/dotnet-docker/blob/main/samples/enable-globalization.md)
-  so .NET handles French text (OCR itself does not need it). OCR language data comes from the
-  `TesseractOCR.Languages.French` and `TesseractOCR.Languages.English` NuGet packages. The bundled
-  Alpine builds come from Alpine edge, so a trial has to confirm they load on the image's stable
-  Alpine.
-
-  ```dockerfile
-  FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
-  RUN apk add --no-cache tesseract-ocr icu-data-full icu-libs
-  ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
-  ```
-
-  On Debian or Ubuntu images this is less direct: the package's glibc builds need recent
-  conda-forge libraries that distribution packages may not satisfy.
+- The first book has selectable text. OCR is tested on a generated scanned page, not on a real
+  scanned book.
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is
@@ -223,18 +231,18 @@ before card extraction).
 
 ## Next steps
 
-1. Start the build with the project skeleton
-   ([#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5)). Then choose an embedding model
-   and compare Meilisearch with pgvector
-   ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22)).
-2. Try the mock on a real tablet: the five questions, portrait with the keyboard open, label
-   legibility. Note 5 to 10 real questions with their page and the time taken on paper, without
-   copying book text into the repository.
-3. Decide RV-001 placement and the scope of book browsing, then ask for a plan (`/rpi
-   phase=plan`); it needs your « go » before implementation. Include the RV-002 check.
-4. Answer the remaining choices of C1 to C14, starting with C1, C2 and C9.
-5. Confirm the book edition and language (C7).
-6. Align the PRDs with the direction.
+1. Measure retrieval on real questions
+   ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22)): the GM writes 5 to 10 French
+   and English questions with their expected pages, and some with no answer. Run them with
+   `--replay questions.json --ratios 0.5,0.8` in the app container, decide the hybrid ratio and
+   how to handle French questions on an English book, then record the storage and search ADR.
+   Keep the question file out of the repository if it quotes the book.
+2. Deploy on the local network behind HTTPS and test from the real tablet
+   ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)); that also covers the unchecked
+   screen sizes of [#25](https://github.com/CoffeesoftDotDev/MerlAIn/issues/25).
+3. Define the creature card fields, so that its criteria in #24 and #25 can be built.
+4. Cockpit direction, later: RV-001 placement, book browsing, and the remaining choices of C1 to
+   C14, starting with C1, C2 and C9. Then align the PRDs with the direction.
 
 ## Notes from the paused build session
 
@@ -261,6 +269,9 @@ and review logs; the UX plan's separate critique record; older check scripts and
 
 | Document | Content |
 | --- | --- |
+| [README](../README.md) | How to run, configure and test the application |
+| [Writing a client](api/ecrire-un-client.md) | API contract, sign-in and rules, in French |
+| [Accepted ADRs](planning/adrs/) | Architecture decisions 0001 to 0005, in French |
 | [Decision record](decisions/rulebook-chat-first.md) | Direction change and what it departs from |
 | [Mock design notes](design/grimoire-tablet-mock.md) | What the mock does, status of each choice, checks |
 | [Design thinking notes](design/discovery-notes.md) | Problem, questions, wishes, concepts, evidence gaps |
