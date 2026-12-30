@@ -93,7 +93,7 @@ agent in DevUI on synthetic text, then the real book, then the web interface.
 | Models | Embeddings run locally by default; the remote LLM is configurable |
 | Object storage | S3-compatible, Garage by default ([ADR 0001](docs/planning/adrs/0001-stockage-objet-s3.md)) |
 | Access | Local account behind the operator's HTTPS proxy ([ADR 0002](docs/planning/adrs/0002-protection-acces-comptes-locaux.md)) |
-| Backup | Left to the host; the installation guide is to describe how ([ADR 0004](docs/planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md), 2026-12-30) |
+| Backup | Left to the host; the project ships no tool or procedure ([ADR 0004](docs/planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md), 2026-12-30) |
 
 Still open: the search engine (PostgreSQL with Meilisearch or with pgvector) and the embedding
 model, to be compared in a retrieval prototype, and the handling of deployment secrets.
@@ -104,9 +104,10 @@ The work is tracked in the
 [Jalon 1 milestone](https://github.com/CoffeesoftDotDev/MerlAIn/milestone/1): issues
 [#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5) (the starting point) and #21 to #26.
 Issues #3, #4 and #6 to #11 stay open outside it, as later campaign work and separate research.
-They carry the `deferred` label, as does
+They carry the `deferred` label, as do
 [#28](https://github.com/CoffeesoftDotDev/MerlAIn/issues/28), the Dapr foundations planned after
-this milestone.
+this milestone, and [#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29), the backup
+methodology to be looked at much later.
 
 ## Repository contents
 

@@ -182,7 +182,7 @@ préféré Garage.
 
 | Risque | Atténuation |
 |--------|-------------|
-| Perte du disque d'un nœud unique | Sauvegarde des objets et de la base, restauration testée (ADR de déploiement à rédiger). |
+| Perte du disque d'un nœud unique | Sauvegarde à la charge de l'hôte ([ADR 0004](0004-sauvegarde-a-la-charge-de-lhote.md)). |
 | Appel S3 non pris en charge par le serveur choisi | Contrat limité et testé contre deux serveurs. |
 | Fuite des clés S3 | Secrets générés à l'installation, hors dépôt et hors navigateur. |
 | Changement incompatible lors d'une mise à jour | Image épinglée ; lecture des notes de version avant montée de version. |
@@ -198,7 +198,7 @@ de données ne référence que des clés d'objet : aucune migration de schéma n
 - Backend : adaptateur S3 et service des fichiers après contrôle d'accès.
 - Traitement d'import et d'OCR : lecture et écriture des objets.
 - Docker Compose : service Garage, volumes, initialisation des secrets.
-- Sauvegarde et restauration : copie des objets (à détailler dans un ADR dédié).
+- Sauvegarde et restauration : à la charge de l'hôte ([ADR 0004](0004-sauvegarde-a-la-charge-de-lhote.md)).
 
 ## More Information
 

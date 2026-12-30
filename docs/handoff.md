@@ -29,9 +29,10 @@ previous machine; what is needed to continue is carried here and in the linked d
   #21 to #26. Issues #3, #4 and #6 to #11 stay open outside it. #3, #4 and #6 to #9 are campaign
   work: review them against the current decisions before starting. The
   [readiness guide](history/implementation-readiness.md) that ordered them is archived. All of
-  #3, #4 and #6 to #11 carry the `deferred` label, as does
+  #3, #4 and #6 to #11 carry the `deferred` label, as do
   [#28](https://github.com/CoffeesoftDotDev/MerlAIn/issues/28) (Dapr foundations, after the
-  milestone).
+  milestone) and [#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29) (backup
+  methodology, much later).
 - **Branches:** `feat/scaffolding` (PR #13, DevUI-first rulebook PRD) is not merged into `main`.
 
 ## How to read this page
@@ -169,9 +170,12 @@ before card extraction).
 - Still without an ADR: storage and search for retrieval, models and embeddings, resilient import
   and OCR, language, interface, agent and MCP, and deployment and secrets
   ([addendum, section 5](product/prd/merlain-rulebook-mvp-requirements-addendum.md#5-décisions-darchitecture)).
-- Backup is left to the host ([ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)).
-  The procedure and a restore trial are still to do before real data
-  ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)).
+- Backup is left to the host, with no procedure or restore trial from the project
+  ([ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)). The installation guide still
+  has to list the volumes and the NFS limits before real data
+  ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)). The backup methodology is a
+  topic of its own, outside the first milestone
+  ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)).
 - The first book has selectable text, so testing OCR needs a scanned test document.
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
