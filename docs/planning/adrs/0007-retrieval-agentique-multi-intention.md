@@ -2,8 +2,9 @@
 id: "0007"
 title: "Retrieval agentique multi-intention dans l'application"
 description: "L'agent découpe la question en intentions et appelle un outil MCP interne qui lance une recherche par intention et fusionne les résultats."
-status: proposed
+status: accepted
 proposed_date: "2026-12-31"
+accepted_date: "2026-12-31"
 deciders:
   - Propriétaire du projet
 affected_components:
@@ -159,6 +160,5 @@ réexaminer après les mesures de l'issue #22, ou si les réponses deviennent tr
 
 - Ne tranche ni le moteur de recherche, ni les modèles, ni les embeddings.
 - Documentations Meilisearch et Azure AI Search consultées le 2026-12-31.
-- Proposé le 2026-12-31 à partir de la demande du propriétaire du projet ; en attente de son
-  acceptation.
-- Rédigé avec l'assistance d'une IA.
+- Proposé à partir de la demande du propriétaire du projet.
+- Rédigé avec l'assistance d'une IA ; accepté le 2026-12-31 par le propriétaire du projet.

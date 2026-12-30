@@ -303,7 +303,7 @@ La décision ne change pas. Des travaux induits :
 - 1, contrat publié : `contracts/openapi/merlain-api-v1.json` et test de dérive `ContractTests` ;
 - 2, recherche : `POST /api/v1/search` et l'outil `search_rules` partagent le même service. L'outil
   MCP tourne dans le processus de l'application, ce n'est pas un client externe de l'API (voir
-  l'[ADR 0007](0007-retrieval-agentique-multi-intention.md), proposé) ;
+  l'[ADR 0007](0007-retrieval-agentique-multi-intention.md)) ;
 - 3, routes passées en `/api/v1` ;
 - 4, accès non navigateur : **reste à décider** ;
 - 5, gardes : test web `contract.test.ts` et test `Every_operation_requires_a_session` ;

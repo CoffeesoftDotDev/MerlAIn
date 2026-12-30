@@ -2,8 +2,9 @@
 id: "0008"
 title: "Import PDF : texte, OCR de repli et découpage aux titres H1 à H3"
 description: "PdfPig lit le texte, Tesseract lit les pages scannées, et chaque passage indexé suit un titre jusqu'au niveau 3 en gardant h1, h2 et h3."
-status: proposed
+status: accepted
 proposed_date: "2026-12-31"
+accepted_date: "2026-12-31"
 deciders:
   - Propriétaire du projet
 affected_components:
@@ -156,6 +157,5 @@ réexaminer si les essais sur le vrai livre ou sur un livre scanné donnent des 
 ## More Information
 
 - Ne tranche ni le moteur de recherche ni le suivi des imports en cas de montée en charge.
-- Proposé le 2026-12-31 à partir des choix du propriétaire du projet ; en attente de son
-  acceptation.
-- Rédigé avec l'assistance d'une IA.
+- Proposé à partir des choix du propriétaire du projet.
+- Rédigé avec l'assistance d'une IA ; accepté le 2026-12-31 par le propriétaire du projet.

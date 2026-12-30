@@ -36,8 +36,8 @@ previous machine; what is needed to continue is carried here and in the linked d
   the reference for the cockpit.
 - **Requirements and architecture:** the first milestone is single-user and is tested from the
   tablet over the local network
-  ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Five
-  architecture decision records (ADRs) were accepted on 2026-12-30.
+  ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Eight
+  architecture decision records (ADRs) are accepted, on 2026-12-30 and 2026-12-31.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
 - **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14
@@ -110,9 +110,9 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | Models | Embeddings run locally by default; the remote LLM is configurable. |
 | OCR and images | OCR is part of the first milestone. Image search (by visual description, similar images) comes later. |
 | PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, Tesseract for OCR. As built, OCR runs the Tesseract command-line tool installed in the app image (`fra` and `eng`) rather than the TesseractOCR package first named. Docling is the fallback if tests on the real book or the scanned test document fail. |
-| Passage blocks | Split at heading levels 1 to 3, keeping `h1`, `h2` and `h3` on each indexed passage. Font size stays the fallback when a book has no bookmarks ([ADR 0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md), proposed). |
-| Question splitting | The agent splits a question into several search intents and merges their results (agentic retrieval; [ADR 0007](planning/adrs/0007-retrieval-agentique-multi-intention.md), proposed). |
-| Conversations | Kept in server memory for the sign-in session only, never stored ([ADR 0006](planning/adrs/0006-conversations-limitees-a-la-session.md), proposed). |
+| Passage blocks | Split at heading levels 1 to 3, keeping `h1`, `h2` and `h3` on each indexed passage. Font size stays the fallback when a book has no bookmarks ([ADR 0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)). |
+| Question splitting | The agent splits a question into several search intents and merges their results (agentic retrieval; [ADR 0007](planning/adrs/0007-retrieval-agentique-multi-intention.md)). |
+| Conversations | Kept in server memory for the sign-in session only, never stored ([ADR 0006](planning/adrs/0006-conversations-limitees-a-la-session.md)). |
 | Partial OCR | Successful pages are searchable; the book is flagged as partial (addendum, E3). |
 | Markdown review | None in the first milestone: an imported book is searchable without review or approval (E5). |
 | Build order | Agent on synthetic text, then the real book, then the web interface (E8). DevUI is no longer required (2026-12-30); Microsoft Agent Framework stays. |
@@ -121,8 +121,8 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | Open source | Usable by anyone later: self-hostable, provider-neutral, under the [MIT license](../LICENSE). |
 
 ADRs 0001 to 0005 record choices the GM made in a session; the GM accepted them on 2026-12-30,
-with ADR 0002 lightened for a home setup. ADRs 0006 to 0008, written on 2026-12-31 from the GM's
-requests, are proposed and await the GM's acceptance.
+with ADR 0002 lightened for a home setup. ADRs 0006 to 0008, written from the GM's requests, were
+accepted on 2026-12-31.
 
 Accepted earlier, for the campaign slice: [identity, membership and publication
 policies](decisions/first-campaign-policies.md).
@@ -199,7 +199,7 @@ before card extraction).
 - The « under 20 seconds » target is not confirmed, and no real question has been timed. A model
   turn is bounded at 120 seconds, after which the passages are shown.
 - Still without an ADR: storage and search for retrieval, models and embeddings, language and
-  interface, and deployment and secrets. Import, OCR and agent retrieval have proposed ADRs only
+  interface, and deployment and secrets
   ([addendum, section 5](product/prd/merlain-rulebook-mvp-requirements-addendum.md#5-décisions-darchitecture)).
 - Access for non-browser clients (CLI or targeted MCP servers) needs an ADR before the first one
   ([writing a client](api/ecrire-un-client.md)).
@@ -283,7 +283,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone, gaps with the PRD and architecture subjects; unapproved draft, in French |
 | ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md), [0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | S3 storage, access protection, Dapr, backup; accepted, in French |
 | ADR [0005](planning/adrs/0005-api-first.md) | API first: every capability is an HTTP API operation described by an OpenAPI contract; accepted, in French |
-| ADRs [0006](planning/adrs/0006-conversations-limitees-a-la-session.md), [0007](planning/adrs/0007-retrieval-agentique-multi-intention.md), [0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md) | Session-only conversations, agentic retrieval, PDF import and chunking; proposed, in French |
+| ADRs [0006](planning/adrs/0006-conversations-limitees-a-la-session.md), [0007](planning/adrs/0007-retrieval-agentique-multi-intention.md), [0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md) | Session-only conversations, agentic retrieval, PDF import and chunking; accepted, in French |
 | [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product

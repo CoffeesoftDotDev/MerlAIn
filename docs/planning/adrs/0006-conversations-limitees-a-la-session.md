@@ -2,8 +2,9 @@
 id: "0006"
 title: "Conversations limitées à la session de connexion"
 description: "Les conversations des MJ restent en mémoire du serveur le temps de la session et ne sont jamais enregistrées."
-status: proposed
+status: accepted
 proposed_date: "2026-12-31"
+accepted_date: "2026-12-31"
 deciders:
   - Propriétaire du projet
 affected_components:
@@ -148,6 +149,5 @@ retrouver ses échanges, ou si le parcours campagne a besoin de comptes rendus c
 
 ## More Information
 
-- Proposé le 2026-12-31 à partir de la demande du propriétaire du projet ; en attente de son
-  acceptation.
-- Rédigé avec l'assistance d'une IA.
+- Proposé à partir de la demande du propriétaire du projet.
+- Rédigé avec l'assistance d'une IA ; accepté le 2026-12-31 par le propriétaire du projet.
