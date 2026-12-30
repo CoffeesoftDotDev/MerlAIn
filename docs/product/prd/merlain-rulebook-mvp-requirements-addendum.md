@@ -2,7 +2,7 @@
 title: "MerlAIn - Addendum d'exigences : premier jalon mono-utilisateur"
 description: Exigences exprimées le 2026-12-29, en complément du PRD livre de règles. Brouillon non approuvé.
 status: draft
-version: 0.5.5
+version: 0.5.7
 parent_prd: merlain-rulebook-mvp
 created_date: 2026-12-29
 review_status: pending
@@ -29,9 +29,10 @@ n'ajoute aucune exigence au projet. L'accès de plusieurs utilisateurs (joueurs)
 
 La section 2 concerne ce jalon. La section 3 décrit la cible suivante : elle n'est pas à
 construire maintenant, mais la conception ne doit pas l'empêcher. Le jalon se construit dans cet
-ordre : un agent dans DevUI sur un texte synthétique, puis le vrai livre, puis l'interface web
-(E8). Les campagnes et leurs entités n'en font pas partie (E12). Le rapprochement avec les
-priorités P1/P2 du PRD reste à faire.
+ordre : l'agent sur un texte synthétique, puis le vrai livre, puis l'interface web
+(E8). DevUI n'est plus demandé depuis le 2026-12-30 ; Microsoft Agent Framework reste. Les
+campagnes et leurs entités n'en font pas partie (E12). Le rapprochement avec les priorités
+P1/P2 du PRD reste à faire.
 
 ## 2. Exigences du premier jalon
 
@@ -98,7 +99,7 @@ priorités P1/P2 du PRD reste à faire.
 | E5 | Le PRD prévoit la relecture, la correction et l'approbation du Markdown avant activation ; la correction manuelle durable du texte OCR n'est demandée que plus tard. | PRD FR-MVP-002, FR-MVP-003 et AC-MVP-006 | Tranché le 2026-12-29 : pas au premier jalon (LOC-19). Le PRD est à amender. |
 | E6 | La recherche d'images, la recherche français-anglais, le stockage S3, la reprise d'un import après redémarrage et la recherche plein texte sans fournisseur ne sont pas exigés par le PRD. | PRD section 6 | Les intégrer au PRD ou les garder dans cet addendum ? |
 | E7 | Le PRD recommande des embeddings locaux ; un fournisseur cloud est autorisé. | PRD section 3 | Tranché le 2026-12-29 : embeddings locaux par défaut. Le modèle reste à choisir. |
-| E8 | Le premier jalon technique du PRD utilise DevUI, publié sur loopback seulement, et un corpus Markdown synthétique ; la section 2 inclut l'import PDF, l'OCR et l'usage depuis une tablette, qui demande donc une interface web. | PRD sections 1 et 8 ; [décision « chat d'abord »](../../decisions/rulebook-chat-first.md) | Tranché le 2026-12-29 : OCR inclus, recherche d'images reportée ; DevUI sur texte synthétique, puis vrai livre, puis interface web. |
+| E8 | Le premier jalon technique du PRD utilise DevUI, publié sur loopback seulement, et un corpus Markdown synthétique ; la section 2 inclut l'import PDF, l'OCR et l'usage depuis une tablette, qui demande donc une interface web. | PRD sections 1 et 8 ; [décision « chat d'abord »](../../decisions/rulebook-chat-first.md) | Tranché le 2026-12-29 : OCR inclus, recherche d'images reportée ; agent sur texte synthétique, puis vrai livre, puis interface web. Le 2026-12-30, DevUI est retiré des exigences : l'agent se teste en console, sans vue de développement. |
 | E9 | Le premier livre a du texte sélectionnable : il ne permet pas à lui seul de tester l'OCR. | Reprise | Prévoir un document scanné de test. |
 | E10 | Une bibliothèque commune rend un exemplaire importé lisible par les autres utilisateurs, alors que la reprise prévoit que chacun importe le sien. | Reprise ; PRD NFR-MVP-006 | Droits à vérifier avant le multi-utilisateur (ceci n'est pas un avis juridique). |
 | E11 | Le PRD retient l'API Responses d'un endpoint Microsoft Foundry ; la solution doit rester neutre vis-à-vis des fournisseurs. | PRD CON-MVP-006 ; reprise (Foundry proposé comme premier profil configurable) | Tranché le 2026-12-29 : le LLM distant est configurable ; Foundry n'est qu'un profil possible. |
@@ -115,7 +116,7 @@ Les ADR 0001 à 0004 sont **acceptés** depuis le 2026-12-30.
 | --- | --- | --- | --- | --- |
 | 1 | Stockage et recherche documentaire pour le RAG | — | PostgreSQL + Meilisearch (candidat prioritaire du prototype) à comparer à PostgreSQL + pgvector | Le code définitif |
 | 2 | Modèles et embeddings | — | Choisi : embeddings locaux par défaut, LLM distant configurable ; les modèles restent à choisir | Le prototype |
-| 3 | Imports résilients et OCR | — | Besoins cadrés, OCR inclus au premier jalon ; Docling (conteneur `docling-serve`, appelé en HTTP) et un suivi des tâches dans PostgreSQL sont des pistes ; sans Dapr au premier jalon (ADR 0003) | Le code d'import |
+| 3 | Imports résilients et OCR | — | Besoins cadrés, OCR inclus au premier jalon. Choisi le 2026-12-30 : bibliothèques .NET (PdfPig pour le texte, PDFtoImage pour rendre les pages scannées, TesseractOCR pour l'OCR), Docling en repli si les essais sur le vrai livre ou sur le document scanné de test échouent. Le suivi des tâches dans PostgreSQL reste une piste ; sans Dapr au premier jalon (ADR 0003) | Le code d'import |
 | 4 | Stockage S3 | [0001](../../planning/adrs/0001-stockage-objet-s3.md) | Accepté : API S3 configurable, Garage fourni par défaut | Le premier Docker Compose qui embarque le stockage objet |
 | 5 | Authentification | [0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) | Accepté : compte local, HTTPS par le reverse proxy de l'opérateur | Tout accès réseau, dont la tablette au premier jalon |
 | 6 | Langage, interface, agent et MCP | — | Choisi le 2026-12-29 : .NET pour l'agent et le backend, React et Vite pour l'interface ; le PRD demande Agent Framework et MCP | Le code applicatif |

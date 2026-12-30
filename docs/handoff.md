@@ -87,9 +87,10 @@ deployment and its API behaviour are still to try. Keep credentials out of the r
 | Language and interface | .NET for the agent and backend; React and Vite for the web interface. |
 | Models | Embeddings run locally by default; the remote LLM is configurable. |
 | OCR and images | OCR is part of the first milestone. Image search (by visual description, similar images) comes later. |
+| PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, TesseractOCR for OCR. Docling is the fallback if tests on the real book or the scanned test document fail. Not tried yet. |
 | Partial OCR | Successful pages are searchable; the book is flagged as partial (addendum, E3). |
 | Markdown review | None in the first milestone: an imported book is searchable without review or approval (E5). |
-| Build order | DevUI agent on synthetic text, then the real book, then the web interface (E8). |
+| Build order | Agent on synthetic text, then the real book, then the web interface (E8). DevUI is no longer required (2026-12-30); Microsoft Agent Framework stays. |
 | Campaigns, first milestone | No campaigns or campaign entities; the creature card from the book stays in (E12). |
 | Library and campaigns, later | Books are common to all signed-in users; campaign assets stay in their campaign. Linking books to a campaign limits search there. A GM is a player who created a campaign or was promoted; a campaign has one or more GMs. |
 | Open source | Usable by anyone later: self-hostable, provider-neutral, under the [MIT license](../LICENSE). |
@@ -109,9 +110,9 @@ indexes), no secret, no personal data. Each user imports their own copy.
   prototype before the decided build order, then a cockpit prototype and one NPC path end to
   end after it.
 - Automatic links stay visible and can be undone; doubts are gathered at the end of a story.
-- Technical candidates: Meilisearch, Docling (in its own `docling-serve` container, called over
-  HTTP), Foundry as the first configurable model profile. For storage and search, PostgreSQL
-  with Meilisearch is to be compared with PostgreSQL with pgvector. None was assembled or tested.
+- Technical candidates: Meilisearch, Foundry as the first configurable model profile. For storage
+  and search, PostgreSQL with Meilisearch is to be compared with PostgreSQL with pgvector. None
+  was assembled or tested.
 - Sheet safety: an unfound value shows « non trouvé », the original page image is the check,
   and a manual correction survives a new extraction.
 - The recommended option of each open choice from C1 to C14, in the table below.
@@ -150,7 +151,7 @@ before card extraction).
 | --- | --- | --- | --- |
 | C1 | Canon and automatic linking: always validate, link as « proposed » above the threshold, or accept automatically | Proposed link, validated in batch | The GM asked for automatic linking; the blueprint asks for validation before canon. |
 | C2 | Tablet everywhere, tablet for rules and console with a desktop Studio, or desktop first | Middle option | The GM asked for tablet first. |
-| C3 | What gates the chat: the DevUI-first PRD, or issues #3 to #5 first | DevUI-first PRD | **Answered on 2026-12-29:** DevUI on synthetic text first ([addendum, E8](product/prd/merlain-rulebook-mvp-requirements-addendum.md#4-écarts-et-points-à-trancher)). |
+| C3 | What gates the chat: the DevUI-first PRD, or issues #3 to #5 first | DevUI-first PRD | **Answered on 2026-12-29:** the agent on synthetic text first ([addendum, E8](product/prd/merlain-rulebook-mvp-requirements-addendum.md#4-écarts-et-points-à-trancher)). DevUI dropped on 2026-12-30. |
 | C4 | Tablet access: protected local network, or loopback only | Local network with access code and encryption | **Answered on 2026-12-29:** local network, one local account, HTTPS through the operator's reverse proxy, no access code ([ADR 0002](planning/adrs/0002-protection-acces-comptes-locaux.md)). |
 | C5 | UI stack: Next.js or React and Vite | React and Vite | **Answered on 2026-12-29:** React and Vite. |
 | C6 | Agent language: Python or .NET | Python | **Answered on 2026-12-29:** .NET. |
@@ -177,6 +178,25 @@ before card extraction).
   topic of its own, outside the first milestone
   ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)).
 - The first book has selectable text, so testing OCR needs a scanned test document.
+- The [TesseractOCR package](https://www.nuget.org/packages/TesseractOCR/) ships the Linux OCR
+  libraries without their other native dependencies, so the project's container image has to
+  provide them. Proposed starting point, from documentation only and not tried: the .NET Alpine
+  image, Alpine's `tesseract-ocr` package to bring in those dependencies (as the package's README
+  advises), and the
+  [full ICU data](https://github.com/dotnet/dotnet-docker/blob/main/samples/enable-globalization.md)
+  so .NET handles French text (OCR itself does not need it). OCR language data comes from the
+  `TesseractOCR.Languages.French` and `TesseractOCR.Languages.English` NuGet packages. The bundled
+  Alpine builds come from Alpine edge, so a trial has to confirm they load on the image's stable
+  Alpine.
+
+  ```dockerfile
+  FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
+  RUN apk add --no-cache tesseract-ocr icu-data-full icu-libs
+  ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+  ```
+
+  On Debian or Ubuntu images this is less direct: the package's glibc builds need recent
+  conda-forge libraries that distribution packages may not satisfy.
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is
@@ -219,10 +239,10 @@ verified or tested: PyPI versions on 2026-12-29 of `agent-framework` 1.29.0,
 `agent-framework-openai` 1.19.1, `agent-framework-foundry` 2.1.0, `agent-framework-devui`
 1.0.0b261208 (beta), `agent-framework-postgres` 1.0.0a261112 (alpha), `mcp` 2.4.1, `fastmcp`
 4.2.12, `fastembed` 0.10.0, `sentence-transformers` 6.3.0, `meilisearch-mcp` 0.7.0. To check:
-DevUI persistence, authentication and binding; Responses with application credentials;
-Meilisearch's experimental MCP route against a small local adapter; local multilingual
-embeddings. Merging `feat/scaffolding` (diverged at `02e1330`) was not tried. The language
-chosen since is .NET, so these Python package versions are history only.
+Responses with application credentials; Meilisearch's experimental MCP route against a small
+local adapter; local multilingual embeddings. Merging `feat/scaffolding` (diverged at
+`02e1330`) was not tried. The language chosen since is .NET, so these Python package versions
+are history only. DevUI, also listed then, is no longer required.
 
 ## Not transferred
 
