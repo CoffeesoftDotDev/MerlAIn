@@ -87,6 +87,7 @@ deployment and its API behaviour are still to try. Keep credentials out of the r
 | Language and interface | .NET for the agent and backend; React and Vite for the web interface. |
 | Models | Embeddings run locally by default; the remote LLM is configurable. |
 | OCR and images | OCR is part of the first milestone. Image search (by visual description, similar images) comes later. |
+| PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, TesseractOCR for OCR. Docling is the fallback if tests on the real book or the scanned test document fail. Not tried yet. |
 | Partial OCR | Successful pages are searchable; the book is flagged as partial (addendum, E3). |
 | Markdown review | None in the first milestone: an imported book is searchable without review or approval (E5). |
 | Build order | Agent on synthetic text, then the real book, then the web interface (E8). DevUI is no longer required (2026-12-30); Microsoft Agent Framework stays. |
@@ -109,9 +110,9 @@ indexes), no secret, no personal data. Each user imports their own copy.
   prototype before the decided build order, then a cockpit prototype and one NPC path end to
   end after it.
 - Automatic links stay visible and can be undone; doubts are gathered at the end of a story.
-- Technical candidates: Meilisearch, Docling (in its own `docling-serve` container, called over
-  HTTP), Foundry as the first configurable model profile. For storage and search, PostgreSQL
-  with Meilisearch is to be compared with PostgreSQL with pgvector. None was assembled or tested.
+- Technical candidates: Meilisearch, Foundry as the first configurable model profile. For storage
+  and search, PostgreSQL with Meilisearch is to be compared with PostgreSQL with pgvector. None
+  was assembled or tested.
 - Sheet safety: an unfound value shows « non trouvé », the original page image is the check,
   and a manual correction survives a new extraction.
 - The recommended option of each open choice from C1 to C14, in the table below.
@@ -177,6 +178,8 @@ before card extraction).
   topic of its own, outside the first milestone
   ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)).
 - The first book has selectable text, so testing OCR needs a scanned test document.
+- The TesseractOCR package ships the Linux OCR libraries without their other native
+  dependencies, so the project's container image has to provide them (not tried).
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is

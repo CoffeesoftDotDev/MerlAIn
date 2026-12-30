@@ -2,7 +2,7 @@
 title: "MerlAIn - Addendum d'exigences : premier jalon mono-utilisateur"
 description: Exigences exprimées le 2026-12-29, en complément du PRD livre de règles. Brouillon non approuvé.
 status: draft
-version: 0.5.6
+version: 0.5.7
 parent_prd: merlain-rulebook-mvp
 created_date: 2026-12-29
 review_status: pending
@@ -116,7 +116,7 @@ Les ADR 0001 à 0004 sont **acceptés** depuis le 2026-12-30.
 | --- | --- | --- | --- | --- |
 | 1 | Stockage et recherche documentaire pour le RAG | — | PostgreSQL + Meilisearch (candidat prioritaire du prototype) à comparer à PostgreSQL + pgvector | Le code définitif |
 | 2 | Modèles et embeddings | — | Choisi : embeddings locaux par défaut, LLM distant configurable ; les modèles restent à choisir | Le prototype |
-| 3 | Imports résilients et OCR | — | Besoins cadrés, OCR inclus au premier jalon ; Docling (conteneur `docling-serve`, appelé en HTTP) et un suivi des tâches dans PostgreSQL sont des pistes ; sans Dapr au premier jalon (ADR 0003) | Le code d'import |
+| 3 | Imports résilients et OCR | — | Besoins cadrés, OCR inclus au premier jalon. Choisi le 2026-12-30 : bibliothèques .NET (PdfPig pour le texte, PDFtoImage pour rendre les pages scannées, TesseractOCR pour l'OCR), Docling en repli si les essais sur le vrai livre ou sur le document scanné de test échouent. Le suivi des tâches dans PostgreSQL reste une piste ; sans Dapr au premier jalon (ADR 0003) | Le code d'import |
 | 4 | Stockage S3 | [0001](../../planning/adrs/0001-stockage-objet-s3.md) | Accepté : API S3 configurable, Garage fourni par défaut | Le premier Docker Compose qui embarque le stockage objet |
 | 5 | Authentification | [0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) | Accepté : compte local, HTTPS par le reverse proxy de l'opérateur | Tout accès réseau, dont la tablette au premier jalon |
 | 6 | Langage, interface, agent et MCP | — | Choisi le 2026-12-29 : .NET pour l'agent et le backend, React et Vite pour l'interface ; le PRD demande Agent Framework et MCP | Le code applicatif |
