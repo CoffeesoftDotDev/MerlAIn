@@ -51,7 +51,8 @@ requirement_id_prefixes:
 > | Markdown review and approval before activation (FR-MVP-002, FR-MVP-003, AC-MVP-006) | No review or approval (E5) |
 > | DevUI and a synthetic corpus as the first technical milestone (CON-MVP-001) | Also PDF import, OCR and a web interface: the agent on synthetic text, then the real book, then the web interface (E8). DevUI is no longer required wherever this PRD names it (2026-12-30) |
 > | Microsoft Foundry endpoint (CON-MVP-006) | The remote LLM is configurable; Foundry is one profile (E11) |
-> | Docling as the PDF conversion candidate (sections 9 and 10) | .NET libraries: PdfPig, PDFtoImage and TesseractOCR, with Docling as the fallback ([addendum, section 5](merlain-rulebook-mvp-requirements-addendum.md#5-décisions-darchitecture), 2026-12-30). PdfPig produces neither Markdown nor tables: the Markdown output, the H2/H3 detection (CON-MVP-005) and the table handling are to be written |
+> | Docling as the PDF conversion candidate (sections 9 and 10) | .NET libraries: PdfPig and PDFtoImage, with the Tesseract command-line tool for OCR and Docling as the fallback ([addendum, section 5](merlain-rulebook-mvp-requirements-addendum.md#5-décisions-darchitecture), 2026-12-30). As built (2026-12-31), the importer writes Markdown; tables have no dedicated handling |
+> | H2/H3 sections (CON-MVP-005) | Passages split at H1 to H3, keeping the three titles on each indexed passage |
 
 ## 1. Resume et autorite
 

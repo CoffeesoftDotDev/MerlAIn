@@ -43,10 +43,33 @@ or a tunnel, or use a trusted network with the app port filtered to the proxy. C
 proxy's direct address as trusted so forwarded headers from other sources are ignored. Do not
 expose the app over plain HTTP or publish internal services.
 
-The model endpoint is optional. Without it, rulebook consultation and retrieved passages remain
-available without generated interpretation. Meilisearch may download its multilingual embedding
-model when semantic search is first initialized. `Model__TurnTimeoutSeconds` (default 120) bounds
-one model turn; past it, the retrieved passages are shown.
+Meilisearch may download its multilingual embedding model when semantic search is first
+initialized. Where `npm` or NuGet public feeds are unreachable from the build, set `NPM_REGISTRY`
+or `NUGET_SOURCE` to your mirror before building.
+
+### Remote model (optional)
+
+Without a model, rulebook consultation and retrieved passages remain available without generated
+interpretation. To enable it, set these in `.env`, then run `docker compose up -d`:
+
+| Variable | Value |
+| --- | --- |
+| `MODEL_ENDPOINT` | OpenAI-compatible base URL. For Azure OpenAI: `https://<resource>.openai.azure.com/openai/v1/` |
+| `MODEL_NAME` | Model name. For Azure OpenAI: the deployment name |
+| `MODEL_API` | `responses` (default) or `chat` |
+| `MODEL_API_KEY` | API key, or leave empty and use an application registration |
+| `MODEL_TENANT_ID`, `MODEL_CLIENT_ID`, `MODEL_CLIENT_SECRET` | Application registration with access to the model resource |
+| `MODEL_SCOPE` | Token scope, `https://ai.azure.com/.default` by default |
+
+The model receives your questions and retrieved book excerpts. The agent splits a question into up
+to four searches in one tool call, and the answer lists the queries it ran.
+`Model__TurnTimeoutSeconds` (default 120) bounds one model turn; past it, the retrieved passages
+are shown.
+
+Conversations are not stored: they stay in server memory for the sign-in session and disappear at
+sign-out, session expiry or restart.
+
+### Indexing
 
 ## Agent diagnostics
 
@@ -100,6 +123,10 @@ npm run build
 
 GitHub Actions runs these checks for pushes and pull requests. `podman compose` can be used instead
 of `docker compose`.
+
+The app image installs Tesseract. To run the API on the host instead, install Tesseract with the
+`fra` and `eng` language data on `PATH`, or set `Import__TesseractPath`; without it, the OCR test
+is skipped.
 
 ## Persistent data
 

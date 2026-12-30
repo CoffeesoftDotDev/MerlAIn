@@ -110,19 +110,21 @@ La gestion des doublons (AC-MVP-003) et la conservation de la révision précéd
 
 ## 5. Décisions d'architecture
 
-Les ADR 0001 à 0005 sont **acceptés** depuis le 2026-12-30.
+Les ADR 0001 à 0005 sont **acceptés** depuis le 2026-12-30, les ADR 0006 à 0008 depuis le
+2026-12-31.
 
 | Sujet | Intitulé | ADR | État | Nécessaire avant |
 | --- | --- | --- | --- | --- |
 | 1 | Stockage et recherche documentaire pour le RAG | — | PostgreSQL + Meilisearch (candidat prioritaire du prototype) à comparer à PostgreSQL + pgvector | Le code définitif |
 | 2 | Modèles et embeddings | — | Choisi : embeddings locaux par défaut, LLM distant configurable ; les modèles restent à choisir | Le prototype |
-| 3 | Imports résilients et OCR | — | Besoins cadrés, OCR inclus au premier jalon. Choisi le 2026-12-30 : bibliothèques .NET (PdfPig pour le texte, PDFtoImage pour rendre les pages scannées, TesseractOCR pour l'OCR), Docling en repli si les essais sur le vrai livre ou sur le document scanné de test échouent. Le suivi des tâches dans PostgreSQL reste une piste ; sans Dapr au premier jalon (ADR 0003) | Le code d'import |
+| 3 | Imports résilients et OCR | [0008](../../planning/adrs/0008-import-pdf-et-decoupage-par-titres.md) (extraction, OCR, découpage) | Extraction, OCR et découpage acceptés. Besoins cadrés, OCR inclus au premier jalon. Choisi le 2026-12-30 : bibliothèques .NET (PdfPig pour le texte, PDFtoImage pour rendre les pages scannées, TesseractOCR pour l'OCR), Docling en repli si les essais sur le vrai livre ou sur le document scanné de test échouent. À la réalisation (2026-12-31), l'OCR appelle l'outil en ligne de commande Tesseract installé dans l'image de l'application, à la place du paquet TesseractOCR. Le suivi des tâches dans PostgreSQL reste une piste ; sans Dapr au premier jalon (ADR 0003) | Le code d'import |
 | 4 | Stockage S3 | [0001](../../planning/adrs/0001-stockage-objet-s3.md) | Accepté : API S3 configurable, Garage fourni par défaut | Le premier Docker Compose qui embarque le stockage objet |
 | 5 | Authentification | [0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) | Accepté : compte local, HTTPS par le reverse proxy de l'opérateur | Tout accès réseau, dont la tablette au premier jalon |
-| 6 | Langage, interface, agent et MCP | — | Choisi le 2026-12-29 : .NET pour l'agent et le backend, React et Vite pour l'interface ; le PRD demande Agent Framework et MCP | Le code applicatif |
+| 6 | Langage, interface, agent et MCP | [0007](../../planning/adrs/0007-retrieval-agentique-multi-intention.md) (retrieval par l'agent) | Choisi le 2026-12-29 : .NET pour l'agent et le backend, React et Vite pour l'interface ; le PRD demande Agent Framework et MCP. Découpage de la question en intentions : accepté | Le code applicatif |
 | 7 | Déploiement, secrets et sauvegarde | [0004](../../planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) (sauvegarde) | Sauvegarde acceptée : à la charge de l'hôte, sans outil ni procédure ; méthodologie à traiter plus tard, hors jalon 1 ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)). Déploiement : Docker Compose demandé (LOC-18) ; gestion des secrets sans ADR | L'import de données réelles et le déploiement du premier jalon |
 | 8 | Communications internes | [0003](../../planning/adrs/0003-communications-internes-dapr.md) | Accepté : Dapr comme cible, introduit après le premier jalon | Les fondations du parcours campagne |
 | 9 | API et clients (web, CLI, MCP) | [0005](../../planning/adrs/0005-api-first.md) | Accepté : toute capacité est une opération de l'API HTTP, décrite par un contrat OpenAPI | Une CLI ou un MCP ciblé |
+| 10 | Conservation des conversations | [0006](../../planning/adrs/0006-conversations-limitees-a-la-session.md) | Accepté : en mémoire, le temps de la session de connexion | — |
 
 Redis (cache et publication/abonnement) reste une piste : sans lui, les imports et leur suivi
 continueraient en mode dégradé, sans cache ni notifications en temps réel. GraphRAG n'a pas

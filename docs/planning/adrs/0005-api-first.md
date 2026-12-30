@@ -54,7 +54,7 @@ success_criteria:
 related:
   - path: docs/planning/adrs/0002-protection-acces-comptes-locaux.md
     relation: influenced-by
-    note: "Cookie de session et commandes hôte --admin-* ; l'accès des clients non navigateur reste à décider (ADR 0006 prévu)."
+    note: "Cookie de session et commandes hôte --admin-* ; l'accès des clients non navigateur reste à décider dans un ADR à venir."
   - path: docs/planning/adrs/0003-communications-internes-dapr.md
     relation: influenced-by
     note: "Interface interne et tests de contrat entre services ; cet ADR couvre la surface HTTP offerte aux clients."
@@ -161,7 +161,7 @@ sous-décisions S1 à S3 (option a) puis accepté l'ADR le 2026-12-30.
 |---------------|-------------|-----------------------|
 | **S1. Contrat** | Document OpenAPI généré par le code avec la prise en charge intégrée d'ASP.NET Core (`Microsoft.AspNetCore.OpenApi`), instantané versionné sous `contracts/` (sous-dossier fixé à l'implémentation), test de dérive en CI | Contrat écrit à la main d'abord : double maintenance pour un seul développeur. Pas de contrat formel : CLI et MCP écrits à la main, dérive silencieuse. |
 | **S2. Versions** | `/api/v1` dès maintenant ; ajouts compatibles dans la même version, rupture = `/api/v2` avec note de migration (découverte § 4.4) | Sans version jusqu'à la première rupture : la rupture casserait des clients déjà écrits. |
-| **S3. Accès non navigateur** | Jetons d'accès personnels (opaques, hachés, révocables, créés par l'API), décidés dans un ADR 0006 avant le premier client CLI ou MCP | Cookie de session seulement : mot de passe gardé côté client et session qui expire, peu adapté à un MCP non interactif. À trancher au premier client : accès improvisé sous pression. |
+| **S3. Accès non navigateur** | Jetons d'accès personnels (opaques, hachés, révocables, créés par l'API), décidés dans un ADR à venir avant le premier client CLI ou MCP | Cookie de session seulement : mot de passe gardé côté client et session qui expire, peu adapté à un MCP non interactif. À trancher au premier client : accès improvisé sous pression. |
 
 Cet ADR ne crée ni CLI ni serveur MCP et ne décide pas du mécanisme de jetons : il impose
 seulement qu'il soit décidé avant le premier client non navigateur.
@@ -177,7 +177,7 @@ seulement qu'il soit décidé avant le premier client non navigateur.
    ([issues #21](https://github.com/CoffeesoftDotDev/MerlAIn/issues/21) et
    [#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22)).
 3. Passer les routes en `/api/v1` : interface, tests, README.
-4. Décider du mécanisme d'accès non navigateur (ADR 0006) avant le premier client.
+4. Décider du mécanisme d'accès non navigateur (un ADR à venir) avant le premier client.
 5. Ajouter les gardes : l'interface n'appelle que des routes du contrat ; toute opération du
    contrat exige l'authentification, hors santé, connexion et état de session.
 6. Écrire une courte page « écrire un client » et trancher le sort de `--replay` (opération de
@@ -203,7 +203,7 @@ flowchart LR
 - Positif : la recherche dans les livres devient utilisable et testable sans passer par une
   conversation.
 - Neutre : les commandes `--admin-*` restent hors API ; l'accès des clients non navigateur est
-  renvoyé à l'ADR 0006.
+  renvoyé à un ADR à venir.
 - Négatif : un contrat à relire à chaque changement d'API ; sa forme découle du code (S1).
 - Négatif : du travail d'API passe avant les clients : opération de recherche, réponses nommées,
   métadonnées OpenAPI, renommage des routes (interface, tests, README).
@@ -271,7 +271,7 @@ flowchart LR
 |--------|-------------|
 | Le contrat dérive du code ou n'est plus relu | Instantané versionné et test de dérive en CI ; relecture dans la pull request. |
 | Une capacité réapparaît hors de l'API (interface, commande hôte) | Règle de revue, exceptions listées, test « l'interface n'appelle que des routes du contrat ». |
-| Un client non navigateur est lancé avant le mécanisme d'accès | ADR 0006 requis avant le premier client ; aucun client non navigateur n'est publié d'ici là. |
+| Un client non navigateur est lancé avant le mécanisme d'accès | ADR dédié requis avant le premier client ; aucun client non navigateur n'est publié d'ici là. |
 | Le passage à `/api/v1` casse un client existant | Aucun client externe n'existe encore ; interface, tests et README migrent dans la même pull request. |
 | Un serveur MCP ou une CLI exposés élargissent la surface d'attaque | Optionnels, jamais ouverts publiquement par défaut, lecture seule par défaut, aucun accès direct aux données, portée appliquée par l'API. |
 | Un contrat v1 conçu trop vite fige un mauvais choix | Ajouts compatibles dans la version ; rupture = nouvelle version majeure avec note de migration. |
@@ -295,6 +295,21 @@ l'introduction des contrats du parcours campagne
 - Commandes hôte `--admin-*` et `--replay` : exceptions listées.
 
 ## More Information
+
+### Mise en œuvre au 2026-12-31
+
+La décision ne change pas. Des travaux induits :
+
+- 1, contrat publié : `contracts/openapi/merlain-api-v1.json` et test de dérive `ContractTests` ;
+- 2, recherche : `POST /api/v1/search` et l'outil `search_rules` partagent le même service. L'outil
+  MCP tourne dans le processus de l'application, ce n'est pas un client externe de l'API (voir
+  l'[ADR 0007](0007-retrieval-agentique-multi-intention.md)) ;
+- 3, routes passées en `/api/v1` ;
+- 4, accès non navigateur : **reste à décider** ;
+- 5, gardes : test web `contract.test.ts` et test `Every_operation_requires_a_session` ;
+- 6, page [« écrire un client »](../../api/ecrire-un-client.md) ; `--replay` reste un outil hôte.
+
+### Références
 
 - Génération OpenAPI intégrée à ASP.NET Core : OpenAPI 3.1 à partir de .NET 10, génération possible
   à la compilation, `operationId` des API minimales via `WithName()`
