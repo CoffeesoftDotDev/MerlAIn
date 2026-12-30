@@ -66,10 +66,6 @@ public sealed class BookImporter(
 
             await CompleteAsync(book, ct);
         }
-        catch (ExtractorUnavailableException ex)
-        {
-            await FailAsync(book, $"{ex.Message} Relancez l'import quand il répond.", ct);
-        }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw; // Stays "Processing" and resumes at the next start.
@@ -117,7 +113,7 @@ public sealed class BookImporter(
             var text = await extractor.ExtractAsync(input, book.ForceOcr, ct);
             return new BookPage { BookId = book.Id, PageNumber = number, Text = text };
         }
-        catch (Exception ex) when (ex is not (ExtractorUnavailableException or OperationCanceledException or OutOfMemoryException))
+        catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
         {
             logger.LogWarning(ex, "Page {Page} of book {BookId} failed.", number, book.Id);
             return new BookPage { BookId = book.Id, PageNumber = number, Failed = true, Error = ex.Message };
@@ -146,14 +142,14 @@ public sealed class BookImporter(
     private async Task CompleteAsync(Book book, CancellationToken ct)
     {
         var pages = await db.BookPages.Where(p => p.BookId == book.Id)
-            .Select(p => new { p.PageNumber, p.Failed, HasText = p.Text != "" })
+            .Select(p => new { p.PageNumber, p.Failed, p.Error, HasText = p.Text != "" })
             .ToListAsync(ct);
         var failed = pages.Where(p => p.Failed).Select(p => p.PageNumber).Order().ToList();
 
         if (failed.Count == pages.Count)
         {
             book.Status = BookStatus.Failed;
-            book.Error = "Aucune page n'a pu être lue.";
+            book.Error = $"Aucune page n'a pu être lue. {pages.FirstOrDefault(p => p.Failed)?.Error}".TrimEnd();
         }
         else if (failed.Count > 0)
         {

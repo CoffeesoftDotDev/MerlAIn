@@ -55,19 +55,10 @@ services.AddRateLimiter(o =>
 
 // Books: storage, extraction and background import.
 services.AddSingleton<IBookFileStore, S3BookFileStore>();
-var import = configuration.GetSection("Import").Get<ImportOptions>() ?? new ImportOptions();
-if (import.Extractor.Equals("text", StringComparison.OrdinalIgnoreCase))
-{
-    services.AddSingleton<IPageTextExtractor, TextLayerExtractor>();
-}
-else
-{
-    services.AddHttpClient<IPageTextExtractor, DoclingExtractor>(client =>
-    {
-        client.BaseAddress = new Uri(import.DoclingUrl.TrimEnd('/') + "/");
-        client.Timeout = TimeSpan.FromSeconds(import.PageTimeoutSeconds);
-    });
-}
+#pragma warning disable CA1416 // PDFium ships for Windows, Linux and macOS.
+services.AddSingleton<IOcrEngine, TesseractOcrEngine>();
+#pragma warning restore CA1416
+services.AddSingleton<IPageTextExtractor, PdfPageExtractor>();
 
 services.AddSingleton<BookImportQueue>();
 services.AddScoped<BookImporter>();
@@ -156,11 +147,11 @@ app.UseRateLimiter();
 app.MapAuthEndpoints();
 app.MapBookEndpoints();
 app.MapConversationEndpoints();
-app.MapGet("/api/status", (IOptions<ModelOptions> model, IOptions<ImportOptions> options) => new
+app.MapGet("/api/status", (IOptions<ModelOptions> model, IOcrEngine ocr) => new
 {
     modelConfigured = model.Value.IsConfigured,
     modelName = model.Value.IsConfigured ? model.Value.Name : null,
-    ocr = !options.Value.Extractor.Equals("text", StringComparison.OrdinalIgnoreCase),
+    ocr = ocr.IsAvailable,
 });
 app.Map("/api/{**rest}", () => Results.NotFound());
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();

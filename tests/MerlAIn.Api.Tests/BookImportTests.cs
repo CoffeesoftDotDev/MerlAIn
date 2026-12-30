@@ -70,15 +70,35 @@ public class BookImportTests
     }
 
     [Fact]
-    public async Task A_scanned_page_without_ocr_service_is_reported()
+    public async Task Only_scanned_pages_go_through_ocr_unless_forced()
     {
         using var factory = new ApiFactory();
         var client = await factory.SignedInClientAsync();
 
         var id = await UploadAsync(client, Pdfs.Make(PageOne, ""));
-        var book = await WaitForAsync(client, id, "Partial");
+        await WaitForAsync(client, id, "Ready");
 
-        Assert.Contains("2", book.GetProperty("error").GetString());
+        Assert.Equal(1, factory.Ocr.Calls);
+        Assert.Contains(factory.Search.Indexed.Values, s => s.Page == 2 && s.Text.Contains("numérisée"));
+
+        var retry = await client.PostAsJsonAsync($"/api/books/{id}/retry", new { forceOcr = true });
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        await WaitForAsync(client, id, "Ready");
+        Assert.Equal(3, factory.Ocr.Calls);
+    }
+
+    [Fact]
+    public async Task A_scanned_page_without_tesseract_is_reported()
+    {
+        using var factory = new ApiFactory();
+        factory.Ocr.Read = () => throw new InvalidOperationException("Tesseract n'est pas installé.");
+        var client = await factory.SignedInClientAsync();
+
+        var partial = await WaitForAsync(client, await UploadAsync(client, Pdfs.Make(PageOne, "")), "Partial");
+        Assert.Contains("2", partial.GetProperty("error").GetString());
+
+        var failed = await WaitForAsync(client, await UploadAsync(client, Pdfs.Make("")), "Failed");
+        Assert.Contains("Tesseract", failed.GetProperty("error").GetString());
     }
 
     [Fact]
@@ -95,25 +115,6 @@ public class BookImportTests
         extractor.Calls.Clear();
         var retry = await client.PostAsJsonAsync($"/api/books/{id}/retry", new { forceOcr = false });
         Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
-
-        await WaitForAsync(client, id, "Ready");
-        Assert.Equal([2], extractor.Calls);
-    }
-
-    [Fact]
-    public async Task An_unavailable_extractor_stops_the_import_and_retry_resumes_it()
-    {
-        var extractor = new ScriptedExtractor { UnavailableFromPage = 2 };
-        using var factory = WithExtractor(extractor);
-        var client = await factory.SignedInClientAsync();
-
-        var id = await UploadAsync(client, Pdfs.Make(PageOne, PageTwo));
-        var book = await WaitForAsync(client, id, "Failed");
-        Assert.Contains("Relancez", book.GetProperty("error").GetString());
-
-        extractor.UnavailableFromPage = 0;
-        extractor.Calls.Clear();
-        await client.PostAsJsonAsync($"/api/books/{id}/retry", new { forceOcr = false });
 
         await WaitForAsync(client, id, "Ready");
         Assert.Equal([2], extractor.Calls);
@@ -194,17 +195,11 @@ public class BookImportTests
     private sealed class ScriptedExtractor : IPageTextExtractor
     {
         public int FailPage { get; set; }
-        public int UnavailableFromPage { get; set; }
         public List<int> Calls { get; } = [];
 
         public Task<string> ExtractAsync(PageInput page, bool forceOcr, CancellationToken ct = default)
         {
             Calls.Add(page.PageNumber);
-            if (UnavailableFromPage > 0 && page.PageNumber >= UnavailableFromPage)
-            {
-                throw new ExtractorUnavailableException("docling ne répond pas.");
-            }
-
             return page.PageNumber == FailPage
                 ? throw new InvalidOperationException("page illisible")
                 : Task.FromResult($"## Page {page.PageNumber}\n\nTexte de la page {page.PageNumber}.");

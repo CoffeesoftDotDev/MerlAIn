@@ -20,17 +20,24 @@ public sealed class StorageOptions
     public string Bucket { get; set; } = "merlain";
     public string AccessKey { get; set; } = "";
     public string SecretKey { get; set; } = "";
+
+    /// <summary>Uses path-style bucket addressing, enabled by default for Garage.</summary>
+    public bool ForcePathStyle { get; set; } = true;
 }
 
 /// <summary>PDF import settings.</summary>
 public sealed class ImportOptions
 {
-    /// <summary>"docling" (OCR and layout) or "text" (selectable text only, no OCR).</summary>
-    public string Extractor { get; set; } = "docling";
-    public string DoclingUrl { get; set; } = "http://localhost:5001";
     public int MaxFileMegabytes { get; set; } = 500;
-    public string OcrLanguages { get; set; } = "fr,en";
-    public int PageTimeoutSeconds { get; set; } = 600;
+
+    /// <summary>Tesseract executable used for scanned pages.</summary>
+    public string TesseractPath { get; set; } = "tesseract";
+
+    /// <summary>Tesseract language codes joined with "+".</summary>
+    public string OcrLanguages { get; set; } = "fra+eng";
+
+    public int OcrDpi { get; set; } = 300;
+    public int PageTimeoutSeconds { get; set; } = 300;
 }
 
 /// <summary>Meilisearch settings (first retrieval option, issue #22 compares before the final choice).</summary>

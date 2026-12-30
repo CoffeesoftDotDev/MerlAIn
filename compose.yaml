@@ -1,0 +1,95 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-merlain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-merlain}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.60.2
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?Set MEILI_MASTER_KEY in .env}
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - meilisearch_data:/meili_data
+
+  garage:
+    image: dxflrs/garage:v2.6.0
+    restart: unless-stopped
+    entrypoint: ["/garage"]
+    command: ["server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_CONFIG_FILE: /etc/garage.toml
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?Set GARAGE_RPC_SECRET in .env}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?Set GARAGE_ADMIN_TOKEN in .env}
+      GARAGE_DEFAULT_ACCESS_KEY: ${GARAGE_DEFAULT_ACCESS_KEY:?Set GARAGE_DEFAULT_ACCESS_KEY in .env}
+      GARAGE_DEFAULT_SECRET_KEY: ${GARAGE_DEFAULT_SECRET_KEY:?Set GARAGE_DEFAULT_SECRET_KEY in .env}
+      GARAGE_DEFAULT_BUCKET: ${GARAGE_DEFAULT_BUCKET:-merlain}
+    volumes:
+      - ./infra/garage/garage.toml:/etc/garage.toml:ro
+      - garage_metadata:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
+      - garage_snapshots:/var/lib/garage/snapshots
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org/}
+        NUGET_SOURCE: ${NUGET_SOURCE:-https://api.nuget.org/v3/index.json}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__MerlAIn: Host=postgres;Port=5432;Database=${POSTGRES_DB:-merlain};Username=${POSTGRES_USER:-merlain};Password=${POSTGRES_PASSWORD}
+      Auth__AllowHttpLocalhost: "true"
+      Auth__TrustedProxies: ${MERLAIN_TRUSTED_PROXIES:-}
+      Storage__Endpoint: ${MERLAIN_S3_ENDPOINT:-http://garage:3900}
+      Storage__Region: ${MERLAIN_S3_REGION:-garage}
+      Storage__Bucket: ${MERLAIN_S3_BUCKET:-merlain}
+      Storage__AccessKey: ${MERLAIN_S3_ACCESS_KEY:?Set MERLAIN_S3_ACCESS_KEY in .env}
+      Storage__SecretKey: ${MERLAIN_S3_SECRET_KEY:?Set MERLAIN_S3_SECRET_KEY in .env}
+      Storage__ForcePathStyle: ${MERLAIN_S3_FORCE_PATH_STYLE:-true}
+      Search__Url: http://meilisearch:7700
+      Search__ApiKey: ${MEILI_MASTER_KEY}
+      Model__Endpoint: ${MODEL_ENDPOINT:-}
+      Model__Name: ${MODEL_NAME:-}
+      Model__Api: ${MODEL_API:-responses}
+      Model__ApiKey: ${MODEL_API_KEY:-}
+      Model__TenantId: ${MODEL_TENANT_ID:-}
+      Model__ClientId: ${MODEL_CLIENT_ID:-}
+      Model__ClientSecret: ${MODEL_CLIENT_SECRET:-}
+      Model__Scope: ${MODEL_SCOPE:-https://ai.azure.com/.default}
+    ports:
+      - "${MERLAIN_BIND:-127.0.0.1}:${MERLAIN_PORT:-5080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      meilisearch:
+        condition: service_started
+      garage:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 4s
+      start_period: 45s
+      retries: 3
+
+volumes:
+  postgres_data:
+  meilisearch_data:
+  garage_metadata:
+  garage_data:
+  garage_snapshots:

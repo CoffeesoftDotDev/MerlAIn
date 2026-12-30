@@ -1,0 +1,14 @@
+.git
+.github
+.copilot-tracking
+.env
+.env.*
+**/node_modules
+**/bin
+**/obj
+**/dist
+tests
+docs
+prototypes
+*.log
+*.user

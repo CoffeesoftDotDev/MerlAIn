@@ -29,12 +29,12 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeFileStore Files { get; } = new();
     public FakeSearch Search { get; } = new();
     public FakeChatClient Chat { get; } = new();
+    public FakeOcr Ocr { get; } = new();
     public ManualClock Clock { get; } = new();
 
     public Dictionary<string, string> Settings { get; } = new()
     {
         ["Auth:AllowHttpLocalhost"] = "true",
-        ["Import:Extractor"] = "text",
         ["Model:Endpoint"] = "",
         ["Model:Name"] = "",
     };
@@ -67,6 +67,8 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ISectionSearch>(Search);
             services.RemoveAll<IChatClient>();
             services.AddSingleton<IChatClient>(Chat);
+            services.RemoveAll<IOcrEngine>();
+            services.AddSingleton<IOcrEngine>(Ocr);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
             Services_?.Invoke(services);
@@ -122,8 +124,71 @@ internal sealed class FakeFileStore : IBookFileStore
     public async Task SaveAsync(string key, string filePath, CancellationToken ct = default) =>
         Objects[key] = await File.ReadAllBytesAsync(filePath, ct);
 
+    public Task SaveMultipartAsync(string key, string filePath, CancellationToken ct = default) =>
+        SaveAsync(key, filePath, ct);
+
     public Task DownloadAsync(string key, string destinationPath, CancellationToken ct = default) =>
         File.WriteAllBytesAsync(destinationPath, Objects[key], ct);
+
+    public Task DownloadRangeAsync(
+        string key,
+        long start,
+        long end,
+        string destinationPath,
+        CancellationToken ct = default) =>
+        File.WriteAllBytesAsync(
+            destinationPath,
+            Objects[key].Skip((int)start).Take((int)(end - start + 1)).ToArray(),
+            ct);
+
+    public Task<BookFileMetadata?> GetMetadataAsync(string key, CancellationToken ct = default) =>
+        Task.FromResult<BookFileMetadata?>(
+            Objects.TryGetValue(key, out var contents)
+                ? new BookFileMetadata(contents.LongLength, "application/pdf", null, DateTime.UtcNow)
+                : null);
+
+    public Task<bool> BucketExistsAsync(CancellationToken ct = default) => Task.FromResult(true);
+
+    public Task DeleteAsync(string key, CancellationToken ct = default)
+    {
+        Objects.Remove(key);
+        return Task.CompletedTask;
+    }
+
+    public Task<BookFilePage> ListAsync(
+        string? prefix = null,
+        string? continuationToken = null,
+        int maxKeys = 1000,
+        CancellationToken ct = default)
+    {
+        var matches = Objects.Keys
+            .Where(key => (prefix is null || key.StartsWith(prefix, StringComparison.Ordinal))
+                && (continuationToken is null || string.CompareOrdinal(key, continuationToken) > 0))
+            .Order(StringComparer.Ordinal)
+            .Take(maxKeys + 1)
+            .ToArray();
+        var truncated = matches.Length > maxKeys;
+        var page = matches.Take(maxKeys)
+            .Select(key => new BookFileEntry(key, Objects[key].LongLength, null, DateTime.UtcNow))
+            .ToArray();
+        var next = truncated ? page[^1].Key : null;
+        return Task.FromResult(new BookFilePage(page, truncated, next));
+    }
+}
+
+internal sealed class FakeOcr : IOcrEngine
+{
+    public bool IsAvailable { get; set; } = true;
+
+    public Func<string> Read { get; set; } = () => "Texte reconnu sur la page numérisée.";
+
+    public int Calls { get; private set; }
+
+    public Task<string> ReadAsync(byte[] singlePagePdf, CancellationToken ct = default)
+    {
+        Calls++;
+        return Task.FromResult(Read());
+    }
 }
 
 internal sealed class FakeSearch : ISectionSearch
