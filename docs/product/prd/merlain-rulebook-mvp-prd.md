@@ -43,7 +43,7 @@ requirement_id_prefixes:
 >
 > | This PRD says | First milestone |
 > | --- | --- |
-> | Single trusted machine, no authentication, no remote access (CON-MVP-004, NFR-MVP-001) | Tablet access over the local network, one local account behind the operator's HTTPS proxy (E1; [ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md), proposed) |
+> | Single trusted machine, no authentication, no remote access (CON-MVP-004, NFR-MVP-001) | Tablet access over the local network, one local account behind the operator's HTTPS proxy (E1; [ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md)) |
 > | Parsing, index and retrieval on the local installation (CON-MVP-003) | Self-hosted services elsewhere on the local network may be required (E2) |
 > | A failed OCR page blocks activation (AC-MVP-005) | Successful pages are searchable and the book is flagged as partial (E3) |
 > | Markdown review and approval before activation (FR-MVP-002, FR-MVP-003, AC-MVP-006) | No review or approval (E5) |

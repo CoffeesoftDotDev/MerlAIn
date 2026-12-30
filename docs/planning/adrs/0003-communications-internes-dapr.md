@@ -2,8 +2,9 @@
 id: "0003"
 title: "Communications internes : Dapr après le premier jalon"
 description: "Dapr est la cible des appels entre services ; le premier jalon utilise HTTP direct."
-status: proposed
+status: accepted
 proposed_date: "2026-12-29"
+accepted_date: "2026-12-30"
 deciders:
   - Propriétaire du projet
 affected_components:
@@ -87,7 +88,7 @@ fondations sont suivies dans l'[issue #28](https://github.com/CoffeesoftDotDev/M
 
 ## Decision Outcome
 
-Option proposée : **1**, choisie par le propriétaire du projet.
+Option retenue : **1**, choisie par le propriétaire du projet.
 
 | Critère | 1. Plus tard | 2. Dès le jalon 1 | 3. Profil optionnel | 4. Jamais |
 |---------|--------------|-------------------|---------------------|-----------|
@@ -112,7 +113,7 @@ Option proposée : **1**, choisie par le propriétaire du projet.
 - Pas de pub/sub, d'acteurs ni d'événements sans consommateur asynchrone identifié.
 - Dapr ne décide d'aucune autorisation ; aucun port Dapr publié sur l'hôte.
 - La base de données, la recherche et le stockage objet (ADR 0001) sont appelés avec leurs
-  protocoles natifs. Cette limite est à confirmer lors de la relecture.
+  protocoles natifs.
 
 ```mermaid
 flowchart LR
@@ -190,7 +191,7 @@ appelant ; un validateur de jetons `jwks` serait à ajouter.
 |--------|-------------|
 | La bascule n'a jamais lieu ou coûte trop cher | Déclencheur lié aux fondations du parcours campagne ; interface interne dès le jalon 1. |
 | Un besoin d'import résilient pousse vers Dapr Workflow dès le jalon 1 | L'ADR des imports ne le suppose pas ; le retenir oblige à réviser cette décision. |
-| Un conteneur compromis intercepte le trafic en clair du réseau partagé | Durcissement proposé : retirer la capacité `NET_RAW` (`cap_drop`). |
+| Un conteneur compromis intercepte le trafic en clair du réseau partagé | Risque accepté pour un usage local sur un seul hôte ; aucun durcissement supplémentaire. |
 
 ## Rollback / Exit Strategy
 
@@ -209,4 +210,4 @@ Avant la bascule, il suffit de ne pas introduire Dapr. Après, l'interface inter
 - [Dapr Workflow](https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-overview/),
   à évaluer après le premier jalon.
 - Dapr est sous licence Apache-2.0 ; version v1.19.3 relevée le 2026-12-29.
-- Rédigé avec l'assistance d'une IA ; à relire avant acceptation.
+- Rédigé avec l'assistance d'une IA ; accepté le 2026-12-30 par le propriétaire du projet.

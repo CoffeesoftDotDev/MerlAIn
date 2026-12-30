@@ -91,8 +91,8 @@ priorités P1/P2 du PRD reste à faire.
 
 | Id | Écart constaté | Source comparée | À trancher |
 | --- | --- | --- | --- |
-| E1 | Le premier jalon doit être utilisable depuis une tablette, alors que le profil initial du PRD est local, limité à la machine hôte, sans authentification ni déploiement distant. L'accès réseau est désormais requis (point C4 de la reprise). | PRD CON-MVP-004 et NFR-MVP-001 ; reprise (C4) | L'[ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) (proposé) retient un compte local et le HTTPS par le reverse proxy de l'opérateur. Le PRD est à amender après acceptation ; les services internes restent non publics (NFR-MVP-002). |
-| E2 | Des services du réseau local peuvent être obligatoires, alors que le PRD décrit une installation locale stricte. | PRD CON-MVP-003 et NFR-MVP-001 | Reste à préciser quels services peuvent être distants. Protection tranchée par l'[ADR 0003](../../planning/adrs/0003-communications-internes-dapr.md) (proposé) : clair accepté sur un seul hôte Docker Compose, TLS ou tunnel au-delà. Le PRD est à amender après acceptation. |
+| E1 | Le premier jalon doit être utilisable depuis une tablette, alors que le profil initial du PRD est local, limité à la machine hôte, sans authentification ni déploiement distant. L'accès réseau est désormais requis (point C4 de la reprise). | PRD CON-MVP-004 et NFR-MVP-001 ; reprise (C4) | L'[ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) (accepté le 2026-12-30) retient un compte local et le HTTPS par le reverse proxy de l'opérateur. Le PRD reste à amender ; les services internes restent non publics (NFR-MVP-002). |
+| E2 | Des services du réseau local peuvent être obligatoires, alors que le PRD décrit une installation locale stricte. | PRD CON-MVP-003 et NFR-MVP-001 | Reste à préciser quels services peuvent être distants. Protection tranchée par l'[ADR 0003](../../planning/adrs/0003-communications-internes-dapr.md) (accepté le 2026-12-30) : clair accepté sur un seul hôte Docker Compose, TLS ou tunnel au-delà. Le PRD reste à amender. |
 | E3 | Après un échec OCR partiel, les pages réussies doivent être disponibles ; le PRD bloque l'activation de la révision. | PRD AC-MVP-005 | Tranché le 2026-12-29 : les pages réussies sont cherchables et le livre est signalé comme partiel (LOC-11). Le PRD est à amender. |
 | E4 | La bibliothèque est commune ; le PRD crée des documents privés. | PRD FR-MVP-001 | À reformuler pour le multi-utilisateur. |
 | E5 | Le PRD prévoit la relecture, la correction et l'approbation du Markdown avant activation ; la correction manuelle durable du texte OCR n'est demandée que plus tard. | PRD FR-MVP-002, FR-MVP-003 et AC-MVP-006 | Tranché le 2026-12-29 : pas au premier jalon (LOC-19). Le PRD est à amender. |
@@ -109,18 +109,18 @@ La gestion des doublons (AC-MVP-003) et la conservation de la révision précéd
 
 ## 5. Décisions d'architecture
 
-Trois ADR sont **proposés** ; aucun n'est accepté.
+Les ADR 0001 à 0003 sont **acceptés** depuis le 2026-12-30.
 
 | Sujet | Intitulé | ADR | État | Nécessaire avant |
 | --- | --- | --- | --- | --- |
 | 1 | Stockage et recherche documentaire pour le RAG | — | PostgreSQL + Meilisearch (candidat prioritaire du prototype) à comparer à PostgreSQL + pgvector | Le code définitif |
 | 2 | Modèles et embeddings | — | Choisi : embeddings locaux par défaut, LLM distant configurable ; les modèles restent à choisir | Le prototype |
 | 3 | Imports résilients et OCR | — | Besoins cadrés, OCR inclus au premier jalon ; Docling (conteneur `docling-serve`, appelé en HTTP) et un suivi des tâches dans PostgreSQL sont des pistes ; sans Dapr au premier jalon (ADR 0003) | Le code d'import |
-| 4 | Stockage S3 | [0001](../../planning/adrs/0001-stockage-objet-s3.md) | Proposé : API S3 configurable, Garage fourni par défaut | Le premier Docker Compose qui embarque le stockage objet |
-| 5 | Authentification | [0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) | Proposé : compte local, HTTPS par le reverse proxy de l'opérateur | Tout accès réseau, dont la tablette au premier jalon |
+| 4 | Stockage S3 | [0001](../../planning/adrs/0001-stockage-objet-s3.md) | Accepté : API S3 configurable, Garage fourni par défaut | Le premier Docker Compose qui embarque le stockage objet |
+| 5 | Authentification | [0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) | Accepté : compte local, HTTPS par le reverse proxy de l'opérateur | Tout accès réseau, dont la tablette au premier jalon |
 | 6 | Langage, interface, agent et MCP | — | Choisi le 2026-12-29 : .NET pour l'agent et le backend, React et Vite pour l'interface ; le PRD demande Agent Framework et MCP | Le code applicatif |
 | 7 | Déploiement, secrets et sauvegarde | — | Docker Compose demandé (LOC-18) ; secrets et sauvegarde à peine abordés | L'import de données réelles et le déploiement du premier jalon |
-| 8 | Communications internes | [0003](../../planning/adrs/0003-communications-internes-dapr.md) | Proposé : Dapr comme cible, introduit après le premier jalon | Les fondations du parcours campagne |
+| 8 | Communications internes | [0003](../../planning/adrs/0003-communications-internes-dapr.md) | Accepté : Dapr comme cible, introduit après le premier jalon | Les fondations du parcours campagne |
 
 Redis (cache et publication/abonnement) reste une piste : sans lui, les imports et leur suivi
 continueraient en mode dégradé, sans cache ni notifications en temps réel. GraphRAG n'a pas
@@ -143,7 +143,7 @@ facilement le contenu serait appréciée. **Aucun essai n'a été exécuté.**
   11.x et suivantes) limite l'usage au développement et au test non commercial, sur un seul
   nœud de 10 Tio au plus, et interdit la production, la redistribution et la connexion à un
   logiciel tiers.
-- L'[ADR 0001](../../planning/adrs/0001-stockage-objet-s3.md) (proposé) ne fournit aucun des
+- L'[ADR 0001](../../planning/adrs/0001-stockage-objet-s3.md) (accepté) ne fournit aucun des
   deux : **Garage** est l'option S3 par défaut. Un service existant reste branchable par l'API
   S3, sous réserve de sa version et de la licence de l'opérateur. Ceci n'est pas un avis
   juridique.

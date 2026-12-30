@@ -2,8 +2,9 @@
 id: "0002"
 title: "Protection de l'accès au premier jalon"
 description: "Compte local avec session serveur ; HTTPS assuré par le reverse proxy de l'opérateur."
-status: proposed
+status: accepted
 proposed_date: "2026-12-29"
+accepted_date: "2026-12-30"
 deciders:
   - Propriétaire du projet
 affected_components:
@@ -96,8 +97,8 @@ Transport :
 
 ## Decision Outcome
 
-Options proposées, choisies par le propriétaire du projet : **compte local** et **HTTPS par le
-reverse proxy de l'opérateur**.
+Options retenues par le propriétaire du projet : **compte local** et **HTTPS par le reverse proxy
+de l'opérateur**.
 
 | Authentification | Compte local | Code partagé | Déléguée seule |
 |------------------|--------------|--------------|----------------|
@@ -117,21 +118,20 @@ reverse proxy de l'opérateur**.
 - Premier jalon : **un seul compte**, sans inscription libre, invitations ni OIDC.
 - Premier administrateur créé par une action de configuration unique ; récupération par la
   commande `--admin-reset` des politiques acceptées, sans SMTP.
-- Mots de passe hachés avec Argon2id, selon les
+- Mots de passe hachés avec le `PasswordHasher` intégré à ASP.NET Core (PBKDF2-HMAC-SHA512), réglé
+  à 220 000 itérations selon les
   [recommandations OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
 - Session opaque conservée côté serveur ; cookie `HttpOnly`, `Secure`, `SameSite=Lax` ; contrôle de
-  l'origine et jeton CSRF pour les requêtes qui modifient ; révocation immédiate ; limitation des
-  tentatives de connexion.
+  l'origine pour les requêtes qui modifient, sans jeton CSRF ; aucune modification par `GET` ;
+  révocation immédiate ; limitation des tentatives de connexion.
 - Identité modélisée par couple (fournisseur, sujet) pour ajouter OIDC sans migration destructrice.
 - Au plus un port publié, lié à `127.0.0.1` par défaut et configurable si le proxy est sur une
   autre machine. Origine publique et proxys de confiance déclarés explicitement ; les en-têtes
   `X-Forwarded-*` d'une autre source sont ignorés.
-- HTTPS s'arrête au reverse proxy ; au-delà, la requête circule en HTTP. Selon l'emplacement du
-  proxy :
-  - sur le même hôte, hors conteneur : port publié sur `127.0.0.1` ;
-  - dans un conteneur du même hôte : réseau Docker partagé, aucun port publié ;
-  - sur une autre machine : tronçon chiffré (TLS ou tunnel) ou, à défaut, réseau de confiance
-    explicitement accepté par l'opérateur et port filtré pour le seul proxy.
+- HTTPS s'arrête au reverse proxy. S'il est sur une autre machine, le tronçon jusqu'à l'application
+  est chiffré (TLS ou tunnel) ou, à défaut, sur un réseau de confiance accepté par l'opérateur, avec
+  le port filtré pour le seul proxy. Le détail selon l'emplacement du proxy ira dans le guide
+  d'installation.
 - Connexion refusée sans HTTPS, sauf en développement sur `localhost`.
 
 ```mermaid
@@ -155,14 +155,17 @@ sequenceDiagram
 - Négatif : **pas de HTTPS prêt à l'emploi**. L'opérateur doit fournir un proxy et un certificat
   que la tablette accepte.
 - Négatif : le proxy et l'application doivent être configurés de façon cohérente.
-- Négatif : le projet maintient du code sensible (mots de passe, sessions, CSRF).
+- Négatif : le projet maintient du code sensible (comptes, sessions, contrôle d'origine).
+- Négatif : PBKDF2 résiste moins qu'Argon2id aux attaques par GPU ; en échange, aucune bibliothèque
+  tierce.
+- Négatif : sans jeton CSRF, la protection repose sur `SameSite=Lax` et le contrôle d'origine.
 - Négatif : le PRD livre de règles doit être amendé (CON-MVP-004, NFR-MVP-001).
 
 ### Confirmation
 
-- Tests d'intégration : accès refusé sans session, révocation, CSRF, limitation des tentatives,
-  refus de la connexion en HTTP hors `localhost`.
-- Revue de sécurité avant la première exposition sur le réseau.
+- Tests d'intégration : accès refusé sans session, révocation, refus d'une requête d'une autre
+  origine, limitation des tentatives, refus de la connexion en HTTP hors `localhost`.
+- Pas de revue de sécurité dédiée : la revue des pull requests suffit.
 
 ## Pros and Cons of the Options
 
@@ -207,7 +210,7 @@ propre proxy.
 | Usurpation des en-têtes du proxy | Liste explicite des proxys de confiance. |
 | Mot de passe et cookie lisibles entre un proxy distant et l'application | TLS ou tunnel sur ce tronçon ; à défaut, réseau de confiance et port filtré pour le seul proxy. |
 | Mot de passe deviné | Limitation des tentatives et mot de passe de longueur minimale. |
-| Défaut dans le code d'authentification | Bibliothèques éprouvées, tests et revue de sécurité. |
+| Défaut dans le code d'authentification | Composants intégrés d'ASP.NET Core, tests et revue des pull requests. |
 
 ## Rollback / Exit Strategy
 
@@ -217,7 +220,7 @@ optionnel sans changer l'application.
 
 ## Affected Components
 
-- Application web : point d'entrée unique, contrôle d'origine et de CSRF.
+- Application web : point d'entrée unique, contrôle d'origine.
 - Identité et sessions : compte, mots de passe, sessions.
 - Docker Compose : port publié et configuration de l'origine publique.
 - Commandes d'administration : configuration initiale et `--admin-reset`.
@@ -228,4 +231,4 @@ optionnel sans changer l'application.
 - Les communications entre services internes relèvent de l'ADR 0003 ; elles ne chiffrent pas le
   trajet entre la tablette et l'application.
 - Le découpage en services (identité séparée ou non) n'est pas décidé ici.
-- Rédigé avec l'assistance d'une IA ; à relire avant acceptation.
+- Rédigé avec l'assistance d'une IA ; accepté le 2026-12-30 par le propriétaire du projet.

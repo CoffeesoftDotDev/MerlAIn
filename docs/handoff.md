@@ -16,7 +16,7 @@ previous machine; what is needed to continue is carried here and in the linked d
 - **Requirements and architecture:** the first milestone is single-user and is tested from the
   tablet over the local network
   ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Three
-  architecture decision records (ADRs) are proposed; none is accepted.
+  architecture decision records (ADRs) were accepted on 2026-12-30.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
 - **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14
@@ -93,8 +93,8 @@ deployment and its API behaviour are still to try. Keep credentials out of the r
 | Library and campaigns, later | Books are common to all signed-in users; campaign assets stay in their campaign. Linking books to a campaign limits search there. A GM is a player who created a campaign or was promoted; a campaign has one or more GMs. |
 | Open source | Usable by anyone later: self-hostable, provider-neutral, under the [MIT license](../LICENSE). |
 
-ADRs 0001 to 0003 record choices the GM made in a session. Their status stays « proposed »
-until they are reviewed.
+ADRs 0001 to 0003 record choices the GM made in a session; the GM accepted them on 2026-12-30,
+with ADR 0002 lightened for a home setup.
 
 Accepted earlier, for the campaign slice: [identity, membership and publication
 policies](decisions/first-campaign-policies.md).
@@ -150,7 +150,7 @@ before card extraction).
 | C1 | Canon and automatic linking: always validate, link as « proposed » above the threshold, or accept automatically | Proposed link, validated in batch | The GM asked for automatic linking; the blueprint asks for validation before canon. |
 | C2 | Tablet everywhere, tablet for rules and console with a desktop Studio, or desktop first | Middle option | The GM asked for tablet first. |
 | C3 | What gates the chat: the DevUI-first PRD, or issues #3 to #5 first | DevUI-first PRD | **Answered on 2026-12-29:** DevUI on synthetic text first ([addendum, E8](product/prd/merlain-rulebook-mvp-requirements-addendum.md#4-écarts-et-points-à-trancher)). |
-| C4 | Tablet access: protected local network, or loopback only | Local network with access code and encryption | **Answered on 2026-12-29:** local network, one local account, HTTPS through the operator's reverse proxy, no access code ([ADR 0002](planning/adrs/0002-protection-acces-comptes-locaux.md), proposed). |
+| C4 | Tablet access: protected local network, or loopback only | Local network with access code and encryption | **Answered on 2026-12-29:** local network, one local account, HTTPS through the operator's reverse proxy, no access code ([ADR 0002](planning/adrs/0002-protection-acces-comptes-locaux.md)). |
 | C5 | UI stack: Next.js or React and Vite | React and Vite | **Answered on 2026-12-29:** React and Vite. |
 | C6 | Agent language: Python or .NET | Python | **Answered on 2026-12-29:** .NET. |
 | C7 | Book edition, language, and whether a text PDF exists | None | Title named; an earlier plan recorded 2nd edition, third printing. |
@@ -166,18 +166,18 @@ before card extraction).
 
 - Book edition, language, card fields, and lawful digital text for it.
 - The « under 20 seconds » target is not confirmed, and no real question has been timed.
-- ADRs 0001 to 0003 await review; the GM keeps them « proposed » for now. Still without an ADR:
-  storage and search for retrieval, models and embeddings, resilient import and OCR, language,
-  interface, agent and MCP, and deployment, secrets and backup
+- Still without an ADR: storage and search for retrieval, models and embeddings, resilient import
+  and OCR, language, interface, agent and MCP, and deployment, secrets and backup
   ([addendum, section 5](product/prd/merlain-rulebook-mvp-requirements-addendum.md#5-décisions-darchitecture)).
+- The campaign [API drafts](architecture/first-campaign/) still propose a CSRF token, which ADR 0002
+  drops; align them before implementing that slice.
 - The first book has selectable text, so testing OCR needs a scanned test document.
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is
   unidentified and does not cover card extraction or occurrence search.
 - That PRD also still limits its first profile to the host machine, without application
-  authentication or remote deployment (CON-MVP-004, NFR-MVP-001); amend it once ADR 0002 is
-  accepted.
+  authentication or remote deployment (CON-MVP-004, NFR-MVP-001); amend it to match ADR 0002.
 - It also still blocks activation after a partial OCR failure and requires a Markdown review;
   amend it for E3 and E5.
 - A banner at the top of that PRD lists where the addendum prevails for the first milestone; the
@@ -199,8 +199,7 @@ before card extraction).
 1. Start the build with the project skeleton
    ([#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5)). Then choose an embedding model
    and compare Meilisearch with pgvector
-   ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22)). Review ADRs 0001 to 0003 when
-   convenient.
+   ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22)).
 2. Try the mock on a real tablet: the five questions, portrait with the keyboard open, label
    legibility. Note 5 to 10 real questions with their page and the time taken on paper, without
    copying book text into the repository.
@@ -242,7 +241,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [Product blueprint](product/RPG_GM_Assistant_Product_UX_Blueprint.md) | The user's product and UX intent |
 | [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Unapproved draft behind the first milestone |
 | [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone, gaps with the PRD and architecture subjects; unapproved draft, in French |
-| ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md) | S3 storage, access protection, Dapr; proposed, in French |
+| ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md) | S3 storage, access protection, Dapr; accepted, in French |
 | [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product

@@ -2,8 +2,9 @@
 id: "0001"
 title: "Stockage objet compatible S3"
 description: "API S3 configurable ; Garage fourni par défaut dans Docker Compose."
-status: proposed
+status: accepted
 proposed_date: "2026-12-29"
+accepted_date: "2026-12-30"
 deciders:
   - Propriétaire du projet
 affected_components:
@@ -89,7 +90,7 @@ logiciel tiers.
 
 ## Decision Outcome
 
-Option proposée : **1, Garage**, choisie par le propriétaire du projet. L'application ne dépend que
+Option retenue : **1, Garage**, choisie par le propriétaire du projet. L'application ne dépend que
 de l'API S3 : l'opérateur peut pointer vers un autre serveur par configuration.
 
 | Critère | Garage | VersityGW | SeaweedFS | RustFS | AIStor | Aucun fourni |
@@ -205,4 +206,4 @@ de données ne référence que des clés d'objet : aucune migration de schéma n
   this kind of deployment should not be used in production, as it provides no redundancy for your
   data! » (déploiement à un nœud).
 - Informations de version et de licence relevées le 2026-12-29 ; à revérifier avant l'implémentation.
-- Rédigé avec l'assistance d'une IA ; à relire avant acceptation.
+- Rédigé avec l'assistance d'une IA ; accepté le 2026-12-30 par le propriétaire du projet.
