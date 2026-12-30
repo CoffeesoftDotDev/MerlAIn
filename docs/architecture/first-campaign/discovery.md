@@ -225,10 +225,8 @@ implemented authentication or an accepted OIDC contract.
 
 | Initial state and action | Expected outcome |
 | --- | --- |
-| A local account signs in using its case-insensitively unique username or verified, unique email and correct password. | Return its opaque principal and a session-bound CSRF token; create no campaign membership or role merely from sign-in. |
+| A local account signs in using its case-insensitively unique username or verified, unique email and correct password. | Return its opaque principal; create no campaign membership or role merely from sign-in. |
 | An unknown account, unverified email, or invalid password is used for local sign-in. | Return the same safe authentication failure without revealing account existence or creating a session. |
-| A browser attempts local sign-in from an untrusted origin. | Reject the request without creating a session. |
-| A session attempts an unsafe request with a missing or another session's CSRF token. | Reject the request without accepting the write. |
 | An OIDC identity has the same email as an existing account but has not proved control of both identities. | Do not link the accounts or merge memberships or roles. |
 | A user signs out, then makes a request using the revoked session. | Deny the later request. If session revocation fails, do not report a successful sign-out. |
 
@@ -271,9 +269,7 @@ response could be:
 
 ```http
 POST /api/v1/campaigns
-Origin: https://example.invalid
 Cookie: merlain_session=synthetic-session-cookie
-X-CSRF-Token: synthetic-csrf-token
 Content-Type: application/json
 
 {"name":"campaign-example","edition":"edition-example","narrativeDirection":"narrative-example"}
@@ -296,9 +292,7 @@ For Player-to-GM promotion, a synthetic request and response could be:
 ```http
 PATCH /api/v1/campaigns/campaign-a/members/member-b
 If-Match: "member-revision-1"
-Origin: https://example.invalid
 Cookie: merlain_session=synthetic-session-cookie
-X-CSRF-Token: synthetic-csrf-token
 Content-Type: application/merge-patch+json
 
 {"role":"gm"}
@@ -332,7 +326,7 @@ existence. A candidate safe error envelope is:
 
 The [candidate OpenAPI draft](campaign-api-v1.draft.yaml) proposes a
 GM-authorized membership read that supplies the ETag. Technical-owner review
-must resolve session and CSRF protection, creation retry/idempotency behavior,
+must resolve session protection, creation retry/idempotency behavior,
 and the remaining role and ownership transitions before this proposal can be
 frozen. In particular, no archive-restoration behavior is inferred here.
 

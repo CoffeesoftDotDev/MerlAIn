@@ -169,8 +169,6 @@ before card extraction).
 - Still without an ADR: storage and search for retrieval, models and embeddings, resilient import
   and OCR, language, interface, agent and MCP, and deployment, secrets and backup
   ([addendum, section 5](product/prd/merlain-rulebook-mvp-requirements-addendum.md#5-décisions-darchitecture)).
-- The campaign [API drafts](architecture/first-campaign/) still propose a CSRF token, which ADR 0002
-  drops; align them before implementing that slice.
 - The first book has selectable text, so testing OCR needs a scanned test document.
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.

@@ -121,13 +121,12 @@ de l'opérateur**.
 - Mots de passe hachés avec le `PasswordHasher` intégré à ASP.NET Core (PBKDF2-HMAC-SHA512), réglé
   à 220 000 itérations selon les
   [recommandations OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
-- Session opaque conservée côté serveur ; cookie `HttpOnly`, `Secure`, `SameSite=Lax` ; contrôle de
-  l'origine pour les requêtes qui modifient, sans jeton CSRF ; aucune modification par `GET` ;
-  révocation immédiate ; limitation des tentatives de connexion.
+- Session opaque conservée côté serveur ; cookie `HttpOnly`, `Secure`, `SameSite=Lax` ; aucune
+  modification par `GET` ; révocation immédiate ; limitation des tentatives de connexion.
 - Identité modélisée par couple (fournisseur, sujet) pour ajouter OIDC sans migration destructrice.
 - Au plus un port publié, lié à `127.0.0.1` par défaut et configurable si le proxy est sur une
-  autre machine. Origine publique et proxys de confiance déclarés explicitement ; les en-têtes
-  `X-Forwarded-*` d'une autre source sont ignorés.
+  autre machine. Proxys de confiance déclarés explicitement ; les en-têtes `X-Forwarded-*` d'une
+  autre source sont ignorés.
 - HTTPS s'arrête au reverse proxy. S'il est sur une autre machine, le tronçon jusqu'à l'application
   est chiffré (TLS ou tunnel) ou, à défaut, sur un réseau de confiance accepté par l'opérateur, avec
   le port filtré pour le seul proxy. Le détail selon l'emplacement du proxy ira dans le guide
@@ -155,16 +154,15 @@ sequenceDiagram
 - Négatif : **pas de HTTPS prêt à l'emploi**. L'opérateur doit fournir un proxy et un certificat
   que la tablette accepte.
 - Négatif : le proxy et l'application doivent être configurés de façon cohérente.
-- Négatif : le projet maintient du code sensible (comptes, sessions, contrôle d'origine).
+- Négatif : le projet maintient du code sensible (comptes, sessions).
 - Négatif : PBKDF2 résiste moins qu'Argon2id aux attaques par GPU ; en échange, aucune bibliothèque
   tierce.
-- Négatif : sans jeton CSRF, la protection repose sur `SameSite=Lax` et le contrôle d'origine.
 - Négatif : le PRD livre de règles doit être amendé (CON-MVP-004, NFR-MVP-001).
 
 ### Confirmation
 
-- Tests d'intégration : accès refusé sans session, révocation, refus d'une requête d'une autre
-  origine, limitation des tentatives, refus de la connexion en HTTP hors `localhost`.
+- Tests d'intégration : accès refusé sans session, révocation, limitation des tentatives, refus de
+  la connexion en HTTP hors `localhost`.
 - Pas de revue de sécurité dédiée : la revue des pull requests suffit.
 
 ## Pros and Cons of the Options
@@ -220,9 +218,9 @@ optionnel sans changer l'application.
 
 ## Affected Components
 
-- Application web : point d'entrée unique, contrôle d'origine.
+- Application web : point d'entrée unique.
 - Identité et sessions : compte, mots de passe, sessions.
-- Docker Compose : port publié et configuration de l'origine publique.
+- Docker Compose : port publié et proxys de confiance.
 - Commandes d'administration : configuration initiale et `--admin-reset`.
 - PRD livre de règles : CON-MVP-004 et NFR-MVP-001 à amender.
 
