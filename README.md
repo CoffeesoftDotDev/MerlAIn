@@ -81,7 +81,7 @@ Compose creates separate named volumes for:
 
 | Volume | Contents |
 | --- | --- |
-| `postgres_data` | Accounts, sessions, books, and conversations |
+| `postgres_data` | Accounts, sessions, and books (conversations are not stored) |
 | `meilisearch_data` | Search index |
 | `garage_metadata` | Garage metadata and object index |
 | `garage_data` | Original PDF objects |

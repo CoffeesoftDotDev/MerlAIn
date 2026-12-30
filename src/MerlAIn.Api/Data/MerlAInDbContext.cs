@@ -10,8 +10,6 @@ public sealed class MerlAInDbContext(DbContextOptions<MerlAInDbContext> options)
     public DbSet<LoginSession> Sessions => Set<LoginSession>();
     public DbSet<Book> Books => Set<Book>();
     public DbSet<BookPage> BookPages => Set<BookPage>();
-    public DbSet<ChatThread> Threads => Set<ChatThread>();
-    public DbSet<ChatMessageRecord> Messages => Set<ChatMessageRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,10 +21,6 @@ public sealed class MerlAInDbContext(DbContextOptions<MerlAInDbContext> options)
         modelBuilder.Entity<Book>().Property(b => b.Status).HasConversion<string>();
         modelBuilder.Entity<BookPage>().HasKey(p => new { p.BookId, p.PageNumber });
         modelBuilder.Entity<BookPage>().HasOne<Book>().WithMany().HasForeignKey(p => p.BookId).OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<ChatThread>().Property(t => t.Kind).HasConversion<string>();
-        modelBuilder.Entity<ChatMessageRecord>().ToTable("Messages");
-        modelBuilder.Entity<ChatMessageRecord>().HasOne<ChatThread>().WithMany().HasForeignKey(m => m.ThreadId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

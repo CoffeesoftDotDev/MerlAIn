@@ -107,7 +107,7 @@ function Login({ onSignedIn, setupRequired, initialError }: { onSignedIn: () => 
       <section className="login-card" aria-labelledby="login-title">
         <p className="eyebrow">MERLAIN · GRIMOIRE DE TABLE</p>
         <h1 id="login-title">Retrouver vos règles</h1>
-        <p className="muted">Connectez-vous pour retrouver vos livres et conversations.</p>
+        <p className="muted">Connectez-vous pour retrouver vos livres.</p>
         {setupRequired && (
           <p className="notice" role="status">
             Le compte local n’est pas encore configuré. Lancez la commande <code>--admin-setup</code> sur l’hôte.
@@ -689,8 +689,20 @@ export default function App() {
     try {
       await loadMessages(id)
     } catch (cause) {
-      setWorkspaceError(problemMessage(cause))
+      if (cause instanceof ApiError && cause.status === 404) {
+        await recoverLostConversation()
+      } else {
+        setWorkspaceError(problemMessage(cause))
+      }
     }
+  }
+
+  // Conversations live in the server's memory: a restart discards them.
+  async function recoverLostConversation() {
+    setSource(null)
+    setMessages([])
+    await loadWorkspace()
+    setChatError('Cette conversation n’existe plus. Vous pouvez continuer dans celle-ci.')
   }
 
   async function sendMessage(text: string): Promise<boolean> {
@@ -713,7 +725,11 @@ export default function App() {
       ))
       return true
     } catch (cause) {
-      setChatError(problemMessage(cause))
+      if (cause instanceof ApiError && cause.status === 404) {
+        await recoverLostConversation()
+      } else {
+        setChatError(problemMessage(cause))
+      }
       return false
     } finally {
       setChatBusy(false)
@@ -743,8 +759,11 @@ export default function App() {
     try {
       await api<void>('/api/v1/auth/logout', { method: 'POST' })
       setAuthState('signed-out')
+      setThreads([])
       setMessages([])
       setThreadId('')
+      setSource(null)
+      setChatError('')
     } catch (cause) {
       setWorkspaceError(problemMessage(cause))
     }
@@ -785,7 +804,7 @@ export default function App() {
           />
           <section className="threads-panel" aria-labelledby="threads-title">
             <div className="section-heading">
-              <div><p className="eyebrow">HISTORIQUE</p><h2 id="threads-title">Conversations</h2></div>
+              <div><p className="eyebrow">CETTE SESSION</p><h2 id="threads-title">Conversations</h2></div>
               <button className="icon-button small-icon-button" type="button" onClick={() => void createConversation()} aria-label="Nouvelle conversation">＋</button>
             </div>
             {workspaceBusy && <p className="muted">Chargement…</p>}

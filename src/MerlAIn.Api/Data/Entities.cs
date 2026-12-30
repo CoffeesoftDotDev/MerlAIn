@@ -62,34 +62,3 @@ public sealed class BookPage
     public string Text { get; set; } = "";
     public string? Error { get; set; }
 }
-
-/// <summary>Which surface created a conversation.</summary>
-public enum ThreadKind
-{
-    Chat,
-    Agent,
-}
-
-/// <summary>A conversation; agent threads also keep the serialized agent session.</summary>
-public sealed class ChatThread
-{
-    public Guid Id { get; set; }
-    public ThreadKind Kind { get; set; }
-    public required string Title { get; set; }
-    public string? SessionState { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
-}
-
-/// <summary>One message of a conversation.</summary>
-public sealed class ChatMessageRecord
-{
-    public long Id { get; set; }
-    public Guid ThreadId { get; set; }
-    public required string Role { get; set; }
-    public required string Text { get; set; }
-
-    /// <summary>Structured answer (citations, quote, form) as JSON.</summary>
-    public string? AnswerJson { get; set; }
-    public DateTime CreatedAt { get; set; }
-}

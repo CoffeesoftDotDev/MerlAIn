@@ -34,6 +34,13 @@ curl -b cookies.txt -H 'Content-Type: application/json' \
 
 `cookies.txt` contient une session valide : ne le partagez pas et supprimez-le après usage.
 
+## Conversations
+
+Elles ne sont pas enregistrées : elles restent dans la mémoire du serveur, liées à la session qui
+les a créées. Une autre session, même du même compte, ne les voit pas. Elles disparaissent à la
+déconnexion, à l'expiration de la session ou au redémarrage du serveur : `GET`/`POST` sur un fil
+disparu répond `404`, un client doit alors relire la liste ou créer un fil.
+
 ## Recherche guidée par l'agent
 
 Dans une conversation (`POST /api/v1/threads/{id}/messages`), l'agent découpe la question en

@@ -94,6 +94,7 @@ services.AddSingleton<ISectionSearch, MeilisearchSectionSearch>();
 services.AddSingleton(provider => ModelClientFactory.Create(provider.GetRequiredService<IOptions<ModelOptions>>()));
 services.AddScoped<BookSearch>();
 services.AddScoped<AnswerService>();
+services.AddSingleton<ConversationStore>();
 
 // The rules agent and its local MCP search tool.
 services.AddSingleton<RulesToolGateway>();
