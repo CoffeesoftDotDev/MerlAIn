@@ -149,5 +149,11 @@ retrouver ses échanges, ou si le parcours campagne a besoin de comptes rendus c
 
 ## More Information
 
+- L'instrumentation des agents désactive la capture des messages, arguments et résultats des
+  outils. Les descriptions d'erreur des spans d'agent sont retirées avant export ; les journaux
+  applicatifs restent distincts et peuvent contenir des détails d'exception ou, au niveau `Debug`,
+  des requêtes issues des conversations. La destination OTLP peut être configurée par
+  l'opérateur : sa rétention et son accès sont sous sa responsabilité. Voir le
+  [README, Agent diagnostics](../../../README.md#agent-diagnostics).
 - Proposé à partir de la demande du propriétaire du projet.
 - Rédigé avec l'assistance d'une IA ; accepté le 2026-12-31 par le propriétaire du projet.

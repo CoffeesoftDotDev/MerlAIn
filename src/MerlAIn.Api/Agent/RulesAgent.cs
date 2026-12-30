@@ -7,6 +7,8 @@ namespace MerlAIn.Api.Agent;
 /// <summary>Builds the Agent Framework agent that answers the conversations (issues #21 and #24).</summary>
 public static class RulesAgent
 {
+    public const string TelemetrySourceName = "MerlAIn.Agent";
+
     /// <summary>Tool rounds allowed in one turn before the agent is stopped.</summary>
     public const int MaxToolRounds = 4;
 
@@ -41,11 +43,17 @@ public static class RulesAgent
             RulesToolGateway.SearchToolName,
             RulesToolGateway.ToolDescription);
         // Failing calls count as rounds: the loop ends at the limit instead of throwing after a few errors.
-        var loop = new FunctionInvokingChatClient(chatClient)
+        var instrumentedClient = chatClient.AsBuilder()
+            .UseOpenTelemetry(sourceName: TelemetrySourceName, configure: telemetry => telemetry.EnableSensitiveData = false)
+            .Build();
+        var loop = new FunctionInvokingChatClient(instrumentedClient)
         {
             MaximumIterationsPerRequest = MaxToolRounds,
             MaximumConsecutiveErrorsPerRequest = MaxToolRounds,
         };
-        return new ChatClientAgent(loop, instructions: Instructions, name: "grimoire", tools: [search]);
+        return new ChatClientAgent(loop, instructions: Instructions, name: "grimoire", tools: [search])
+            .AsBuilder()
+            .UseOpenTelemetry(sourceName: TelemetrySourceName, configure: telemetry => telemetry.EnableSensitiveData = false)
+            .Build();
     }
 }
