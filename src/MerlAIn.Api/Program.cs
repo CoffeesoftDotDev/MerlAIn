@@ -16,11 +16,28 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 var command = args.FirstOrDefault() is AdminCommands.Setup or AdminCommands.Reset or ReplayCommand.Name ? args[0] : null;
 var builder = WebApplication.CreateBuilder(command is null ? args : []);
 var configuration = builder.Configuration;
 var services = builder.Services;
+
+if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+{
+    services.AddOpenTelemetry()
+        .ConfigureResource(resource => resource.AddService("MerlAIn.Api"))
+        .WithTracing(tracing => tracing
+            .AddAspNetCoreInstrumentation()
+            .AddSource(RulesAgent.TelemetrySourceName)
+            .AddProcessor(new AgentTelemetryProcessor())
+            .AddOtlpExporter())
+        .WithMetrics(metrics => metrics
+            .AddMeter(RulesAgent.TelemetrySourceName)
+            .AddOtlpExporter());
+}
 
 services.Configure<AuthOptions>(configuration.GetSection("Auth"));
 services.Configure<StorageOptions>(configuration.GetSection("Storage"));

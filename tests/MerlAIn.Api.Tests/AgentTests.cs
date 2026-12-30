@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -10,6 +12,8 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using OpenTelemetry;
+using OpenTelemetry.Trace;
 
 namespace MerlAIn.Api.Tests;
 
@@ -19,6 +23,73 @@ public class AgentTests
     private static readonly Guid BookId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
     private const string Rule = "A sneak attack deals two extra dice. It needs an ally next to the target.";
+
+    [Fact]
+    public async Task Agent_telemetry_traces_model_and_tool_without_conversation_content()
+    {
+        var activities = new ConcurrentBag<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == RulesAgent.TelemetrySourceName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activities.Add,
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        const string question = "sensitive unique question";
+        const string query = "sensitive unique query";
+        const string reply = "sensitive unique answer";
+        factory.Chat.Reply = FakeModel.SearchThen(query, _ =>
+            FakeModel.Json(new { supported = true, passageIds = new[] { "P1" }, text = reply }));
+
+        await AskAsync(factory, question);
+
+        var agent = Assert.Single(activities, a => a.DisplayName.StartsWith("invoke_agent", StringComparison.Ordinal));
+        var modelCalls = activities.Where(a => a.DisplayName.StartsWith("chat", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, modelCalls.Count);
+        Assert.All(modelCalls, call => Assert.Equal(agent.TraceId, call.TraceId));
+        Assert.Contains(activities, a => a.DisplayName.StartsWith("execute_tool", StringComparison.Ordinal)
+            && a.TraceId == agent.TraceId);
+        var telemetry = Snapshot(activities);
+        Assert.DoesNotContain(question, telemetry);
+        Assert.DoesNotContain(query, telemetry);
+        Assert.DoesNotContain(reply, telemetry);
+        Assert.DoesNotContain(Rule, telemetry);
+    }
+
+    [Fact]
+    public async Task Agent_telemetry_does_not_record_provider_exception_messages()
+    {
+        var activities = new ConcurrentBag<Activity>();
+        using var provider = Sdk.CreateTracerProviderBuilder()
+            .AddSource(RulesAgent.TelemetrySourceName)
+            .AddProcessor(new AgentTelemetryProcessor())
+            .Build();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == RulesAgent.TelemetrySourceName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activities.Add,
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        const string secret = "sensitive provider exception";
+        factory.Chat.Reply = _ => throw new HttpRequestException(secret);
+
+        var answer = await AskAsync(factory, "sneak attack");
+
+        Assert.Equal("passages", answer.GetProperty("status").GetString());
+        Assert.Contains(activities, activity => activity.Status == ActivityStatusCode.Error);
+        var telemetry = Snapshot(activities);
+        Assert.DoesNotContain(secret, telemetry);
+    }
+
+    private static string Snapshot(IEnumerable<Activity> activities) => string.Join(" ", activities.SelectMany(a =>
+        new[] { a.DisplayName, a.StatusDescription }
+            .Concat(a.TagObjects.Select(t => t.Value?.ToString()))
+            .Concat(a.Baggage.Select(b => b.Value))
+            .Concat(a.Events.SelectMany(e => e.Tags.Select(t => t.Value?.ToString())))
+            .Concat(a.Links.SelectMany(l => (l.Tags ?? []).Select(t => t.Value?.ToString())))));
 
     [Fact]
     public async Task The_agent_searches_cites_and_remembers_only_the_exchanges()
