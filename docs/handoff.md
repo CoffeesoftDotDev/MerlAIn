@@ -21,6 +21,9 @@ previous machine; what is needed to continue is carried here and in the linked d
   - Chat through Microsoft Agent Framework and an MCP `search_rules` tool over the imported
     books. The agent splits a question into up to four queries, and the answer lists them.
     Without a model, the retrieved passages are shown.
+  - OpenTelemetry traces and metrics for the agent, model calls and tool; Compose includes a
+    loopback-only Aspire Dashboard for short-term diagnostics
+    ([setup and limitations](../README.md#agent-diagnostics)).
   - Conversations live only for the sign-in session.
   - Every capability is an operation under `/api/v1`
     ([writing a client](api/ecrire-un-client.md)).
@@ -108,6 +111,7 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | Service communication | Dapr is the target, introduced after the first milestone ([ADR 0003](planning/adrs/0003-communications-internes-dapr.md)). |
 | Language and interface | .NET for the agent and backend; React and Vite for the web interface. |
 | Models | Embeddings run locally by default; the remote LLM is configurable. |
+| Agent diagnostics | Aspire Dashboard locally for short-term traces and metrics; OTLP can target another backend through environment variables. Application logs are not exported. |
 | OCR and images | OCR is part of the first milestone. Image search (by visual description, similar images) comes later. |
 | PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, Tesseract for OCR. As built, OCR runs the Tesseract command-line tool installed in the app image (`fra` and `eng`) rather than the TesseractOCR package first named. Docling is the fallback if tests on the real book or the scanned test document fail. |
 | Passage blocks | Split at heading levels 1 to 3, keeping `h1`, `h2` and `h3` on each indexed passage. Font size stays the fallback when a book has no bookmarks ([ADR 0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)). |

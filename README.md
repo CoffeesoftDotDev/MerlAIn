@@ -4,10 +4,10 @@ MerlAIn is a self-hostable tabletop rulebook assistant. The first milestone is a
 chat that answers from imported PDFs and opens the cited page beside the conversation.
 
 The initial application is .NET 10 and React/Vite. Compose runs PostgreSQL, Meilisearch, Garage
-(S3-compatible storage), and the app. PDF extraction uses PdfPig; scanned pages are rendered with
-PDFium and OCRed locally with Tesseract (`fra` and `eng`). The optional chat model uses an
-OpenAI-compatible endpoint. DevUI is not required: the browser app and authenticated API are the
-user-facing interfaces.
+(S3-compatible storage), Aspire Dashboard for diagnostics, and the app. PDF extraction uses
+PdfPig; scanned pages are rendered with PDFium and OCRed locally with Tesseract (`fra` and `eng`).
+The optional chat model uses an OpenAI-compatible endpoint. DevUI is not required: the browser app
+and authenticated API are the user-facing interfaces.
 
 ## Run locally
 
@@ -71,6 +71,11 @@ sign-out, session expiry or restart.
 
 ### Indexing
 
+Imported pages are split at heading levels 1 to 3, taken from the PDF bookmarks (font sizes when
+there are none, line heights for scanned pages), and each indexed passage keeps its `h1`, `h2` and
+`h3` titles. Re-indexing only re-splits the stored page text, so a book imported before this change
+needs a new import to get the hierarchy.
+
 ## Agent diagnostics
 
 Compose starts a standalone Aspire Dashboard at <http://localhost:18888>. Obtain its sign-in URL
@@ -92,10 +97,10 @@ The default is OTLP/HTTP at `http://aspire-dashboard:18890`; the UI port can be 
 `ASPIRE_DASHBOARD_PORT`. Changing `.env` requires recreating the app container. For non-Compose
 runs, telemetry export is enabled only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
 
-Imported pages are split at heading levels 1 to 3, taken from the PDF bookmarks (font sizes when
-there are none, line heights for scanned pages), and each indexed passage keeps its `h1`, `h2` and
-`h3` titles. Re-indexing only re-splits the stored page text, so a book imported before this change
-needs a new import to get the hierarchy.
+To see agent telemetry, configure a model and ask a question that invokes the agent. Without a
+model, the fallback search does not create an agent run. If the dashboard has no telemetry, check
+the app's OTLP endpoint and the dashboard logs; telemetry emitted before the dashboard was
+available may be lost.
 
 ## Development and tests
 
