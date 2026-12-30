@@ -11,11 +11,14 @@ previous machine; what is needed to continue is carried here and in the linked d
 
 ## Where things stand
 
-- **No application code.** The repository holds specifications, decisions and one clickable,
-  single-file [design mock](design/grimoire-tablet-mock.md) (version P20) with invented content.
+- **Application code:** the Jalon 1 rulebook chat is in `src/` and `web/`. Every capability is an
+  operation under `/api/v1` ([writing a client](api/ecrire-un-client.md)), and the conversation
+  agent reaches the imported books through its `search_rules` tool. The
+  [design mock](design/grimoire-tablet-mock.md) (version P20) with invented content remains the
+  reference for the cockpit.
 - **Requirements and architecture:** the first milestone is single-user and is tested from the
   tablet over the local network
-  ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Four
+  ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Five
   architecture decision records (ADRs) were accepted on 2026-12-30.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
@@ -95,7 +98,7 @@ deployment and its API behaviour are still to try. Keep credentials out of the r
 | Library and campaigns, later | Books are common to all signed-in users; campaign assets stay in their campaign. Linking books to a campaign limits search there. A GM is a player who created a campaign or was promoted; a campaign has one or more GMs. |
 | Open source | Usable by anyone later: self-hostable, provider-neutral, under the [MIT license](../LICENSE). |
 
-ADRs 0001 to 0004 record choices the GM made in a session; the GM accepted them on 2026-12-30,
+ADRs 0001 to 0005 record choices the GM made in a session; the GM accepted them on 2026-12-30,
 with ADR 0002 lightened for a home setup.
 
 Accepted earlier, for the campaign slice: [identity, membership and publication
@@ -265,6 +268,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Unapproved draft behind the first milestone |
 | [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone, gaps with the PRD and architecture subjects; unapproved draft, in French |
 | ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md), [0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | S3 storage, access protection, Dapr, backup; accepted, in French |
+| ADR [0005](planning/adrs/0005-api-first.md) | API first: every capability is an HTTP API operation described by an OpenAPI contract; accepted, in French |
 | [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product

@@ -1,0 +1,230 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using MerlAIn.Api.Agent;
+using MerlAIn.Api.Data;
+using MerlAIn.Api.Search;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+
+namespace MerlAIn.Api.Tests;
+
+/// <summary>Conversation led by the agent, over the real in-memory MCP server.</summary>
+public class AgentTests
+{
+    private static readonly Guid BookId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
+    private const string Rule = "A sneak attack deals two extra dice. It needs an ally next to the target.";
+
+    [Fact]
+    public async Task The_agent_searches_cites_and_remembers_only_the_exchanges()
+    {
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        var toolResults = new List<string>();
+        factory.Chat.Reply = FakeModel.SearchThen("sneak attack", result =>
+        {
+            toolResults.Add(result);
+            return FakeModel.Json(new { supported = true, passageIds = new[] { "P1" }, form = "none", text = "Deux dés de plus." });
+        });
+        var client = await factory.SignedInClientAsync();
+        var thread = await NewThreadAsync(client);
+
+        var first = await SendAsync(client, thread, "Comment réussir une attaque furtive ?");
+
+        Assert.Equal("answered", first.GetProperty("status").GetString());
+        Assert.Equal(7, first.GetProperty("citations")[0].GetProperty("page").GetInt32());
+        Assert.Contains("[P1] Core Rules (", toolResults[0]);
+        Assert.Contains("p. 7 — Combat", toolResults[0]);
+        Assert.Contains(factory.Chat.Requests[0], m => m.Role == ChatRole.System && m.Text.Contains("en"));
+
+        factory.Chat.Requests.Clear();
+        // A second host on the same database stands for a restart.
+        using var restarted = factory.WithWebHostBuilder(_ => { });
+        var later = restarted.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        later.DefaultRequestHeaders.Add("Cookie", client.DefaultRequestHeaders.GetValues("Cookie"));
+        await SendAsync(later, thread, "Et pour les elfes ?");
+        var request = factory.Chat.Requests[0];
+        Assert.Contains(request, m => m.Role == ChatRole.User && m.Text == "Comment réussir une attaque furtive ?");
+        Assert.Contains(request, m => m.Role == ChatRole.Assistant && m.Text == "Deux dés de plus.");
+        Assert.DoesNotContain(request, m => m.Text.Contains("extra dice"));
+
+        factory.Chat.Requests.Clear();
+        await SendAsync(client, await NewThreadAsync(client), "Autre sujet ?");
+        Assert.DoesNotContain(factory.Chat.Requests[0], m => m.Text.Contains("furtive ?"));
+    }
+
+    [Fact]
+    public async Task Former_agent_conversations_stay_listed()
+    {
+        using var factory = new ApiFactory();
+        var client = await factory.SignedInClientAsync();
+        await factory.WithScopeAsync(async p =>
+        {
+            var db = p.GetRequiredService<MerlAInDbContext>();
+            db.Threads.Add(new ChatThread { Id = Guid.NewGuid(), Kind = ThreadKind.Agent, Title = "Ancien fil" });
+            await db.SaveChangesAsync();
+            return true;
+        });
+
+        var threads = await client.GetFromJsonAsync<JsonElement>("/api/v1/threads");
+
+        Assert.Equal("Ancien fil", threads[0].GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task A_question_outside_the_books_gives_no_reliable_answer()
+    {
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        factory.Search.Answer = _ => [];
+        var toolResult = "";
+        factory.Chat.Reply = FakeModel.SearchThen("potion", result =>
+        {
+            toolResult = result;
+            return FakeModel.Json(new { supported = true, passageIds = new[] { "P1" }, text = "Trois pièces d'or." });
+        });
+
+        var reply = await AskAsync(factory, "Combien coûte une potion ?");
+
+        Assert.Equal(RulesToolGateway.NoEvidence, toolResult);
+        Assert.Equal("no_reliable_answer", reply.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, reply.GetProperty("interpretation").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_failing_search_is_reported_not_treated_as_empty()
+    {
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        factory.Search.Answer = _ => throw new SearchUnavailableException("La recherche est indisponible.");
+        var toolResult = "";
+        factory.Chat.Reply = FakeModel.SearchThen("sneak attack", result =>
+        {
+            toolResult = result;
+            return FakeModel.Json(new { supported = false });
+        });
+
+        var reply = await AskAsync(factory, "sneak attack");
+
+        Assert.StartsWith(RulesToolGateway.FailurePrefix, toolResult);
+        Assert.Equal("no_reliable_answer", reply.GetProperty("status").GetString());
+        Assert.Contains("échoué", reply.GetProperty("notice").GetString());
+    }
+
+    [Fact]
+    public async Task An_unavailable_tool_falls_back_to_the_passages()
+    {
+        using var factory = await SeededAsync(new ApiFactory
+        {
+            Services_ = services =>
+            {
+                services.RemoveAll<RulesToolGateway>();
+                services.AddSingleton(provider => new RulesToolGateway(
+                    provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<ILoggerFactory>())
+                {
+                    BeforeConnect = () => throw new InvalidOperationException("MCP down"),
+                });
+            },
+        }.WithModel());
+
+        var reply = await AskAsync(factory, "sneak attack");
+
+        Assert.Equal("passages", reply.GetProperty("status").GetString());
+        Assert.Contains("indisponible", reply.GetProperty("notice").GetString());
+        Assert.Empty(factory.Chat.Requests);
+    }
+
+    [Fact]
+    public async Task Too_many_searches_stop_the_turn_and_show_the_passages()
+    {
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        factory.Chat.Reply = _ => FakeModel.Search("sneak attack");
+
+        var reply = await AskAsync(factory, "sneak attack");
+
+        Assert.Equal("passages", reply.GetProperty("status").GetString());
+        Assert.Contains("limite", reply.GetProperty("notice").GetString());
+        Assert.InRange(factory.Chat.Requests.Count, 2, RulesAgent.MaxToolRounds + 1);
+    }
+
+    [Fact]
+    public async Task An_answer_at_the_search_limit_is_kept_with_a_notice()
+    {
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        factory.Chat.Reply = messages => messages.Count(m => m.Role == ChatRole.Tool) < RulesAgent.MaxToolRounds
+            ? FakeModel.Search("sneak attack")
+            : FakeModel.Json(new { supported = true, passageIds = new[] { "P1" }, text = "Voici." });
+
+        var reply = await AskAsync(factory, "sneak attack");
+
+        Assert.Equal("answered", reply.GetProperty("status").GetString());
+        Assert.Contains("limite", reply.GetProperty("notice").GetString());
+    }
+
+    [Fact]
+    public async Task Malformed_tool_calls_fall_back_to_the_passages()
+    {
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        factory.Chat.Reply = _ => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+            [new FunctionCallContent(Guid.NewGuid().ToString("N"), RulesToolGateway.SearchToolName, new Dictionary<string, object?>())]));
+
+        var reply = await AskAsync(factory, "sneak attack");
+
+        Assert.Equal("passages", reply.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task A_slow_model_times_out_and_shows_the_passages()
+    {
+        var factory = new ApiFactory().WithModel();
+        factory.Settings["Model:TurnTimeoutSeconds"] = "1";
+        using var seeded = await SeededAsync(factory);
+        seeded.Chat.Delay = ct => Task.Delay(Timeout.Infinite, ct);
+
+        var reply = await AskAsync(seeded, "sneak attack");
+
+        Assert.Equal("passages", reply.GetProperty("status").GetString());
+        Assert.Contains("temps imparti", reply.GetProperty("notice").GetString());
+    }
+
+    [Fact]
+    public async Task An_answer_without_any_search_is_not_trusted()
+    {
+        using var factory = await SeededAsync(new ApiFactory().WithModel());
+        factory.Chat.Reply = _ => FakeModel.Json(new { supported = true, passageIds = new[] { "P1" }, text = "De mémoire." });
+
+        var reply = await AskAsync(factory, "sneak attack");
+
+        Assert.Equal("passages", reply.GetProperty("status").GetString());
+        Assert.Contains("n'a pas cherché", reply.GetProperty("notice").GetString());
+    }
+
+    private static async Task<ApiFactory> SeededAsync(ApiFactory factory)
+    {
+        factory.Search.Indexed["s"] = new SearchSection("s", BookId, 7, "Combat", Rule);
+        await factory.WithScopeAsync(async p =>
+        {
+            var db = p.GetRequiredService<MerlAInDbContext>();
+            db.Books.Add(new Book { Id = BookId, Sha256 = "y", FileName = "a.pdf", Title = "Core Rules", Language = "en", Status = BookStatus.Ready });
+            await db.SaveChangesAsync();
+            return true;
+        });
+        return factory;
+    }
+
+    private static async Task<Guid> NewThreadAsync(HttpClient client) =>
+        (await (await client.PostAsync("/api/v1/threads", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+    private static async Task<JsonElement> SendAsync(HttpClient client, Guid thread, string text)
+    {
+        var response = await client.PostAsJsonAsync($"/api/v1/threads/{thread}/messages", new { text });
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("reply").GetProperty("answer");
+    }
+
+    private static async Task<JsonElement> AskAsync(ApiFactory factory, string question)
+    {
+        var client = await factory.SignedInClientAsync();
+        return await SendAsync(client, await NewThreadAsync(client), question);
+    }
+}
