@@ -107,4 +107,11 @@ available in the default Compose stack but is not used by the app with that conf
 - [Accepted architecture decisions](docs/planning/adrs/)
 
 The product PRDs and requirements addendum are drafts, not additional approved delivery scope.
-Rulebooks and game content imported by an operator are not covered by MerlAIn's MIT license.
+
+## License
+
+MerlAIn is released under the [MIT license](LICENSE). The Copilot instruction files in
+`.github/instructions/` come from
+[github/awesome-copilot](https://github.com/github/awesome-copilot) and keep their
+[MIT notice](.github/instructions/LICENSE). Neither licence covers rulebooks or other game
+content that you import.
