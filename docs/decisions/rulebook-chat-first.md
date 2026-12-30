@@ -34,7 +34,7 @@ The GM's decision overrides that sequencing for the first milestone. A clickable
 | Auto-link threshold versus validation before canon | Open. The GM wants links made automatically above a confidence threshold. A product blueprint asks for validation before anything enters the campaign canon. This matters for Raconter, not for the read-only rulebook chat. |
 | Tablet first versus desktop Studio first | Open. The GM asked for tablet first. The blueprint puts a desktop Studio first and a tablet-friendly in-game console second. |
 | Campaign notes inside rulebook answers | Answered on 2026-12-29. The prototype shows campaign notes under an answer, but the first milestone has no campaigns or campaign entities ([addendum, E12](../product/prd/merlain-rulebook-mvp-requirements-addendum.md#4-écarts-et-points-à-trancher)). |
-| Model access | Open. A remote model is accepted, but access to the configured Microsoft Foundry endpoint is unconfirmed. |
+| Model access | Partly answered. A remote model is accepted and the GM confirmed access to Azure AI Foundry. The deployment and its API behaviour are still to try. |
 | Real usage | The GM has given five real questions, without pages or search times. Nothing has been tried on a real tablet or at the table. |
 
 ## Consequences

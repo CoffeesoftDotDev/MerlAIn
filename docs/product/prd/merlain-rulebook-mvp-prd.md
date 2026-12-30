@@ -4,7 +4,7 @@ title: "MerlAIn - MVP livre de regles : consulter et creer"
 status: draft
 version: 0.2.1
 created_date: 2026-11-12
-last_updated: 2026-11-12
+last_updated: 2026-12-30
 authoring_status: complete
 review_status: pending
 approval_status: not-approved
@@ -28,10 +28,27 @@ requirement_id_prefixes:
 > [!NOTE]
 > Snapshot restored on 2026-12-29 from the `feat/scaffolding` branch (commit `95e810c`,
 > PR #13), which is not merged into `main`; copying this file does not merge that branch.
-> Content is unchanged except for relative links. Draft, review pending, not approved. Later
-> direction (book named, single input, sheets extracted from the book, remote model accepted)
-> is in [the handoff](../../handoff.md), not in this PRD. Requirements added on 2026-12-29 and
-> their gaps with this PRD are in the [draft addendum](merlain-rulebook-mvp-requirements-addendum.md).
+> Content is unchanged except for relative links and these two notes. Draft, review pending, not
+> approved. Later direction (book named, single input, sheets extracted from the book, remote
+> model accepted) is in [the handoff](../../handoff.md), not in this PRD. Requirements added on
+> 2026-12-29 and their gaps with this PRD are in the
+> [draft addendum](merlain-rulebook-mvp-requirements-addendum.md).
+
+<!-- -->
+
+> [!IMPORTANT]
+> For the first milestone, where this PRD differs from the
+> [addendum's decisions of 2026-12-29](merlain-rulebook-mvp-requirements-addendum.md#4-écarts-et-points-à-trancher),
+> follow the addendum. The requirements below are not rewritten yet.
+>
+> | This PRD says | First milestone |
+> | --- | --- |
+> | Single trusted machine, no authentication, no remote access (CON-MVP-004, NFR-MVP-001) | Tablet access over the local network, one local account behind the operator's HTTPS proxy (E1; [ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md), proposed) |
+> | Parsing, index and retrieval on the local installation (CON-MVP-003) | Self-hosted services elsewhere on the local network may be required (E2) |
+> | A failed OCR page blocks activation (AC-MVP-005) | Successful pages are searchable and the book is flagged as partial (E3) |
+> | Markdown review and approval before activation (FR-MVP-002, FR-MVP-003, AC-MVP-006) | No review or approval (E5) |
+> | DevUI and a synthetic corpus as the first technical milestone (CON-MVP-001) | Also PDF import, OCR and a web interface: DevUI on synthetic text, then the real book, then the web interface (E8) |
+> | Microsoft Foundry endpoint (CON-MVP-006) | The remote LLM is configurable; Foundry is one profile (E11) |
 
 ## 1. Resume et autorite
 

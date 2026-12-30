@@ -5,7 +5,7 @@ description: Start here to resume MerlAIn on another machine with only the clone
 
 # Resume MerlAIn from here
 
-**Snapshot: 2026-12-29.** This page is the entry point for resuming the work with only a clone of
+**Snapshot: 2026-12-30.** This page is the entry point for resuming the work with only a clone of
 the repository. The conversations, local workflow records and attachments stayed on the
 previous machine; what is needed to continue is carried here and in the linked documents.
 
@@ -28,7 +28,10 @@ previous machine; what is needed to continue is carried here and in the linked d
   [#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5) (project skeleton, ready now) and
   #21 to #26. Issues #3, #4 and #6 to #11 stay open outside it. #3, #4 and #6 to #9 are campaign
   work: review them against the current decisions before starting. The
-  [readiness guide](history/implementation-readiness.md) that ordered them is archived.
+  [readiness guide](history/implementation-readiness.md) that ordered them is archived. All of
+  #3, #4 and #6 to #11 carry the `deferred` label, as does
+  [#28](https://github.com/CoffeesoftDotDev/MerlAIn/issues/28) (Dapr foundations, after the
+  milestone).
 - **Branches:** `feat/scaffolding` (PR #13, DevUI-first rulebook PRD) is not merged into `main`.
 
 ## How to read this page
@@ -43,7 +46,7 @@ previous machine; what is needed to continue is carried here and in the linked d
 ## Set up on another machine
 
 1. Clone the repository and open it: `git clone https://github.com/CoffeesoftDotDev/MerlAIn`.
-2. **HVE Core (your check, not yet done):** `.github/copilot/settings.json` offers the
+2. **HVE Core:** `.github/copilot/settings.json` offers the
    `hve-core` plugin. In Copilot, confirm that the plugin is installed and that `/rpi` is
    available. If it is not, apply [the repository instructions](../.github/copilot-instructions.md)
    by hand.
@@ -56,8 +59,9 @@ previous machine; what is needed to continue is carried here and in the linked d
    repository (private; you need access to it).
 
 Machine-specific, to check again: the old machine's records disagree about a container engine
-(one found none, a later one found Podman). Access to a Microsoft Foundry deployment was never
-confirmed. Keep credentials out of the repository (`.env` is ignored).
+(one found none, a later one found Podman). The GM confirmed access to Azure AI Foundry; the
+deployment and its API behaviour are still to try. Keep credentials out of the repository
+(`.env` is ignored).
 
 ## Decided
 
@@ -177,6 +181,8 @@ before card extraction).
   accepted.
 - It also still blocks activation after a partial OCR failure and requires a Markdown review;
   amend it for E3 and E5.
+- A banner at the top of that PRD lists where the addendum prevails for the first milestone; the
+  requirements themselves are not rewritten yet.
 
 ## Wanted but not planned
 
@@ -191,20 +197,19 @@ before card extraction).
 
 ## Next steps
 
-1. Set up the new machine and check HVE Core (above).
-2. Start the build with the project skeleton
+1. Start the build with the project skeleton
    ([#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5)). Then choose an embedding model
    and compare Meilisearch with pgvector
    ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22)). Review ADRs 0001 to 0003 when
    convenient.
-3. Try the mock on a real tablet: the five questions, portrait with the keyboard open, label
+2. Try the mock on a real tablet: the five questions, portrait with the keyboard open, label
    legibility. Note 5 to 10 real questions with their page and the time taken on paper, without
    copying book text into the repository.
-4. Decide RV-001 placement and the scope of book browsing, then ask for a plan (`/rpi
+3. Decide RV-001 placement and the scope of book browsing, then ask for a plan (`/rpi
    phase=plan`); it needs your « go » before implementation. Include the RV-002 check.
-5. Answer the remaining choices of C1 to C14, starting with C1, C2 and C9.
-6. Confirm the book edition and language (C7) and check model access.
-7. Align the PRDs with the direction; choose a licence (a criterion of #5).
+4. Answer the remaining choices of C1 to C14, starting with C1, C2 and C9.
+5. Confirm the book edition and language (C7).
+6. Align the PRDs with the direction; choose a licence (a criterion of #5).
 
 ## Notes from the paused build session
 

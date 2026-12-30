@@ -68,7 +68,8 @@ PRD principal le prévoit, mais le PRD du premier jalon (chat sur le livre de r�
 Le chat sur le livre de règles est le
 [premier jalon](../../decisions/rulebook-chat-first.md). Les fondations Dapr relèvent du
 parcours campagne, qui vient ensuite. L'[issue #5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5),
-qui les prévoyait à l'origine, couvre désormais le squelette du premier jalon, sans Dapr.
+qui les prévoyait à l'origine, couvre désormais le squelette du premier jalon, sans Dapr ; ces
+fondations sont suivies dans l'[issue #28](https://github.com/CoffeesoftDotDev/MerlAIn/issues/28).
 
 ## Decision Drivers
 

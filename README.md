@@ -103,6 +103,9 @@ The work is tracked in the
 [Jalon 1 milestone](https://github.com/CoffeesoftDotDev/MerlAIn/milestone/1): issues
 [#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5) (the starting point) and #21 to #26.
 Issues #3, #4 and #6 to #11 stay open outside it, as later campaign work and separate research.
+They carry the `deferred` label, as does
+[#28](https://github.com/CoffeesoftDotDev/MerlAIn/issues/28), the Dapr foundations planned after
+this milestone.
 
 ## Repository contents
 

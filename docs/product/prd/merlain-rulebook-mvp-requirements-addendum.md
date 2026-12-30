@@ -2,7 +2,7 @@
 title: "MerlAIn - Addendum d'exigences : premier jalon mono-utilisateur"
 description: Exigences exprimées le 2026-12-29, en complément du PRD livre de règles. Brouillon non approuvé.
 status: draft
-version: 0.5.0
+version: 0.5.1
 parent_prd: merlain-rulebook-mvp
 created_date: 2026-12-29
 review_status: pending
@@ -14,9 +14,10 @@ approval_status: not-approved
 > [!NOTE]
 > Brouillon non approuvé. Il consigne les exigences exprimées par le propriétaire du produit
 > le 2026-12-29, en complément du [PRD livre de règles v0.2.1](merlain-rulebook-mvp-prd.md)
-> et du [document de reprise](../../handoff.md). Il ne les modifie pas, ne les remplace pas et
-> ne fixe aucun choix technique au-delà de ceux exprimés par le propriétaire. Les écarts avec
-> ces documents sont listés en section 4.
+> et du [document de reprise](../../handoff.md). Il ne les réécrit pas et ne fixe aucun choix
+> technique au-delà de ceux exprimés par le propriétaire. Les écarts avec ces documents sont
+> listés en section 4 ; sur les points signalés en tête du PRD, les décisions de cet addendum
+> prévalent pour le premier jalon.
 
 ## 1. Périmètre
 
