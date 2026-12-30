@@ -2,7 +2,7 @@
 title: "MerlAIn - Addendum d'exigences : premier jalon mono-utilisateur"
 description: Exigences exprimées le 2026-12-29, en complément du PRD livre de règles. Brouillon non approuvé.
 status: draft
-version: 0.5.3
+version: 0.5.4
 parent_prd: merlain-rulebook-mvp
 created_date: 2026-12-29
 review_status: pending
@@ -109,7 +109,7 @@ La gestion des doublons (AC-MVP-003) et la conservation de la révision précéd
 
 ## 5. Décisions d'architecture
 
-Les ADR 0001 à 0003 sont **acceptés** depuis le 2026-12-30 ; l'ADR 0004 est **proposé**.
+Les ADR 0001 à 0004 sont **acceptés** depuis le 2026-12-30.
 
 | Sujet | Intitulé | ADR | État | Nécessaire avant |
 | --- | --- | --- | --- | --- |
@@ -119,7 +119,7 @@ Les ADR 0001 à 0003 sont **acceptés** depuis le 2026-12-30 ; l'ADR 0004 est **
 | 4 | Stockage S3 | [0001](../../planning/adrs/0001-stockage-objet-s3.md) | Accepté : API S3 configurable, Garage fourni par défaut | Le premier Docker Compose qui embarque le stockage objet |
 | 5 | Authentification | [0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) | Accepté : compte local, HTTPS par le reverse proxy de l'opérateur | Tout accès réseau, dont la tablette au premier jalon |
 | 6 | Langage, interface, agent et MCP | — | Choisi le 2026-12-29 : .NET pour l'agent et le backend, React et Vite pour l'interface ; le PRD demande Agent Framework et MCP | Le code applicatif |
-| 7 | Déploiement, secrets et sauvegarde | [0004](../../planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) (sauvegarde) | Sauvegarde proposée : à la charge de l'hôte, documentation seule. Déploiement : Docker Compose demandé (LOC-18) ; gestion des secrets sans ADR | L'import de données réelles et le déploiement du premier jalon |
+| 7 | Déploiement, secrets et sauvegarde | [0004](../../planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) (sauvegarde) | Sauvegarde acceptée : à la charge de l'hôte, documentation seule. Déploiement : Docker Compose demandé (LOC-18) ; gestion des secrets sans ADR | L'import de données réelles et le déploiement du premier jalon |
 | 8 | Communications internes | [0003](../../planning/adrs/0003-communications-internes-dapr.md) | Accepté : Dapr comme cible, introduit après le premier jalon | Les fondations du parcours campagne |
 
 Redis (cache et publication/abonnement) reste une piste : sans lui, les imports et leur suivi

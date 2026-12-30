@@ -15,7 +15,7 @@ previous machine; what is needed to continue is carried here and in the linked d
   single-file [design mock](design/grimoire-tablet-mock.md) (version P20) with invented content.
 - **Requirements and architecture:** the first milestone is single-user and is tested from the
   tablet over the local network
-  ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Three
+  ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Four
   architecture decision records (ADRs) were accepted on 2026-12-30.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
@@ -93,7 +93,7 @@ deployment and its API behaviour are still to try. Keep credentials out of the r
 | Library and campaigns, later | Books are common to all signed-in users; campaign assets stay in their campaign. Linking books to a campaign limits search there. A GM is a player who created a campaign or was promoted; a campaign has one or more GMs. |
 | Open source | Usable by anyone later: self-hostable, provider-neutral, under the [MIT license](../LICENSE). |
 
-ADRs 0001 to 0003 record choices the GM made in a session; the GM accepted them on 2026-12-30,
+ADRs 0001 to 0004 record choices the GM made in a session; the GM accepted them on 2026-12-30,
 with ADR 0002 lightened for a home setup.
 
 Accepted earlier, for the campaign slice: [identity, membership and publication
@@ -169,8 +169,9 @@ before card extraction).
 - Still without an ADR: storage and search for retrieval, models and embeddings, resilient import
   and OCR, language, interface, agent and MCP, and deployment and secrets
   ([addendum, section 5](product/prd/merlain-rulebook-mvp-requirements-addendum.md#5-décisions-darchitecture)).
-- Backup: [ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) proposes leaving it to
-  the host, with documentation only. It is not accepted yet.
+- Backup is left to the host ([ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)).
+  The procedure and a restore trial are still to do before real data
+  ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)).
 - The first book has selectable text, so testing OCR needs a scanned test document.
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
@@ -239,8 +240,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [Product blueprint](product/RPG_GM_Assistant_Product_UX_Blueprint.md) | The user's product and UX intent |
 | [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Unapproved draft behind the first milestone |
 | [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone, gaps with the PRD and architecture subjects; unapproved draft, in French |
-| ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md) | S3 storage, access protection, Dapr; accepted, in French |
-| ADR [0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | Backup left to the host; proposed, in French |
+| ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md), [0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | S3 storage, access protection, Dapr, backup; accepted, in French |
 | [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product

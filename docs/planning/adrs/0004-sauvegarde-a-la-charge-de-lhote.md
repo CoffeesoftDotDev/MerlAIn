@@ -2,8 +2,9 @@
 id: "0004"
 title: "Sauvegarde et restauration : à la charge de l'hôte"
 description: "MerlAIn ne fournit pas d'outil de sauvegarde ; il documente ce qu'il faut copier et comment restaurer."
-status: proposed
+status: accepted
 proposed_date: "2026-12-30"
+accepted_date: "2026-12-30"
 deciders:
   - Propriétaire du projet
 affected_components:
@@ -165,4 +166,4 @@ parcours campagne demande une sauvegarde pilotée par l'application ou une resta
 ## More Information
 
 - Références PostgreSQL et Garage consultées le 2026-12-30.
-- Rédigé avec l'assistance d'une IA ; à accepter par le propriétaire du projet.
+- Rédigé avec l'assistance d'une IA ; accepté le 2026-12-30 par le propriétaire du projet.
