@@ -48,6 +48,11 @@ available without generated interpretation. Meilisearch may download its multili
 model when semantic search is first initialized. `Model__TurnTimeoutSeconds` (default 120) bounds
 one model turn; past it, the retrieved passages are shown.
 
+Imported pages are split at heading levels 1 to 3, taken from the PDF bookmarks (font sizes when
+there are none, line heights for scanned pages), and each indexed passage keeps its `h1`, `h2` and
+`h3` titles. Re-indexing only re-splits the stored page text, so a book imported before this change
+needs a new import to get the hierarchy.
+
 ## Development and tests
 
 With the Compose stack running, start the Vite development server in another terminal:

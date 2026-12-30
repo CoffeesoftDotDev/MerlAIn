@@ -43,24 +43,29 @@ public sealed class BookImporter(
             await files.DownloadAsync(FileKey(bookId), path, ct);
             using var document = PdfFiles.Open(path);
             book.PageCount = document.NumberOfPages;
+            var outline = PdfOutline.Read(document);
 
-            var done = (await db.BookPages.Where(p => p.BookId == bookId).Select(p => p.PageNumber).ToListAsync(ct)).ToHashSet();
+            var done = await db.BookPages.Where(p => p.BookId == bookId).ToDictionaryAsync(p => p.PageNumber, ct);
+            var headings = HeadingPath.Empty;
             for (var number = 1; number <= book.PageCount; number++)
             {
-                if (done.Contains(number))
+                if (done.TryGetValue(number, out var existing))
                 {
+                    // Already indexed: only carry its headings over to the following pages.
+                    PageChunker.Split(existing.Text, ref headings);
                     continue;
                 }
 
-                var page = await ExtractPageAsync(book, document, number, ct);
+                var page = await ExtractPageAsync(book, document, outline, number, ct);
                 db.BookPages.Add(page);
-                done.Add(number);
+                done.Add(number, page);
                 book.ProcessedPages = done.Count;
                 await db.SaveChangesAsync(ct);
 
+                var sections = Sections(book.Id, page, ref headings);
                 if (!page.Failed)
                 {
-                    await IndexAsync(book, [page], ct);
+                    await IndexAsync(book, sections, ct);
                 }
             }
 
@@ -97,19 +102,33 @@ public sealed class BookImporter(
             return;
         }
 
-        await IndexAsync(book, pages, ct);
+        var headings = HeadingPath.Empty;
+        var sections = new List<SearchSection>();
+        foreach (var page in pages)
+        {
+            sections.AddRange(Sections(book.Id, page, ref headings));
+        }
+
+        await IndexAsync(book, sections, ct);
         await db.SaveChangesAsync(ct);
     }
 
-    public static IReadOnlyList<SearchSection> Sections(Guid bookId, BookPage page) =>
-        [.. PageChunker.Split(page.Text).Select((chunk, index) =>
-            new SearchSection($"{bookId:N}-{page.PageNumber}-{index}", bookId, page.PageNumber, chunk.Heading, chunk.Text))];
+    /// <summary>The passages of one page; <paramref name="headings"/> carries the current titles from page to page.</summary>
+    public static IReadOnlyList<SearchSection> Sections(Guid bookId, BookPage page, ref HeadingPath headings) =>
+        [.. PageChunker.Split(page.Text, ref headings).Select((chunk, index) =>
+            new SearchSection($"{bookId:N}-{page.PageNumber}-{index}", bookId, page.PageNumber, chunk.Heading, chunk.Text)
+            {
+                H1 = chunk.H1,
+                H2 = chunk.H2,
+                H3 = chunk.H3,
+            })];
 
-    private async Task<BookPage> ExtractPageAsync(Book book, UglyToad.PdfPig.PdfDocument document, int number, CancellationToken ct)
+    private async Task<BookPage> ExtractPageAsync(
+        Book book, UglyToad.PdfPig.PdfDocument document, PdfOutline outline, int number, CancellationToken ct)
     {
         try
         {
-            var input = new PageInput(number, document.GetPage(number), () => PdfFiles.SinglePage(document, number));
+            var input = new PageInput(number, document.GetPage(number), () => PdfFiles.SinglePage(document, number), outline);
             var text = await extractor.ExtractAsync(input, book.ForceOcr, ct);
             return new BookPage { BookId = book.Id, PageNumber = number, Text = text };
         }
@@ -120,9 +139,8 @@ public sealed class BookImporter(
         }
     }
 
-    private async Task IndexAsync(Book book, IReadOnlyList<BookPage> pages, CancellationToken ct)
+    private async Task IndexAsync(Book book, IReadOnlyList<SearchSection> sections, CancellationToken ct)
     {
-        var sections = pages.SelectMany(p => Sections(book.Id, p)).ToList();
         if (sections.Count == 0)
         {
             return;

@@ -3,7 +3,7 @@ using UglyToad.PdfPig.Content;
 namespace MerlAIn.Api.Books;
 
 /// <summary>One page to extract. <see cref="SinglePagePdf"/> builds a one-page PDF on demand.</summary>
-public sealed record PageInput(int PageNumber, Page Page, Func<byte[]> SinglePagePdf);
+public sealed record PageInput(int PageNumber, Page Page, Func<byte[]> SinglePagePdf, PdfOutline? Outline = null);
 
 /// <summary>Turns one PDF page into Markdown or plain text.</summary>
 public interface IPageTextExtractor
@@ -23,7 +23,7 @@ public sealed class PdfPageExtractor(IOcrEngine ocr) : IPageTextExtractor
 
     public async Task<string> ExtractAsync(PageInput page, bool forceOcr, CancellationToken ct = default)
     {
-        var text = TextLayer.Read(page.Page);
+        var text = TextLayer.Read(page.Page, page.Outline);
         var images = page.Page.GetImages().ToArray();
         var pageArea = page.Page.Width * page.Page.Height;
         var hasPageSizedImage = images.Any(image =>

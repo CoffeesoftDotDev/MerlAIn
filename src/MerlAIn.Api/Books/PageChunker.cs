@@ -3,15 +3,42 @@ using System.Text.RegularExpressions;
 
 namespace MerlAIn.Api.Books;
 
-public sealed record Chunk(string Heading, string Text);
+/// <summary>The titles a passage falls under; an empty string means no title at that level.</summary>
+public sealed record HeadingPath(string H1, string H2, string H3)
+{
+    public static HeadingPath Empty { get; } = new("", "", "");
 
-/// <summary>Splits a page's Markdown into passages small enough to quote, keeping their heading.</summary>
+    public string Deepest => H3.Length > 0 ? H3 : H2.Length > 0 ? H2 : H1;
+
+    /// <summary>A new title replaces its level and clears the deeper ones.</summary>
+    public HeadingPath With(int level, string title) => level switch
+    {
+        1 => new(title, "", ""),
+        2 => new(H1, title, ""),
+        _ => new(H1, H2, title),
+    };
+}
+
+public sealed record Chunk(string H1, string H2, string H3, string Text)
+{
+    public string Heading => new HeadingPath(H1, H2, H3).Deepest;
+}
+
+/// <summary>Splits a page's Markdown into passages small enough to quote, one per heading down to level 3.</summary>
 public static partial class PageChunker
 {
     public static IReadOnlyList<Chunk> Split(string markdown, int maxChars = 900)
     {
+        var path = HeadingPath.Empty;
+        return Split(markdown, ref path, maxChars);
+    }
+
+    /// <param name="path">The titles in force at the top of the page; updated to those at its end.</param>
+    public static IReadOnlyList<Chunk> Split(string markdown, ref HeadingPath path, int maxChars = 900)
+    {
         var chunks = new List<Chunk>();
-        var heading = "";
+        var current = path;
+        var hasHeading = false;
         var buffer = new StringBuilder();
 
         void Flush()
@@ -19,7 +46,7 @@ public static partial class PageChunker
             var text = buffer.ToString().Trim();
             if (text.Length > 0)
             {
-                chunks.Add(new Chunk(heading, text));
+                chunks.Add(new Chunk(current.H1, current.H2, current.H3, text));
             }
 
             buffer.Clear();
@@ -29,10 +56,11 @@ public static partial class PageChunker
         foreach (var block in BlankLines().Split(cleaned))
         {
             var lines = block.Split('\n').Select(l => l.TrimEnd()).Where(l => l.Length > 0).ToList();
-            while (lines.Count > 0 && lines[0].StartsWith('#'))
+            while (lines.Count > 0 && Heading().Match(lines[0]) is { Success: true } heading)
             {
                 Flush();
-                heading = lines[0].TrimStart('#').Trim();
+                current = current.With(heading.Groups[1].Length, heading.Groups[2].Value.Trim());
+                hasHeading = true;
                 lines.RemoveAt(0);
             }
 
@@ -65,11 +93,12 @@ public static partial class PageChunker
 
         Flush();
         // A heading alone (no body) is still searchable.
-        if (chunks.Count == 0 && heading.Length > 0)
+        if (chunks.Count == 0 && hasHeading && current.Deepest.Length > 0)
         {
-            chunks.Add(new Chunk(heading, heading));
+            chunks.Add(new Chunk(current.H1, current.H2, current.H3, current.Deepest));
         }
 
+        path = current;
         return chunks;
     }
 
@@ -100,6 +129,9 @@ public static partial class PageChunker
 
     [GeneratedRegex(@"\n\s*\n")]
     private static partial Regex BlankLines();
+
+    [GeneratedRegex(@"^(#{1,3})\s+(.*)$")]
+    private static partial Regex Heading();
 
     [GeneratedRegex(@"<!--\s*image\s*-->")]
     private static partial Regex ImagePlaceholder();
