@@ -1,0 +1,69 @@
+namespace MerlAIn.Api;
+
+/// <summary>Login and session settings (ADR 0002).</summary>
+public sealed class AuthOptions
+{
+    /// <summary>Allows sign-in over plain HTTP, only when the request targets localhost.</summary>
+    public bool AllowHttpLocalhost { get; set; }
+
+    /// <summary>Comma-separated proxy IPs or CIDR ranges whose X-Forwarded-* headers are trusted.</summary>
+    public string TrustedProxies { get; set; } = "";
+
+    public int SessionDays { get; set; } = 30;
+}
+
+/// <summary>S3-compatible storage for the original books (ADR 0001).</summary>
+public sealed class StorageOptions
+{
+    public string Endpoint { get; set; } = "http://localhost:3900";
+    public string Region { get; set; } = "garage";
+    public string Bucket { get; set; } = "merlain";
+    public string AccessKey { get; set; } = "";
+    public string SecretKey { get; set; } = "";
+}
+
+/// <summary>PDF import settings.</summary>
+public sealed class ImportOptions
+{
+    /// <summary>"docling" (OCR and layout) or "text" (selectable text only, no OCR).</summary>
+    public string Extractor { get; set; } = "docling";
+    public string DoclingUrl { get; set; } = "http://localhost:5001";
+    public int MaxFileMegabytes { get; set; } = 500;
+    public string OcrLanguages { get; set; } = "fr,en";
+    public int PageTimeoutSeconds { get; set; } = 600;
+}
+
+/// <summary>Meilisearch settings (first retrieval option, issue #22 compares before the final choice).</summary>
+public sealed class SearchOptions
+{
+    public string Url { get; set; } = "http://localhost:7700";
+    public string ApiKey { get; set; } = "";
+    public string Index { get; set; } = "sections";
+    public string Embedder { get; set; } = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2";
+    public double SemanticRatio { get; set; } = 0.5;
+
+    /// <summary>Passages scoring below this ranking score are ignored; set from measurements.</summary>
+    public double MinScore { get; set; } = 0.3;
+}
+
+/// <summary>Remote chat model (OpenAI-compatible: Azure AI Foundry, OpenAI, Ollama...).</summary>
+public sealed class ModelOptions
+{
+    public string Endpoint { get; set; } = "";
+    public string Name { get; set; } = "";
+
+    /// <summary>"responses" (default) or "chat" (chat completions).</summary>
+    public string Api { get; set; } = "responses";
+    public string ApiKey { get; set; } = "";
+
+    // Microsoft Entra client secret, used when no API key is set.
+    public string TenantId { get; set; } = "";
+    public string ClientId { get; set; } = "";
+    public string ClientSecret { get; set; } = "";
+    public string Scope { get; set; } = "https://ai.azure.com/.default";
+
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(Endpoint) && !string.IsNullOrWhiteSpace(Name)
+        && (!string.IsNullOrWhiteSpace(ApiKey)
+            || (!string.IsNullOrWhiteSpace(TenantId) && !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(ClientSecret)));
+}
