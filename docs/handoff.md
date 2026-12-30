@@ -178,8 +178,25 @@ before card extraction).
   topic of its own, outside the first milestone
   ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)).
 - The first book has selectable text, so testing OCR needs a scanned test document.
-- The TesseractOCR package ships the Linux OCR libraries without their other native
-  dependencies, so the project's container image has to provide them (not tried).
+- The [TesseractOCR package](https://www.nuget.org/packages/TesseractOCR/) ships the Linux OCR
+  libraries without their other native dependencies, so the project's container image has to
+  provide them. Proposed starting point, from documentation only and not tried: the .NET Alpine
+  image, Alpine's `tesseract-ocr` package to bring in those dependencies (as the package's README
+  advises), and the
+  [full ICU data](https://github.com/dotnet/dotnet-docker/blob/main/samples/enable-globalization.md)
+  so .NET handles French text (OCR itself does not need it). OCR language data comes from the
+  `TesseractOCR.Languages.French` and `TesseractOCR.Languages.English` NuGet packages. The bundled
+  Alpine builds come from Alpine edge, so a trial has to confirm they load on the image's stable
+  Alpine.
+
+  ```dockerfile
+  FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
+  RUN apk add --no-cache tesseract-ocr icu-data-full icu-libs
+  ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+  ```
+
+  On Debian or Ubuntu images this is less direct: the package's glibc builds need recent
+  conda-forge libraries that distribution packages may not satisfy.
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is
