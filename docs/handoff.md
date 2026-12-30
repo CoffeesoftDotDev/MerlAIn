@@ -174,12 +174,10 @@ before card extraction).
   the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is
   unidentified and does not cover card extraction or occurrence search.
-- That PRD also still limits its first profile to the host machine, without application
-  authentication or remote deployment (CON-MVP-004, NFR-MVP-001); amend it to match ADR 0002.
-- It also still blocks activation after a partial OCR failure and requires a Markdown review;
+- That PRD also still blocks activation after a partial OCR failure and requires a Markdown review;
   amend it for E3 and E5.
-- A banner at the top of that PRD lists where the addendum prevails for the first milestone; the
-  requirements themselves are not rewritten yet.
+- A banner at the top of that PRD lists where the addendum prevails for the first milestone. Only
+  the access requirements (CON-MVP-004, NFR-MVP-001) were rewritten, in version 0.3.0.
 
 ## Wanted but not planned
 

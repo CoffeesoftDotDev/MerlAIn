@@ -2,7 +2,7 @@
 prd_id: merlain-rulebook-mvp
 title: "MerlAIn - MVP livre de regles : consulter et creer"
 status: draft
-version: 0.2.1
+version: 0.3.0
 created_date: 2026-11-12
 last_updated: 2026-12-30
 authoring_status: complete
@@ -28,8 +28,10 @@ requirement_id_prefixes:
 > [!NOTE]
 > Snapshot restored on 2026-12-29 from the `feat/scaffolding` branch (commit `95e810c`,
 > PR #13), which is not merged into `main`; copying this file does not merge that branch.
-> Content is unchanged except for relative links and these two notes. Draft, review pending, not
-> approved. Later direction (book named, single input, sheets extracted from the book, remote
+> Version 0.2.1 was restored unchanged except for relative links and these two notes. Version 0.3.0
+> (2026-12-30) amends the access statements (CON-MVP-004, NFR-MVP-001) to match
+> [ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md). Draft, review pending,
+> not approved. Later direction (book named, single input, sheets extracted from the book, remote
 > model accepted) is in [the handoff](../../handoff.md), not in this PRD. Requirements added on
 > 2026-12-29 and their gaps with this PRD are in the
 > [draft addendum](merlain-rulebook-mvp-requirements-addendum.md).
@@ -39,11 +41,11 @@ requirement_id_prefixes:
 > [!IMPORTANT]
 > For the first milestone, where this PRD differs from the
 > [addendum's decisions of 2026-12-29](merlain-rulebook-mvp-requirements-addendum.md#4-écarts-et-points-à-trancher),
-> follow the addendum. The requirements below are not rewritten yet.
+> follow the addendum. Apart from access (E1, amended in version 0.3.0), the requirements below are
+> not rewritten yet.
 >
 > | This PRD says | First milestone |
 > | --- | --- |
-> | Single trusted machine, no authentication, no remote access (CON-MVP-004, NFR-MVP-001) | Tablet access over the local network, one local account behind the operator's HTTPS proxy (E1; [ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md)) |
 > | Parsing, index and retrieval on the local installation (CON-MVP-003) | Self-hosted services elsewhere on the local network may be required (E2) |
 > | A failed OCR page blocks activation (AC-MVP-005) | Successful pages are searchable and the book is flagged as partial (E3) |
 > | Markdown review and approval before activation (FR-MVP-002, FR-MVP-003, AC-MVP-006) | No review or approval (E5) |
@@ -118,7 +120,7 @@ pas un projet documentaire multiformat independant.
 | CON-MVP-001 | Deux priorites P1/P2 ; premier jalon Agent Framework/DevUI avant application | Cette modification livre des specs ; la premiere implementation est un jalon de P1, pas la recette complete P1/P2 |
 | CON-MVP-002 | Demande actuelle : Microsoft Agent Framework pilote les interactions IA et appelle la recuperation par MCP | Aucun abonnement a un service d'agent heberge obligatoire |
 | CON-MVP-003 | Demande actuelle : RAG local, logiciel de recuperation open source et executable sous Linux/conteneur | Parseur, Markdown, index et recuperation sur l'installation locale ; pas de service RAG cloud requis |
-| CON-MVP-004 | Contrainte de septembre conservee : application locale Docker Compose | Compatibilite Linux requise ; une execution native sur hote Linux reste une option de developpement a confirmer, pas un nouveau deploiement distant |
+| CON-MVP-004 | Contrainte de septembre, amendee le 2026-12-30 : application auto-hebergee avec Docker Compose | Compatibilite Linux requise ; utilisable depuis une tablette du reseau local (ADR 0002), sans hebergement cloud requis ; une execution native sur hote Linux reste une option de developpement a confirmer |
 | CON-MVP-005 | Demande actuelle : PDF vers Markdown, decoupage aux titres H2/H3 | Les details de section 5 sont la proposition testable ; aucun decoupage arbitraire par defaut |
 | CON-MVP-006 | Agent Framework utilise l'API Responses d'un endpoint Microsoft Foundry via identite applicative ; images via contrat distinct | Valider deploiement, API, tool calling et authentification ; pas d'integration Anthropic specifique |
 
@@ -332,7 +334,7 @@ Ces invariants sont des conditions P1/P2, pas des chantiers produit autonomes.
 
 | ID | Categorie | Exigence et verification proposee |
 | --- | --- | --- |
-| NFR-MVP-001 | Confidentialite | Profil initial mono-utilisateur sans authentification applicative, strictement limite a une machine locale de confiance ; aucun acces externe UI/API/MCP/medias par defaut. Pas d'isolation entre utilisateurs locaux |
+| NFR-MVP-001 | Confidentialite | Premier jalon mono-utilisateur : un compte local avec session serveur ; HTTPS par le reverse proxy de l'operateur, connexion refusee sans HTTPS sauf en developpement sur `localhost` ; au plus un port publie, lie a `127.0.0.1` par defaut et configurable si le proxy est sur une autre machine (troncon alors chiffre, ou reseau de confiance avec port filtre pour le seul proxy) ; contenus et fichiers servis seulement avec une session ([ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md)). Verifier depuis la tablette et qu'une requete sans session est refusee |
 | NFR-MVP-002 | Securite | Aucun serveur d'index/MCP/parseur admin ouvert publiquement par defaut ; outils de lecture seuls cote agent, secrets hors navigateur/logs, limites d'import et timeouts explicites |
 | NFR-MVP-003 | Qualite de preuve | Le corpus de recette couvre question exacte, paraphrase, deux sections, absent, edition contradictoire et injection ; chaque regle affirmee est verifiee contre sa citation par revue humaine |
 | NFR-MVP-004 | Integrite documentaire | Recette H2/H3 comprenant intro, H4, titres dupliques, pages multiples, tableau et section trop longue ; zero melange intersection et aucune perte silencieuse |
@@ -343,14 +345,14 @@ Ces invariants sont des conditions P1/P2, pas des chantiers produit autonomes.
 | NFR-MVP-009 | Compatibilite/portabilite | Recette sur installation Linux/conteneurs locaux ; versions parser/retriever/modeles et licences code/poids identifiees, schemas MCP negocies et prouves compatibles |
 | NFR-MVP-010 | Performance/capacite | Mesurer sur le PDF et l'hote choisis conversion, indexation, reponse et image ; afficher progression et appliquer limites ; aucune promesse de latence ou GPU avant cette mesure |
 
-Pour le premier usage, publier DevUI uniquement sur l'interface loopback de l'hote,
+DevUI, outil de developpement, se publie uniquement sur l'interface loopback de l'hote,
 sans ports PostgreSQL, recherche ou MCP accessibles depuis l'exterieur par defaut.
 Ne pas confondre bind interne du conteneur et publication hote : verifier l'acces
-effectif depuis une autre machine. Aucun compte ou middleware d'authentification
-MerlAIn n'est requis pour ce profil. DevUI peut conserver son authentification native
-si necessaire ; la desactivation n'est acceptable qu'en environnement loopback isole.
-Une exposition reseau ou multi-utilisateur exige une protection adaptee avant ouverture.
-Les composants
+effectif depuis une autre machine. Aucun compte MerlAIn n'est requis tant que seul
+DevUI est utilise en loopback ; il peut conserver son authentification native si
+necessaire, et la desactivation n'est acceptable qu'en environnement loopback isole.
+L'interface web ouverte au reseau applique NFR-MVP-001. Le multi-utilisateur reste
+hors premier jalon. Les composants
 internes ne doivent pas etre exposes au navigateur avec une cle administrateur.
 Les restrictions des sources se propagent aux brouillons ; aucune licence d'utilisation
 du livre ou du modele image n'est deduite de la seule possession du PDF.
@@ -400,7 +402,8 @@ generale du modele ne remplace cette recette.
   de conversation distant seul ne prouve pas une memoire locale.
 - Publier DevUI seulement sur loopback hote, garder services internes non publics,
   garder secrets hors depot, navigateur et logs. Aucun middleware d'identite
-  applicative n'est requis dans ce jalon local de confiance.
+  applicative n'est requis pour cette etape DevUI ; l'interface web l'exige
+  (NFR-MVP-001).
 - Ce jalon ne valide pas l'import PDF, les citations avec pages, la generation P2
   ni l'interface applicative ; leurs AC restent ouverts jusqu'a leur recette.
 
@@ -444,9 +447,9 @@ de l'historique de l'agent.
 | H2/H3 et limites | Politique stricte de section 5 proposee ; verifier titres/pages/tableaux sur le livre choisi et taille des sections |
 | Premier jalon et retrieval | DevUI, Agent Framework/Responses, PostgreSQL Compose et Meilisearch candidat ; fallback Haystack/Qdrant si necessaire |
 | PDF | Docling local recommande a evaluer ; Document Intelligence cloud uniquement sur choix explicite |
-| Identite | Aucune authentification utilisateur dans le profil local ; credentials Entra client-secret pour Foundry, et controles reseau loopback |
+| Identite | Un compte local pour l'application (ADR 0002, accepte) ; credentials Entra client-secret pour Foundry ; DevUI en loopback seulement |
 | Modeles et outils | Prouver tool calling sur endpoint texte compatible OpenAI, embeddings locaux et generation d'image ; choisir le schema de statistiques de l'edition |
-| Acces et stockage | Fixer acces prive, destinations des extraits, volumes, retention et sauvegarde avant ouverture aux donnees reelles |
+| Acces et stockage | Acces fixe par l'ADR 0002 ; fixer destinations des extraits, volumes, retention et sauvegarde avant ouverture aux donnees reelles |
 | Revue | Nouvelle revue produit/technique a faire ; aucun PASS de septembre ne valide ce perimetre ou sa faisabilite |
 | Backlog existant | Issues #3-#11 non modifiees par cette tache ; leur ordre campagne-first n'est plus l'ordre de livraison courant |
 
@@ -480,7 +483,7 @@ Les pages evoluent ; leurs capacites ne prouvent pas la compatibilite d'une pile
 
 ## 12. Etat documentaire
 
-**Brouillon v0.2.1 redige, non approuve, revue independante en attente.** Douze FR,
+**Brouillon v0.3.0 redige, non approuve, revue independante en attente.** Douze FR,
 36 AC, dix NFR, six contraintes et deux objectifs de livraison. Les choix proposes
 restent identifiables ; ce document n'annonce ni integration, ni test produit reussi,
 ni date de campagne ou engagement d'ingenierie.

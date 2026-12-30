@@ -56,12 +56,14 @@ profil sans authentification limité à la machine hôte.
 > « Le premier jalon doit être utilisable depuis une tablette, alors que le profil initial du PRD
 > est local, limité à la machine hôte, sans authentification ni déploiement distant. L'accès réseau
 > est désormais requis (point C4 de la reprise). »
-> ([addendum](../../product/prd/merlain-rulebook-mvp-requirements-addendum.md), E1)
+> ([addendum](../../product/prd/merlain-rulebook-mvp-requirements-addendum.md) v0.5.1, E1, avant
+> amendement du PRD)
 >
 > « Profil initial mono-utilisateur sans authentification applicative, strictement limite a une
 > machine locale de confiance ; aucun acces externe UI/API/MCP/medias par defaut. Pas d'isolation
 > entre utilisateurs locaux »
-> ([PRD livre de règles](../../product/prd/merlain-rulebook-mvp-prd.md), NFR-MVP-001)
+> ([PRD livre de règles](../../product/prd/merlain-rulebook-mvp-prd.md) v0.2.1, NFR-MVP-001,
+> avant amendement)
 >
 > « The first slice supports local username/email and password or configured OIDC login
 > (FR-CORE-002); it remains usable manually without optional AI (FR-CORE-029). »
@@ -157,7 +159,7 @@ sequenceDiagram
 - Négatif : le projet maintient du code sensible (comptes, sessions).
 - Négatif : PBKDF2 résiste moins qu'Argon2id aux attaques par GPU ; en échange, aucune bibliothèque
   tierce.
-- Négatif : le PRD livre de règles doit être amendé (CON-MVP-004, NFR-MVP-001).
+- Négatif : le PRD livre de règles doit être amendé (CON-MVP-004, NFR-MVP-001 ; fait en v0.3.0).
 
 ### Confirmation
 
@@ -222,7 +224,7 @@ optionnel sans changer l'application.
 - Identité et sessions : compte, mots de passe, sessions.
 - Docker Compose : port publié et proxys de confiance.
 - Commandes d'administration : configuration initiale et `--admin-reset`.
-- PRD livre de règles : CON-MVP-004 et NFR-MVP-001 à amender.
+- PRD livre de règles : CON-MVP-004 et NFR-MVP-001, amendés en v0.3.0 le 2026-12-30.
 
 ## More Information
 
