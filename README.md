@@ -34,6 +34,7 @@ and holds only local workflow records.
 | [Rulebook MVP PRD](docs/product/prd/merlain-rulebook-mvp-prd.md) | Draft for the first milestone (from `feat/scaffolding`) |
 | [Requirements addendum](docs/product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone and its gaps with that PRD; unapproved draft, in French |
 | Architecture decision records: [S3 storage](docs/planning/adrs/0001-stockage-objet-s3.md), [access protection](docs/planning/adrs/0002-protection-acces-comptes-locaux.md), [Dapr](docs/planning/adrs/0003-communications-internes-dapr.md) | Accepted on 2026-12-30; in French |
+| Architecture decision record: [backup left to the host](docs/planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | Proposed; in French |
 | [Core PRD](docs/product/prd/merlain-prd-v0.1.md) | Campaigns, characters, permissions, imports, optional AI, exports and acceptance criteria |
 | [Session-memory PRD](docs/product/prd/merlain-session-memory-prd.md) | Audio transcription, Graphiti/GraphRAG, Storyteller summaries and orchestration |
 
@@ -95,8 +96,10 @@ agent in DevUI on synthetic text, then the real book, then the web interface.
 | Access | Local account behind the operator's HTTPS proxy ([ADR 0002](docs/planning/adrs/0002-protection-acces-comptes-locaux.md)) |
 
 Still open: the search engine (PostgreSQL with Meilisearch or with pgvector) and the embedding
-model, to be compared in a retrieval prototype, and deployment secrets and backup. Requirements
-and gaps with the PRD are in the
+model, to be compared in a retrieval prototype, and the handling of deployment secrets. Backup is
+proposed to be left to the host
+([ADR 0004](docs/planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)). Requirements and gaps
+with the PRD are in the
 [requirements addendum](docs/product/prd/merlain-rulebook-mvp-requirements-addendum.md).
 
 The work is tracked in the

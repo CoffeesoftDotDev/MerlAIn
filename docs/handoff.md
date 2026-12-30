@@ -167,8 +167,10 @@ before card extraction).
 - Book edition, language, card fields, and lawful digital text for it.
 - The « under 20 seconds » target is not confirmed, and no real question has been timed.
 - Still without an ADR: storage and search for retrieval, models and embeddings, resilient import
-  and OCR, language, interface, agent and MCP, and deployment, secrets and backup
+  and OCR, language, interface, agent and MCP, and deployment and secrets
   ([addendum, section 5](product/prd/merlain-rulebook-mvp-requirements-addendum.md#5-décisions-darchitecture)).
+- Backup: [ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) proposes leaving it to
+  the host, with documentation only. It is not accepted yet.
 - The first book has selectable text, so testing OCR needs a scanned test document.
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
@@ -238,6 +240,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Unapproved draft behind the first milestone |
 | [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone, gaps with the PRD and architecture subjects; unapproved draft, in French |
 | ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md) | S3 storage, access protection, Dapr; accepted, in French |
+| ADR [0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | Backup left to the host; proposed, in French |
 | [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product
