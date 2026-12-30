@@ -75,6 +75,12 @@ public class AgentTests
         (await client.PostAsync("/api/v1/auth/logout", null)).EnsureSuccessStatusCode();
         // Signing out frees the memory: only the other session is left.
         Assert.Equal(1, factory.Services.GetRequiredService<ConversationStore>().SessionCount);
+
+        // An expired session's conversations are freed by the next session that uses the store.
+        factory.Clock.Now = factory.Clock.Now.AddDays(31);
+        var later = await factory.SignedInClientAsync();
+        (await later.GetAsync("/api/v1/threads")).EnsureSuccessStatusCode();
+        Assert.Equal(1, factory.Services.GetRequiredService<ConversationStore>().SessionCount);
     }
 
     [Fact]

@@ -141,11 +141,11 @@ public sealed class RulesToolGateway(IServiceScopeFactory scopes, ILoggerFactory
                 return Describe(asked, found, turn);
             }
 
-            _logger.LogError("MCP search tool returned an error for {Queries}.", asked);
+            _logger.LogError("MCP search tool returned an error for {Count} queries.", wanted.Length);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogError(ex, "MCP search call failed for {Queries}.", asked);
+            _logger.LogError(ex, "MCP search call failed for {Count} queries.", wanted.Length);
             await ResetAsync();
         }
 
@@ -163,7 +163,10 @@ public sealed class RulesToolGateway(IServiceScopeFactory scopes, ILoggerFactory
         _stop.Dispose();
     }
 
-    /// <summary>Numbers the passages for the model and logs the references, never the passage text.</summary>
+    /// <summary>
+    /// Numbers the passages for the model and logs the references, never the passage text.
+    /// Queries derive from the GM's question, which is never persisted, so they are logged at Debug only.
+    /// </summary>
     private string Describe(string asked, ToolPassages found, RulesTurn? turn)
     {
         var text = new StringBuilder();
@@ -178,7 +181,8 @@ public sealed class RulesToolGateway(IServiceScopeFactory scopes, ILoggerFactory
                 .AppendLine(passage.Excerpt).AppendLine();
         }
 
-        _logger.LogInformation("search_rules {Queries} returned {References}.", asked, string.Join(", ", references));
+        _logger.LogDebug("search_rules queries: {Queries}.", asked);
+        _logger.LogInformation("search_rules returned {References}.", string.Join(", ", references));
         if (turn is not null)
         {
             turn.Notice ??= found.Notice;

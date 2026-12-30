@@ -549,6 +549,8 @@ export default function App() {
   const [source, setSource] = useState<Source | null>(null)
   const [fullscreen, setFullscreen] = useState(false)
   const sourceTriggerRef = useRef<HTMLButtonElement | null>(null)
+  // Bumped when the session ends, so a late answer never reaches the next session.
+  const sessionRef = useRef(0)
 
   const loadMessages = useCallback(async (id: string) => {
     const result = await api<Message[]>(`/api/v1/threads/${id}`)
@@ -707,6 +709,7 @@ export default function App() {
 
   async function sendMessage(text: string): Promise<boolean> {
     if (!threadId) return false
+    const session = sessionRef.current
     setChatBusy(true)
     setChatError('')
     try {
@@ -714,6 +717,7 @@ export default function App() {
         method: 'POST',
         body: JSON.stringify({ text }),
       })
+      if (session !== sessionRef.current) return false
       setMessages(current => [...current, result.question, result.reply])
       const firstCitation = result.reply.answer?.quote ?? result.reply.answer?.citations[0]
       if (firstCitation && result.reply.answer?.status !== 'no_reliable_answer') {
@@ -725,7 +729,10 @@ export default function App() {
       ))
       return true
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 404) {
+      if (session !== sessionRef.current) return false
+      if (cause instanceof ApiError && cause.status === 401) {
+        endSession()
+      } else if (cause instanceof ApiError && cause.status === 404) {
         await recoverLostConversation()
       } else {
         setChatError(problemMessage(cause))
@@ -755,17 +762,24 @@ export default function App() {
 
   const toggleFullscreen = useCallback(() => setFullscreen(value => !value), [])
 
+  function endSession() {
+    sessionRef.current += 1
+    setAuthState('signed-out')
+    setThreads([])
+    setMessages([])
+    setThreadId('')
+    setSource(null)
+    setChatError('')
+  }
+
   async function signOut() {
     try {
       await api<void>('/api/v1/auth/logout', { method: 'POST' })
-      setAuthState('signed-out')
-      setThreads([])
-      setMessages([])
-      setThreadId('')
-      setSource(null)
-      setChatError('')
+      endSession()
     } catch (cause) {
-      setWorkspaceError(problemMessage(cause))
+      // An expired session is already signed out.
+      if (cause instanceof ApiError && cause.status === 401) endSession()
+      else setWorkspaceError(problemMessage(cause))
     }
   }
 
