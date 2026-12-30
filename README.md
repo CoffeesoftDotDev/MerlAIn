@@ -119,6 +119,7 @@ this milestone.
 | `.github/copilot/settings.json` | Offers the HVE Core plugin to everyone who opens the repository |
 | `.github/instructions/` | Copilot authoring guidance for .NET, containers, accessibility and AI work |
 | `.gitignore` | Repository hygiene, including local secrets and generated-file exclusions |
+| `LICENSE` | MIT license |
 
 The [former scaffold README](docs/history/scaffold-readme.md),
 [former module guide](docs/history/module-authoring.md) and
@@ -129,3 +130,11 @@ to removed files can be examined at
 
 Documentation is prepared with AI assistance and requires the product and technical
 reviews identified in the PRDs.
+
+## License
+
+MerlAIn is released under the [MIT license](LICENSE). The Copilot instruction files in
+`.github/instructions/` come from
+[github/awesome-copilot](https://github.com/github/awesome-copilot) and keep their
+[MIT notice](.github/instructions/LICENSE). Neither licence covers rulebooks or other game
+content that you import.

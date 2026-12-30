@@ -91,7 +91,7 @@ deployment and its API behaviour are still to try. Keep credentials out of the r
 | Build order | DevUI agent on synthetic text, then the real book, then the web interface (E8). |
 | Campaigns, first milestone | No campaigns or campaign entities; the creature card from the book stays in (E12). |
 | Library and campaigns, later | Books are common to all signed-in users; campaign assets stay in their campaign. Linking books to a campaign limits search there. A GM is a player who created a campaign or was promoted; a campaign has one or more GMs. |
-| Open source | Usable by anyone later: self-hostable, provider-neutral. |
+| Open source | Usable by anyone later: self-hostable, provider-neutral, under the [MIT license](../LICENSE). |
 
 ADRs 0001 to 0003 record choices the GM made in a session. Their status stays « proposed »
 until they are reviewed.
@@ -166,7 +166,6 @@ before card extraction).
 
 - Book edition, language, card fields, and lawful digital text for it.
 - The « under 20 seconds » target is not confirmed, and no real question has been timed.
-- No licence file yet.
 - ADRs 0001 to 0003 await review; the GM keeps them « proposed » for now. Still without an ADR:
   storage and search for retrieval, models and embeddings, resilient import and OCR, language,
   interface, agent and MCP, and deployment, secrets and backup
@@ -209,7 +208,7 @@ before card extraction).
    phase=plan`); it needs your « go » before implementation. Include the RV-002 check.
 4. Answer the remaining choices of C1 to C14, starting with C1, C2 and C9.
 5. Confirm the book edition and language (C7).
-6. Align the PRDs with the direction; choose a licence (a criterion of #5).
+6. Align the PRDs with the direction.
 
 ## Notes from the paused build session
 
