@@ -6,10 +6,8 @@ info:
     Review draft only; not an accepted contract or an implemented API.
     Identity/session operational details, invitation reuse limits, remaining
     membership and ownership transitions, Dapr addressing, and archive
-    restoration remain open. The cookie and CSRF schemes below are proposed
-    interface requirements, not evidence that authentication exists. Unsafe
-    requests also require an Origin matching the configured public BFF origin;
-    credentialed cross-origin access from untrusted origins is not allowed.
+    restoration remain open. The cookie scheme below is a proposed interface
+    requirement, not evidence that authentication exists.
 servers:
   - url: /api/v1
 security:
@@ -51,11 +49,6 @@ paths:
         initial owner and GM. The server derives the creator from the session;
         the request cannot choose an owner or role. No other campaign
         membership or installation privilege is granted.
-      security:
-        - sessionCookie: []
-          csrfToken: []
-      parameters:
-        - $ref: '#/components/parameters/Origin'
       requestBody:
         required: true
         content:
@@ -92,8 +85,6 @@ paths:
           $ref: '#/components/responses/InvalidInput'
         '401':
           $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/Unavailable'
   /campaigns/{campaignId}:
@@ -163,12 +154,8 @@ paths:
         is derived from the session and checked against current membership.
         Ownership and roles in other campaigns do not change. Other role
         transitions are not defined by this draft.
-      security:
-        - sessionCookie: []
-          csrfToken: []
       parameters:
         - $ref: '#/components/parameters/IfMatch'
-        - $ref: '#/components/parameters/Origin'
       requestBody:
         required: true
         content:
@@ -221,12 +208,8 @@ paths:
         successful transition; remaining Players retain read-only access to
         content already published to them. Owner departure with other GMs
         still present requires further contract review.
-      security:
-        - sessionCookie: []
-          csrfToken: []
       parameters:
         - $ref: '#/components/parameters/IfMatch'
-        - $ref: '#/components/parameters/Origin'
       responses:
         '204':
           description: Membership revoked.
@@ -260,11 +243,6 @@ paths:
         randomness. Do not log, trace, or retain its plaintext on the server
         after issuance. The number of permitted redemptions per link remains
         a policy review item.
-      security:
-        - sessionCookie: []
-          csrfToken: []
-      parameters:
-        - $ref: '#/components/parameters/Origin'
       responses:
         '201':
           description: Invitation created; the redemption URL is sensitive.
@@ -300,11 +278,6 @@ paths:
         expired, or otherwise unavailable invitations use the same opaque
         not-found response. Concurrent redemptions must honor the eventual
         approved reuse policy atomically.
-      security:
-        - sessionCookie: []
-          csrfToken: []
-      parameters:
-        - $ref: '#/components/parameters/Origin'
       requestBody:
         required: true
         content:
@@ -331,8 +304,6 @@ paths:
           $ref: '#/components/responses/InvalidInput'
         '401':
           $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -347,11 +318,6 @@ paths:
       description: |
         A current campaign GM saves a private idea. It is not published by
         reference from a scene.
-      security:
-        - sessionCookie: []
-          csrfToken: []
-      parameters:
-        - $ref: '#/components/parameters/Origin'
       requestBody:
         required: true
         content:
@@ -419,12 +385,8 @@ paths:
         A current campaign GM replaces the idea using its current ETag.
         If a relevant source or right changes, suspend any affected published
         projection until GM review.
-      security:
-        - sessionCookie: []
-          csrfToken: []
       parameters:
         - $ref: '#/components/parameters/IfMatch'
-        - $ref: '#/components/parameters/Origin'
       requestBody:
         required: true
         content:
@@ -463,11 +425,6 @@ paths:
     post:
       operationId: createSceneDraft
       description: A current campaign GM creates a private scene draft.
-      security:
-        - sessionCookie: []
-          csrfToken: []
-      parameters:
-        - $ref: '#/components/parameters/Origin'
       requestBody:
         required: true
         content:
@@ -534,12 +491,8 @@ paths:
       description: |
         A current campaign GM replaces the draft using its current ETag.
         Editing a draft does not change the current published projection.
-      security:
-        - sessionCookie: []
-          csrfToken: []
       parameters:
         - $ref: '#/components/parameters/IfMatch'
-        - $ref: '#/components/parameters/Origin'
       requestBody:
         required: true
         content:
@@ -587,11 +540,6 @@ paths:
         members are not added automatically. The operation must not expose
         private ideas, draft-only content, or private sources. A later edit
         requires explicit republishing.
-      security:
-        - sessionCookie: []
-          csrfToken: []
-      parameters:
-        - $ref: '#/components/parameters/Origin'
       requestBody:
         required: true
         content:
@@ -669,13 +617,6 @@ components:
       description: |
         Candidate opaque HttpOnly, Secure, SameSite session cookie. Session
         issuance, storage, expiry, and revocation require identity-owner review.
-    csrfToken:
-      type: apiKey
-      in: header
-      name: X-CSRF-Token
-      description: |
-        Candidate session-bound CSRF token for unsafe requests. Issuance,
-        binding, validation, and local HTTPS behavior remain review items.
   parameters:
     CampaignId:
       name: campaignId
@@ -710,13 +651,6 @@ components:
       in: header
       required: true
       description: Current strong ETag of the membership or draft being changed.
-      schema:
-        type: string
-    Origin:
-      name: Origin
-      in: header
-      required: true
-      description: Must exactly match the configured public BFF origin.
       schema:
         type: string
   headers:

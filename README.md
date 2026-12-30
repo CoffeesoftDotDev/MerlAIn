@@ -33,7 +33,7 @@ and holds only local workflow records.
 | [Product blueprint](docs/product/RPG_GM_Assistant_Product_UX_Blueprint.md) | Product, UX and agent intent |
 | [Rulebook MVP PRD](docs/product/prd/merlain-rulebook-mvp-prd.md) | Draft for the first milestone (from `feat/scaffolding`) |
 | [Requirements addendum](docs/product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone and its gaps with that PRD; unapproved draft, in French |
-| Architecture decision records: [S3 storage](docs/planning/adrs/0001-stockage-objet-s3.md), [access protection](docs/planning/adrs/0002-protection-acces-comptes-locaux.md), [Dapr](docs/planning/adrs/0003-communications-internes-dapr.md) | Proposed, not accepted; in French |
+| Architecture decision records: [S3 storage](docs/planning/adrs/0001-stockage-objet-s3.md), [access protection](docs/planning/adrs/0002-protection-acces-comptes-locaux.md), [Dapr](docs/planning/adrs/0003-communications-internes-dapr.md), [backup left to the host](docs/planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | Accepted on 2026-12-30; in French |
 | [Core PRD](docs/product/prd/merlain-prd-v0.1.md) | Campaigns, characters, permissions, imports, optional AI, exports and acceptance criteria |
 | [Session-memory PRD](docs/product/prd/merlain-session-memory-prd.md) | Audio transcription, Graphiti/GraphRAG, Storyteller summaries and orchestration |
 
@@ -46,7 +46,7 @@ missing evidence. Merging documentation does not approve its recommendations.
 - An administrator selects the enabled capabilities. Frontend and server composition
   target polyglot services communicating through Dapr, with application services hosted
   locally only (core PRD) and Docker Compose. Dapr comes after the rulebook-chat milestone
-  ([ADR 0003](docs/planning/adrs/0003-communications-internes-dapr.md), proposed).
+  ([ADR 0003](docs/planning/adrs/0003-communications-internes-dapr.md)).
 - Configured external dependencies are permitted, including remote Authentik/OIDC,
   data services and AI endpoints. Local application deployment does not mean that
   every dependency or data transfer stays on the same machine.
@@ -91,16 +91,22 @@ agent in DevUI on synthetic text, then the real book, then the web interface.
 | Agent and backend | .NET (the PRD asks for Microsoft Agent Framework and MCP) |
 | Web interface | React and Vite |
 | Models | Embeddings run locally by default; the remote LLM is configurable |
-| Object storage | S3-compatible, Garage by default ([ADR 0001](docs/planning/adrs/0001-stockage-objet-s3.md), proposed) |
-| Access | Local account behind the operator's HTTPS proxy ([ADR 0002](docs/planning/adrs/0002-protection-acces-comptes-locaux.md), proposed) |
+| Object storage | S3-compatible, Garage by default ([ADR 0001](docs/planning/adrs/0001-stockage-objet-s3.md)) |
+| Access | Local account behind the operator's HTTPS proxy ([ADR 0002](docs/planning/adrs/0002-protection-acces-comptes-locaux.md)) |
+| Backup | Left to the host; the installation guide is to describe how ([ADR 0004](docs/planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md), 2026-12-30) |
 
 Still open: the search engine (PostgreSQL with Meilisearch or with pgvector) and the embedding
-model, to be compared in a retrieval prototype, and deployment secrets and backup. Requirements
-and gaps with the PRD are in the
+model, to be compared in a retrieval prototype, and the handling of deployment secrets.
+Requirements and gaps with the PRD are in the
 [requirements addendum](docs/product/prd/merlain-rulebook-mvp-requirements-addendum.md).
 
-GitHub issues #3 to #11 still describe an earlier campaign-first slice and have not been
-reconciled with this milestone.
+The work is tracked in the
+[Jalon 1 milestone](https://github.com/CoffeesoftDotDev/MerlAIn/milestone/1): issues
+[#5](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5) (the starting point) and #21 to #26.
+Issues #3, #4 and #6 to #11 stay open outside it, as later campaign work and separate research.
+They carry the `deferred` label, as does
+[#28](https://github.com/CoffeesoftDotDev/MerlAIn/issues/28), the Dapr foundations planned after
+this milestone.
 
 ## Repository contents
 
@@ -114,6 +120,7 @@ reconciled with this milestone.
 | `.github/copilot/settings.json` | Offers the HVE Core plugin to everyone who opens the repository |
 | `.github/instructions/` | Copilot authoring guidance for .NET, containers, accessibility and AI work |
 | `.gitignore` | Repository hygiene, including local secrets and generated-file exclusions |
+| `LICENSE` | MIT license |
 
 The [former scaffold README](docs/history/scaffold-readme.md),
 [former module guide](docs/history/module-authoring.md) and
@@ -124,3 +131,11 @@ to removed files can be examined at
 
 Documentation is prepared with AI assistance and requires the product and technical
 reviews identified in the PRDs.
+
+## License
+
+MerlAIn is released under the [MIT license](LICENSE). The Copilot instruction files in
+`.github/instructions/` come from
+[github/awesome-copilot](https://github.com/github/awesome-copilot) and keep their
+[MIT notice](.github/instructions/LICENSE). Neither licence covers rulebooks or other game
+content that you import.

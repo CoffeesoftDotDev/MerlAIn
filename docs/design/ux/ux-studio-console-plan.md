@@ -31,7 +31,7 @@
 * Aucune application sur `main` ni sur `feat/scaffolding`. Le PRD DevUI-first (12/11) n'existe que sur `feat/scaffolding`.
 * Trois séquencements se contredisent : PRD DevUI-first (ni campagne, ni comptes, ni Dapr) ; plan RAG fusionné sur `main` puis retiré du suivi (#3, #4, #5 et Dapr avant le RAG, pas de prototype séparé) ; guide de préparation sur `main` (parcours campagne manuel d'abord).
 * Aucune pile d'interface n'est choisie. Next.js est une proposition du blueprint ; le guide de préparation renvoie ce choix à l'issue #4 ; l'ancien squelette retiré était React/Vite et ASP.NET.
-* Le PRD limite l'accès à la machine locale (NFR-MVP-001) : une tablette séparée exige une exposition réseau protégée.
+* Le PRD v0.2.1 limitait l'accès à la machine locale (NFR-MVP-001) ; il est amendé en v0.3.0 selon l'[ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md) : la tablette passe par une exposition réseau protégée.
 * Livre nommé par l'utilisateur : « The One Ring (Hobbit) ». L'ancien plan RAG consigne la 2e édition, troisième tirage, avec indexation et recherche autorisées ; l'édition et la langue restent à confirmer. Cette autorisation consignée ne parlait ni de fiches extraites ni d'images de pages ; l'utilisateur les a autorisées depuis (voir Confirmed User Direction).
 
 ### Écarts entre le dépôt et le blueprint
