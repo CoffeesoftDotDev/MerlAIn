@@ -54,8 +54,8 @@ configuré). `POST /api/v1/search` exécute, lui, une seule requête, sans déco
   note de migration.
 - **Pas d'accès direct aux données** : un client ne lit ni PostgreSQL, ni Meilisearch, ni le
   stockage S3. S'il manque une opération, ajoutez-la à l'API.
-- **Avant la première CLI ou le premier serveur MCP** : un ADR 0006 doit fixer l'accès des clients
-  non navigateur (jetons d'accès personnels envisagés).
+- **Avant la première CLI ou le premier serveur MCP** : un ADR à venir doit fixer l'accès des
+  clients non navigateur (jetons d'accès personnels envisagés).
 
 ## Commandes hôte, hors API
 
