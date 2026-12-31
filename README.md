@@ -76,6 +76,11 @@ there are none, line heights for scanned pages), and each indexed passage keeps 
 `h3` titles. Re-indexing only re-splits the stored page text, so a book imported before this change
 needs a new import to get the hierarchy.
 
+OCR runs only on pages that carry an image and little or no selectable text, so most pages are read
+from the text layer. The **Journal des imports** button next to **+** in the library lists every book
+with its import log: OCRed pages, failed pages with the reason, and retries. Books imported before
+the log existed have no entries until they are imported or retried again.
+
 ## Agent diagnostics
 
 Compose starts a standalone Aspire Dashboard at <http://localhost:18888>. Obtain its sign-in URL
@@ -83,11 +88,22 @@ from `docker compose logs aspire-dashboard`. The UI is bound to the host's loopb
 the OTLP receiver is only reachable by containers on the Compose network. No Aspire AppHost is
 required. If the dashboard is stopped or unavailable, the application continues to work.
 
-The API exports OpenTelemetry traces and metrics for the Grimoire, its model calls and search
-tool. Message content, tool arguments and results are not intentionally captured. Application logs
-remain in `docker compose logs app` and are not exported to the dashboard. Avoid enabling Debug
-logging for the search gateway: its queries derive from conversations. Provider and tool exception
-details can also appear in application logs; review access to those logs accordingly.
+The API exports OpenTelemetry traces, metrics and application logs, including the Grimoire, its
+model calls and its search tool. Each tool call is logged under the
+`MerlAIn.Api.Agent.ToolCalls` category (structured logs in the dashboard) with the tool, call id,
+tool round, number of queries, outcome (`ok`, `no_evidence` or `failed`) and duration. Routine
+outgoing HTTP and database command logs are not exported (only their warnings and errors), so
+they do not bury the tool calls.
+
+By default, message content, tool arguments and results are not captured, and exported agent,
+answer, MCP and unhandled-error logs keep only the exception type. Set
+`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true` in `.env` to see them: questions,
+replies, search queries, book passages and error details are then sent to the OTLP backend (the
+local dashboard keeps them in memory only; another backend may store them). Arguments and results,
+logged under `MerlAIn.Api.Agent.ToolContent`, are never written to the console logs. Use it for
+local diagnosis only. Console logs keep provider and tool exception details either way, so review
+access to them accordingly, and avoid Debug logging for the search gateway: its queries derive
+from conversations.
 
 The dashboard is for short-term diagnostics: its telemetry is lost on restart and it is not a
 durable monitoring backend. To send telemetry elsewhere, set `OTEL_EXPORTER_OTLP_ENDPOINT` in

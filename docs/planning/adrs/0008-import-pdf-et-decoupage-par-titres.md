@@ -108,9 +108,14 @@ Titres et passages :
 - Tests `Columns_are_read_one_after_the_other_and_large_text_becomes_a_heading`,
   `Bookmarks_give_the_heading_levels_whatever_the_font_size`,
   `Scanned_pages_get_their_headings_from_the_line_heights`,
-  `Chunks_carry_the_three_heading_levels_across_pages` et
-  `Only_scanned_pages_go_through_ocr_unless_forced`.
-- L'OCR n'a été essayé que sur une page scannée fabriquée, pas sur un vrai livre scanné.
+  `Chunks_carry_the_three_heading_levels_across_pages`,
+  `Only_scanned_pages_go_through_ocr_unless_forced` et
+  `Import_logs_report_ocr_pages_and_failures`.
+- Constat du 2026-12-31 sur les trois livres à texte sélectionnable de la machine de
+  développement : seules des pages illustrées passent par l'OCR (23 sur 248, 10 sur 128 et 1 sur
+  10). Le journal d'import de chaque livre indique ces pages.
+- Aucun livre entièrement scanné n'a été essayé, et la qualité du texte reconnu n'a pas été
+  évaluée.
 
 ## Pros and Cons of the Options
 
