@@ -2,8 +2,10 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import '@fontsource/cormorant-garamond/latin-400.css';
 @import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-700.css';
 @import '@fontsource/cormorant-garamond/latin-ext-400.css';
 @import '@fontsource/cormorant-garamond/latin-ext-600.css';
+@import '@fontsource/cormorant-garamond/latin-ext-700.css';
 
 @theme inline {
   --color-background: var(--bg);
@@ -23,27 +25,35 @@
 
 :root {
   font-family: 'Segoe UI', system-ui, sans-serif;
-  color: #171717;
-  background: #e9e6de;
+  color: #e9edf7;
+  background: #070f1e;
+  color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
   font-weight: 400;
-  --bg: #e9e6de;
-  --surface: #fffef9;
-  --surface-raised: #fffef9;
-  --surface-soft: #eeeae0;
-  --text: #171717;
-  --muted: #555555;
-  --faint: #555555;
-  --border: #171717;
-  --accent: #f0dc73;
-  --accent-strong: #fff0a8;
-  --accent-ink: #171717;
-  --danger: #8b2f24;
-  --focus: #705b00;
+  --bg: #070f1e;
+  --surface: #0b1629;
+  --surface-raised: #0f1d35;
+  --surface-soft: #152647;
+  --text: #e9edf7;
+  --muted: #a3b1d1;
+  --border: #1e2f4f;
+  --border-strong: #5270a8;
+  --accent: #e9b55c;
+  --accent-strong: #f5c979;
+  --accent-ink: #1a1206;
+  --accent-line: rgb(233 181 92 / 45%);
+  --success: #4cd39a;
+  --danger: #ff9b8a;
+  --user-bubble: #132d55;
+  --user-bubble-border: #2a5590;
+  --parchment: #d8c8a4;
+  --parchment-ink: #2b2115;
+  --focus: #ffd27a;
+  --display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 }
 
 * {
@@ -93,8 +103,14 @@ p {
 h1,
 h2,
 h3 {
-  font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  font-family: var(--display);
   color: var(--text);
+}
+
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 ::selection {

@@ -21,11 +21,13 @@ export default function PdfPage({
   page,
   excerpt,
   onPageCount,
+  zoom = 1,
 }: {
   bookId: string
   page: number
   excerpt: string
   onPageCount: (count: number) => void
+  zoom?: number
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -62,7 +64,7 @@ export default function PdfPage({
         const pdfPage = await document.getPage(page)
         if (!active) return
         const baseViewport = pdfPage.getViewport({ scale: 1 })
-        const viewport = pdfPage.getViewport({ scale: Math.min(containerWidth / baseViewport.width, 1.5) })
+        const viewport = pdfPage.getViewport({ scale: Math.min(containerWidth / baseViewport.width, 1.5) * zoom })
         const canvas = canvasRef.current
         const context = canvas?.getContext('2d')
         if (!canvas || !context) throw new Error('Le lecteur PDF ne peut pas afficher cette page.')
@@ -99,6 +101,14 @@ export default function PdfPage({
           span.className = cited[index] ? 'pdf-text-hit' : 'pdf-text-item'
           layer.append(span)
         }
+        const target = layer.querySelector<HTMLElement>('.pdf-text-hit')
+        const scroller = layer.closest<HTMLElement>('.source-scroll')
+        if (target) {
+          target.dataset.citationTarget = ''
+          if (scroller) {
+            scroller.scrollTop += target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientHeight / 3
+          }
+        }
         setLoading(false)
       } catch (cause) {
         if (active) {
@@ -113,7 +123,7 @@ export default function PdfPage({
       active = false
       void loadingTask?.destroy()
     }
-  }, [bookId, containerWidth, excerpt, onPageCount, page])
+  }, [bookId, containerWidth, excerpt, onPageCount, page, zoom])
 
   return (
     <div className="pdf-viewer" ref={containerRef}>

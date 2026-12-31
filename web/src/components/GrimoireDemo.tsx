@@ -1,155 +1,406 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
+import { Tabs } from '@base-ui/react/tabs'
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  Drama,
+  ExternalLink,
+  Gem,
+  Link,
+  MapPin,
+  MessageCircle,
+  MessageSquare,
+  Minus,
+  PawPrint,
+  Plus,
+  Scroll,
+  Send,
+  Skull,
+  Sparkles,
+  User,
+  UserRound,
+  Users,
+  Waypoints,
+} from 'lucide-react'
+import CitationLink from './CitationLink'
+import Quill from './Quill'
+import {
+  AtlasCover,
+  BestiaryCover,
+  BridgeEngraving,
+  BridgeMapArt,
+  ChroniclesCover,
+  FloristArt,
+  GoblinArt,
+} from './demo-art'
 import './GrimoireDemo.css'
 
-type DemoEntity = {
-  id: string
+type EntityId = 'goblins' | 'bridge' | 'louise' | 'bell'
+type Entity = {
+  id: EntityId
   name: string
-  kind: 'lieu' | 'personnage' | 'créature' | 'objet'
+  kind: 'Créature' | 'Lieu' | 'PNJ' | 'Objet'
   description: string
-  links: string[]
+  links: EntityId[]
 }
 
-const entities: DemoEntity[] = [
-  { id: 'bridge', name: 'Pont Moussu', kind: 'lieu', description: 'Un vieux pont de pierre au-dessus de la rivière Brune.', links: ['merchant', 'goblins'] },
-  { id: 'merchant', name: 'Maëlle la marchande', kind: 'personnage', description: 'Une marchande itinérante qui tient parfois un étal près du pont.', links: ['bridge', 'bell'] },
-  { id: 'goblins', name: 'Gobelins des berges', kind: 'créature', description: 'Un clan fictif qui récupère des objets emportés par la rivière.', links: ['bridge', 'bell'] },
-  { id: 'bell', name: 'Cloche de cuivre', kind: 'objet', description: 'Un objet inventé pour illustrer les liens de cette campagne de démonstration.', links: ['merchant', 'goblins'] },
+const entities: Record<EntityId, Entity> = {
+  // Order sets the graph grid: each drawn line joins two linked entities.
+  goblins: { id: 'goblins', name: 'Gobelin du Pont Moussu', kind: 'Créature', description: 'Un guetteur fictif qui attaque en bande et évite la lumière.', links: ['bridge', 'bell'] },
+  bridge: { id: 'bridge', name: 'Pont Moussu', kind: 'Lieu', description: 'Un vieux pont de pierre au-dessus de la rivière Brune.', links: ['louise', 'goblins'] },
+  bell: { id: 'bell', name: 'Cloche de cuivre', kind: 'Objet', description: 'Un objet inventé pour illustrer les liens de cette campagne de démonstration.', links: ['louise', 'goblins'] },
+  louise: { id: 'louise', name: 'Louise, fleuriste', kind: 'PNJ', description: 'Une fleuriste inventée qui vend ses bouquets près du pont.', links: ['bridge', 'bell'] },
+}
+
+const books = [
+  { title: 'Les Chroniques de Brumelune', edition: '2e édition · FR', progress: 100, Cover: ChroniclesCover },
+  { title: 'Bestiaire du Val Moussu', edition: '1re édition · FR', progress: 100, Cover: BestiaryCover },
+  { title: 'Atlas des Marais', edition: '1re édition · FR', progress: 64, Cover: AtlasCover },
 ]
 
-const sampleStory = 'Le groupe retrouve Maëlle près du Pont Moussu. Elle leur parle d’une cloche emportée par la rivière.'
+const categories = [
+  { label: 'Créatures', count: 12, Icon: PawPrint, tone: 'red' },
+  { label: 'Monstres', count: 8, Icon: Skull, tone: 'purple' },
+  { label: 'Objets', count: 23, Icon: Gem, tone: 'gold' },
+  { label: 'Lieux', count: 9, Icon: MapPin, tone: 'teal' },
+  { label: 'Quêtes', count: 5, Icon: Scroll, tone: 'green' },
+  { label: 'PNJ', count: 14, Icon: User, tone: 'violet' },
+  { label: 'Personnages joueurs', count: 4, Icon: Users, tone: 'blue' },
+]
 
-export default function GrimoireDemo() {
-  const [mode, setMode] = useState<'prep' | 'game'>('prep')
-  const [selectedId, setSelectedId] = useState(entities[0].id)
-  const [confirmedId, setConfirmedId] = useState<string | null>(null)
+const suggestions = {
+  'Caractéristiques': { Icon: Sparkles, reply: 'Réponse simulée : PV 12, Défense 13, Vitesse 9 m.' },
+  'Quêtes liées': { Icon: Link, reply: 'Réponse simulée : « La cloche engloutie », une quête inventée.' },
+  'Raconter la scène': { Icon: Drama, reply: 'Réponse simulée : la brume monte, des yeux jaunes brillent sous l’arche.' },
+}
+
+const sampleStory = 'Le groupe retrouve Louise près du Pont Moussu. Elle leur parle d’une cloche emportée par la rivière.'
+
+export default function GrimoireDemo({ mode, compact }: { mode: 'prep' | 'game'; compact: boolean }) {
+  const [tab, setTab] = useState('chat')
+  const [detailId, setDetailId] = useState<EntityId | null>(null)
+  const [confirmed, setConfirmed] = useState<EntityId[]>([])
   const [story, setStory] = useState(sampleStory)
   const [showProposals, setShowProposals] = useState(false)
-  const selectedEntity = entities.find(entity => entity.id === selectedId) ?? entities[0]
-  const linkedEntities = selectedEntity.links
-    .map(id => entities.find(entity => entity.id === id))
-    .filter((entity): entity is DemoEntity => Boolean(entity))
+  const [suggestion, setSuggestion] = useState<keyof typeof suggestions | null>(null)
+  const [draft, setDraft] = useState('')
+  const [notice, setNotice] = useState('')
+  const [sourceNotice, setSourceNotice] = useState(false)
+  const passageRef = useRef<HTMLDivElement>(null)
+  const detailRef = useRef<HTMLElement>(null)
+  const suggestionRef = useRef<HTMLElement>(null)
+
+  function openFiche(id: EntityId) {
+    flushSync(() => setDetailId(id))
+    detailRef.current?.focus({ preventScroll: true })
+    detailRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }
+
+  function selectNode(id: EntityId) {
+    flushSync(() => setDetailId(id))
+    detailRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }
+
+  function showSuggestion(label: keyof typeof suggestions) {
+    flushSync(() => {
+      setTab('chat')
+      setSuggestion(label)
+    })
+    suggestionRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }
+
+  function toggleConfirmed(id: EntityId) {
+    setConfirmed(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
+  }
+
+  function showPassage() {
+    passageRef.current?.focus()
+    passageRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!draft.trim()) return
+    setNotice('Aperçu fictif : aucune question n’est envoyée.')
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    event.currentTarget.form?.requestSubmit()
+  }
+
+  const fiche = detailId ? entities[detailId] : null
+  const detail = fiche && (
+    <aside className="entity-detail" aria-label={`Fiche de ${fiche.name}`} ref={detailRef} tabIndex={-1}>
+      <p className="entity-detail-kicker">Fiche · note inventée · {fiche.kind}</p>
+      <h3>{fiche.name}</h3>
+      <p>{fiche.description}</p>
+      <p className="entity-detail-links">Liens : {fiche.links.map(id => entities[id].name).join(' · ')}</p>
+      <button type="button" className="outline-button" aria-pressed={confirmed.includes(fiche.id)} onClick={() => toggleConfirmed(fiche.id)}>
+        {confirmed.includes(fiche.id) ? 'Retirer la confirmation locale' : 'Confirmer cette note (local seulement)'}
+      </button>
+      {confirmed.includes(fiche.id) && <p className="local-status" role="status">Confirmation locale uniquement — rien n’a été enregistré.</p>}
+    </aside>
+  )
+
+  const cards = (
+    <ul className="entity-cards">
+      <li className="entity-card">
+        <div className="entity-art"><GoblinArt /><span className="entity-chip chip-creature"><PawPrint aria-hidden="true" /> Créature</span></div>
+        <h3>{entities.goblins.name}</h3>
+        <dl className="stat-chips">
+          <div><dt>PV</dt><dd>12</dd></div>
+          <div><dt>Défense</dt><dd>13</dd></div>
+          <div><dt>Vitesse</dt><dd>9 m</dd></div>
+        </dl>
+        <button type="button" className="outline-button" onClick={() => openFiche('goblins')}>Ouvrir la fiche{' '}<span className="visually-hidden">: {entities.goblins.name}</span><ExternalLink aria-hidden="true" /></button>
+      </li>
+      <li className="entity-card">
+        <div className="entity-art"><BridgeMapArt /><span className="entity-chip chip-place"><MapPin aria-hidden="true" /> Lieu</span></div>
+        <h3>{entities.bridge.name}</h3>
+        <p className="entity-summary">Pont de pierre sur la Brune, à une lieue du village.</p>
+        <button type="button" className="outline-button" onClick={() => openFiche('bridge')}>Ouvrir la fiche{' '}<span className="visually-hidden">: {entities.bridge.name}</span><ExternalLink aria-hidden="true" /></button>
+      </li>
+      <li className="entity-card">
+        <div className="entity-art"><FloristArt /><span className="entity-chip chip-npc"><User aria-hidden="true" /> PNJ</span></div>
+        <h3>{entities.louise.name}</h3>
+        {confirmed.includes('louise')
+          ? <p className="local-status" role="status">Confirmation locale uniquement — rien n’a été enregistré.</p>
+          : <p className="entity-pending">À confirmer · 62 %</p>}
+        <button type="button" className="outline-button" aria-pressed={confirmed.includes('louise')} onClick={() => toggleConfirmed('louise')}>
+          <Check aria-hidden="true" />
+          {confirmed.includes('louise') ? 'Retirer' : 'Confirmer'}{' '}
+          <span className="visually-hidden">: {entities.louise.name}</span>
+        </button>
+      </li>
+    </ul>
+  )
+
+  const sidebar = (
+    <aside className="sidebar" aria-label="Bibliothèque fictive">
+      <section aria-labelledby="demo-library-title">
+        <div className="section-heading">
+          <h2 id="demo-library-title">Bibliothèque</h2>
+          <button type="button" className="add-button" disabled aria-label="Ajouter un livre (indisponible dans l’aperçu)">
+            <Plus aria-hidden="true" />
+          </button>
+        </div>
+        <ul className="book-list">
+          {books.map(({ title, edition, progress, Cover }) => (
+            <li className="book-item" key={title}>
+              <span className="book-cover" aria-hidden="true"><Cover /></span>
+              <div className="book-copy">
+                <strong>{title}</strong>
+                <p className="book-metadata">{edition}</p>
+                {progress === 100 ? (
+                  <p className="book-indexed"><CircleCheck aria-hidden="true" /> Indexé</p>
+                ) : (
+                  <>
+                    <p className="book-status"><span>Indexation {progress} %</span></p>
+                    <progress aria-label={`Indexation fictive de ${title}`} value={progress} max="100" />
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="threads-panel" aria-labelledby="demo-threads-title">
+        <div className="section-heading"><h2 id="demo-threads-title">Conversations</h2></div>
+        <p className="section-caption">Session en cours</p>
+        <ul className="thread-list">
+          <li><div className="thread-button active" aria-current="page"><MessageCircle aria-hidden="true" /><span>Séquence de combat</span></div></li>
+          <li><div className="thread-button"><MessageSquare aria-hidden="true" /><span>Le Pont Moussu</span></div></li>
+        </ul>
+      </section>
+      <details className="grimoire-index" open>
+        <summary><BookOpen aria-hidden="true" /><span>Le Grimoire</span><ChevronDown className="summary-chevron" aria-hidden="true" /></summary>
+        <ul>
+          {categories.map(({ label, count, Icon, tone }) => (
+            <li key={label}>
+              <span className={`category-icon tone-${tone}`} aria-hidden="true"><Icon /></span>
+              <span>{label}</span>
+              <span className="category-count">{count}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </aside>
+  )
 
   return (
-    <section className="grimoire-demo" aria-labelledby="demo-title">
-      <header className="demo-heading">
-        <div>
-          <p className="eyebrow">ESPACE DE CAMPAGNE · APERÇU LOCAL</p>
-          <h1 id="demo-title" tabIndex={-1}>Les Chroniques de Brumelune</h1>
-        </div>
-        <strong className="demo-fiction-label">Démo — données fictives</strong>
-      </header>
-      <p className="demo-boundary" role="note">
-        Tout ce qui suit est inventé. Les commandes ne font qu’actualiser cet aperçu local : aucune donnée n’est envoyée ni enregistrée.
-      </p>
-      <div className="demo-mode-picker" role="group" aria-label="Mode de démonstration">
-        <button type="button" aria-pressed={mode === 'prep'} onClick={() => setMode('prep')}>Préparation</button>
-        <button type="button" aria-pressed={mode === 'game'} onClick={() => setMode('game')}>Assistance en jeu</button>
-      </div>
+    <div className="app-body demo-body">
+      {!compact && sidebar}
 
-      <div className="demo-workspace">
-        <div className="demo-main">
-          <section className="demo-panel demo-graph-panel" aria-labelledby="demo-graph-title">
-            <div className="demo-panel-heading">
-              <div>
-                <p className="eyebrow">APERÇU STATIQUE</p>
-                <h2 id="demo-graph-title">Graphe de campagne</h2>
-              </div>
-              <span className="demo-count">{entities.length} entités fictives</span>
-            </div>
+      <section className="chat-panel" aria-labelledby="demo-title">
+        <Tabs.Root className="demo-tabs" value={tab} onValueChange={value => setTab(value as string)}>
+          <Tabs.List className="panel-tabs" aria-label="Vue de campagne">
+            <Tabs.Tab className="panel-tab" value="chat"><MessageSquare aria-hidden="true" /> Chat</Tabs.Tab>
+            <Tabs.Tab className="panel-tab" value="graph"><Waypoints aria-hidden="true" /> Graphe</Tabs.Tab>
+          </Tabs.List>
+          <header className="demo-banner">
+            <h1 id="demo-title" tabIndex={-1}>Les Chroniques de Brumelune</h1>
+            <strong>Démo — données fictives</strong>
+            <span>Rien n’est envoyé ni enregistré.</span>
+          </header>
+          <Tabs.Panel className="conversation" value="chat">
+            {mode === 'game' ? (
+              <>
+                <article className="message message-user">
+                  <span className="message-avatar" aria-hidden="true"><UserRound /></span>
+                  <div className="message-bubble"><p className="visually-hidden">Vous</p><p className="plain-message">Que sait-on des gobelins du Pont Moussu ?</p></div>
+                </article>
+                <article className="message message-assistant">
+                  <span className="message-avatar" aria-hidden="true"><Quill /></span>
+                  <div className="message-bubble answer-content">
+                    <p className="visually-hidden">MerlAIn (simulé)</p>
+                    <p>Ils attaquent en bande et fuient la lumière vive.</p>
+                    <div className="citation-list">
+                      <button type="button" className="citation-pill" data-citation-key="demo:42" onClick={showPassage}>
+                        <BookOpen aria-hidden="true" /> p. 42{' '}<span className="visually-hidden">Voir le passage simulé</span>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+                {cards}
+                {detail}
+                {suggestion && (
+                  <article className="message message-assistant" ref={suggestionRef}>
+                    <span className="message-avatar" aria-hidden="true"><Quill /></span>
+                    <div className="message-bubble" role="status"><p className="plain-message">{suggestions[suggestion].reply}</p></div>
+                  </article>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="story-panel">
+                  <h2>Raconter la campagne</h2>
+                  <label htmlFor="demo-story">Récit de démonstration</label>
+                  <textarea id="demo-story" value={story} onChange={event => setStory(event.target.value)} rows={3} />
+                  <div className="story-actions">
+                    <button type="button" className="gold-button" onClick={() => setShowProposals(true)} disabled={!story.trim()}>
+                      Afficher les propositions simulées
+                    </button>
+                    <button type="button" className="outline-button" onClick={() => {
+                      setStory(sampleStory)
+                      setShowProposals(false)
+                    }}>
+                      Réinitialiser la scène
+                    </button>
+                  </div>
+                  {showProposals && (
+                    <p className="local-status" role="status">
+                      Simulation affichée — aucun modèle n’a analysé ce récit. Les propositions sont des exemples fixes.
+                    </p>
+                  )}
+                </div>
+                {showProposals && cards}
+                {detail}
+              </>
+            )}
+          </Tabs.Panel>
+          <Tabs.Panel className="conversation" value="graph">
             <div className="demo-graph" role="group" aria-label="Entités reliées dans le graphe de démonstration">
-              <svg className="demo-graph-edges" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
-                <line x1="150" y1="55" x2="450" y2="55" />
-                <line x1="150" y1="55" x2="150" y2="145" />
-                <line x1="450" y1="55" x2="450" y2="145" />
-                <line x1="150" y1="145" x2="450" y2="145" />
+              <svg viewBox="0 0 600 260" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M150 65 H450 M150 65 V195 M450 65 V195 M150 195 H450" />
               </svg>
-              <div className="demo-node-grid">
-                {entities.map(entity => (
-                  <button
-                    className="demo-node"
-                    data-kind={entity.kind}
-                    key={entity.id}
-                    type="button"
-                    aria-label={entity.name}
-                    aria-pressed={selectedId === entity.id}
-                    onClick={() => setSelectedId(entity.id)}
-                  >
-                    <span className="demo-node-kind">{entity.kind}</span>
-                    <strong>{entity.name}</strong>
-                  </button>
-                ))}
-              </div>
+              {Object.values(entities).map(entity => (
+                <button
+                  className={`demo-node node-${entity.kind === 'Créature' ? 'creature' : entity.kind === 'Lieu' ? 'place' : entity.kind === 'PNJ' ? 'npc' : 'item'}`}
+                  key={entity.id}
+                  type="button"
+                  aria-label={entity.name}
+                  aria-pressed={detailId === entity.id}
+                  onClick={() => selectNode(entity.id)}
+                >
+                  <span>{entity.kind}</span>
+                  <strong>{entity.name}</strong>
+                </button>
+              ))}
             </div>
             <p className="demo-graph-description">
-              Liens illustrés : Pont Moussu ↔ Maëlle et Gobelins des berges ; ces deux notes sont aussi reliées à la Cloche de cuivre.
+              Liens illustrés : le Pont Moussu rejoint Louise et le gobelin ; ces deux notes sont aussi reliées à la Cloche de cuivre.
             </p>
-          </section>
+            {detail}
+          </Tabs.Panel>
+        </Tabs.Root>
+        {mode === 'game' && (
+          <form className="composer" onSubmit={submit}>
+            <div className="suggestion-chips" role="group" aria-label="Suggestions fictives">
+              {(Object.keys(suggestions) as (keyof typeof suggestions)[]).map(label => {
+                const { Icon } = suggestions[label]
+                return <button type="button" key={label} onClick={() => showSuggestion(label)}><Icon aria-hidden="true" /> {label}</button>
+              })}
+            </div>
+            <label className="visually-hidden" htmlFor="demo-question">Question fictive</label>
+            <div className="composer-field">
+              <textarea
+                id="demo-question"
+                rows={1}
+                value={draft}
+                placeholder="Posez votre question…"
+                onChange={event => { setDraft(event.target.value); setNotice('') }}
+                onKeyDown={handleKeyDown}
+              />
+              <button type="submit" className="send-button" aria-label="Envoyer (aperçu fictif)" disabled={!draft.trim()}>
+                <Send aria-hidden="true" />
+              </button>
+            </div>
+            {notice && <p className="composer-footer" role="status">{notice}</p>}
+          </form>
+        )}
+      </section>
 
-          {mode === 'prep' ? (
-            <section className="demo-panel demo-story-panel" aria-labelledby="demo-story-title">
-              <div className="demo-panel-heading">
-                <div>
-                  <p className="eyebrow">PRÉPARATION · SIMULATION LOCALE</p>
-                  <h2 id="demo-story-title">Raconter la campagne</h2>
-                </div>
-              </div>
-              <label htmlFor="demo-story">Récit de démonstration</label>
-              <textarea id="demo-story" value={story} onChange={event => setStory(event.target.value)} rows={3} />
-              <div className="demo-actions">
-                <button type="button" onClick={() => setShowProposals(true)} disabled={!story.trim()}>
-                  Afficher les propositions simulées
-                </button>
-                <button type="button" className="demo-secondary-button" onClick={() => {
-                  setStory(sampleStory)
-                  setShowProposals(false)
-                }}>
-                  Réinitialiser la scène
-                </button>
-              </div>
-              {showProposals && (
-                <div className="demo-result" role="status">
-                  <strong>Simulation affichée — aucun modèle n’a analysé ce récit.</strong>
-                  <p>Les entités ci-dessus sont des exemples fixes; elles ne sont ni créées ni modifiées par le texte.</p>
-                </div>
-              )}
-            </section>
-          ) : (
-            <section className="demo-panel demo-game-panel" aria-labelledby="demo-game-title">
-              <div className="demo-panel-heading">
-                <div>
-                  <p className="eyebrow">ASSISTANCE EN JEU · APERÇU STATIQUE</p>
-                  <h2 id="demo-game-title">Une scène fictive</h2>
-                </div>
-              </div>
-              <p className="demo-question"><strong>Vous :</strong> Que voit-on près du vieux pont ?</p>
-              <p className="demo-answer"><strong>Grimoire :</strong> Maëlle tient son étal près du Pont Moussu.</p>
-              <blockquote className="demo-quote">
-                Extrait simulé — ce texte inventé n’est pas une citation de livre ni une source PDF.
-              </blockquote>
-            </section>
-          )}
+      <section className="source-panel" aria-labelledby="demo-source-title">
+        <header className="source-heading">
+          <p className="source-kicker"><BookOpen aria-hidden="true" /> Source</p>
+          <div className="source-heading-copy">
+            <h2 id="demo-source-title" className="source-title">Les Chroniques de Brumelune <span>· p. 42</span></h2>
+          </div>
+        </header>
+        <div className="pdf-toolbar">
+          <div className="toolbar-group">
+            <button type="button" className="toolbar-button" disabled aria-label="Page précédente"><ChevronLeft aria-hidden="true" /></button>
+            <span>42 / 312</span>
+            <button type="button" className="toolbar-button" disabled aria-label="Page suivante"><ChevronRight aria-hidden="true" /></button>
+          </div>
+          <div className="toolbar-group">
+            <button type="button" className="toolbar-button" disabled aria-label="Réduire la page"><Minus aria-hidden="true" /></button>
+            <span className="zoom-value">100 %</span>
+            <button type="button" className="toolbar-button" disabled aria-label="Agrandir la page"><Plus aria-hidden="true" /></button>
+          </div>
         </div>
-
-        <aside className="demo-panel demo-entity-card" aria-labelledby="demo-entity-title">
-          <p className="eyebrow">FICHE · NOTE INVENTÉE</p>
-          <h2 id="demo-entity-title">{selectedEntity.name}</h2>
-          <p className="demo-entity-kind">{selectedEntity.kind} · campagne fictive</p>
-          <p>{selectedEntity.description}</p>
-          <h3>Liens de démonstration</h3>
-          <ul>
-            {linkedEntities.map(entity => <li key={entity.id}>{entity.name}</li>)}
-          </ul>
-          <button
-            type="button"
-            className="demo-confirm-button"
-            aria-pressed={confirmedId === selectedId}
-            onClick={() => setConfirmedId(current => current === selectedId ? null : selectedId)}
-          >
-            {confirmedId === selectedId ? 'Retirer la confirmation locale' : 'Confirmer cette note (local seulement)'}
-          </button>
-          {confirmedId === selectedId && <p className="demo-local-status" role="status">Confirmation locale uniquement — rien n’a été enregistré.</p>}
-        </aside>
-      </div>
-    </section>
+        <div className="source-scroll">
+          <article className="demo-page">
+            <p className="demo-page-flag">Extrait simulé — pas un PDF</p>
+            <p className="demo-page-chapter">Chapitre 4 — Les affrontements</p>
+            <h3>4.2 Les gobelins des ponts</h3>
+            <p>Sous les arches moussues, les clans gobelins guettent les voyageurs qui s’attardent après la tombée du jour. Ils connaissent chaque pierre et chaque remous de la Brune.</p>
+            <div className="demo-passage" ref={passageRef} tabIndex={-1} data-citation-target="">
+              <p className="demo-passage-label">Passage cité · preuve</p>
+              <p>Les gobelins des ponts attaquent en bande. Ils fuient toute lumière vive.</p>
+            </div>
+            <p>Un groupe prudent garde une lanterne haute et évite de se séparer sur le tablier du pont.</p>
+            <figure>
+              <BridgeEngraving />
+              <figcaption>Gobelins en embuscade sur le Pont Moussu</figcaption>
+            </figure>
+          </article>
+        </div>
+        <button type="button" className="source-expand" onClick={() => setSourceNotice(true)}>
+          <BookOpen aria-hidden="true" /> Ouvrir la page complète <ExternalLink aria-hidden="true" />
+        </button>
+        {sourceNotice && <p className="local-status" role="status">Aperçu fictif : aucun PDF à ouvrir.</p>}
+      </section>
+      {compact && sidebar}
+      <CitationLink citationKey="demo:42" />
+    </div>
   )
 }

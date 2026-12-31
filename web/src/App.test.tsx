@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 vi.mock('./PdfPage', () => ({
-  default: ({ page }: { page: number }) => <div>Page PDF {page}</div>,
+  default: ({ page, zoom }: { page: number; zoom?: number }) => <div data-zoom={zoom}>Page PDF {page}</div>,
 }))
 
 const thread = { id: 'thread-1', title: 'Nouvelle conversation', updatedAt: '2026-12-30T10:00:00Z' }
@@ -47,10 +47,6 @@ function json(data: unknown, status = 200) {
 
 async function openLibrary() {
   fireEvent.click(await screen.findByRole('button', { name: 'Bibliothèque' }))
-}
-
-function closeLibrary() {
-  fireEvent.click(screen.getByRole('button', { name: 'Fermer la bibliothèque' }))
 }
 
 function pressEnter(element: HTMLElement) {
@@ -112,19 +108,37 @@ describe('MerlAIn app', () => {
     }) as typeof fetch
   })
 
-  it('exposes partial imports as text and keeps the conversation usable', async () => {
+  it('shows the library beside the conversation, with import progress as text', async () => {
     render(<App />)
-    await openLibrary()
-    expect(await screen.findByText('Import partiel')).toBeInTheDocument()
-    expect(screen.getByText('8 / 10 pages traitées')).toBeInTheDocument()
-    closeLibrary()
+    const sidebar = await screen.findByRole('complementary', { name: 'Bibliothèque et conversations' })
+    expect(await within(sidebar).findByText('Import partiel')).toBeInTheDocument()
+    expect(within(sidebar).getByText('8 / 10 pages traitées')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Bibliothèque' })).not.toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Votre question' })).toBeEnabled()
+  })
+
+  it('marks a book as indexed only when it is ready without an indexing error', async () => {
+    const fetchMock = vi.mocked(globalThis.fetch)
+    const defaultFetch = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input) === '/api/v1/books') {
+        const ready = { ...partialBook, status: 'Ready', processedPages: 10, error: null }
+        return json([ready, { ...ready, id: 'book-2', indexError: 'Indexation incomplète.' }])
+      }
+      return defaultFetch(input, init)
+    })
+
+    render(<App />)
+
+    expect(await screen.findByText('Indexé')).toBeInTheDocument()
+    expect(screen.getAllByText('Indexé')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Réessayer l’indexation' })).toBeInTheDocument()
   })
 
   it('moves keyboard focus to the conversation when the skip link is activated', async () => {
     render(<App />)
     const skipLink = await screen.findByRole('link', { name: 'Aller à la conversation' })
-    const heading = screen.getByRole('heading', { name: 'Posez votre question' })
+    const heading = screen.getByRole('heading', { name: 'Chat' })
 
     fireEvent.click(skipLink)
 
@@ -149,16 +163,30 @@ describe('MerlAIn app', () => {
       const requestCount = fetchMock.mock.calls.length
 
       fireEvent.click(openDemo)
-      expect(await screen.findByRole('heading', { name: 'Les Chroniques de Brumelune' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'Les Chroniques de Brumelune', level: 1 })).toBeInTheDocument()
       expect(screen.getByText('Démo — données fictives')).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Assistance en jeu' }))
       expect(screen.getByText(/Extrait simulé/)).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Préparation' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Cloche de cuivre' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Confirmer cette note (local seulement)' }))
+      fireEvent.click(screen.getByRole('button', { name: /^Confirmer ?: Louise, fleuriste$/ }))
       expect(screen.getByText(/Confirmation locale uniquement/)).toBeInTheDocument()
+      fireEvent.change(screen.getByRole('textbox', { name: 'Question fictive' }), { target: { value: 'Une question' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Envoyer (aperçu fictif)' }))
+      expect(screen.getByText(/aucune question n’est envoyée/i)).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: /^Ouvrir la fiche ?: Pont Moussu$/ }))
+      expect(screen.getByRole('complementary', { name: 'Fiche de Pont Moussu' })).toHaveFocus()
+      fireEvent.click(screen.getByRole('tab', { name: 'Graphe' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Quêtes liées' }))
+      expect(screen.getByRole('tab', { name: 'Chat' })).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByText(/La cloche engloutie/)).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Préparation' }))
       fireEvent.click(screen.getByRole('button', { name: 'Afficher les propositions simulées' }))
       expect(screen.getByText(/aucun modèle n’a analysé ce récit/i)).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Graphe' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Cloche de cuivre' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmer cette note (local seulement)' }))
+      expect(screen.getByText(/Confirmation locale uniquement/)).toBeInTheDocument()
       expect(fetchMock).toHaveBeenCalledTimes(requestCount)
 
       fireEvent.click(screen.getByRole('button', { name: 'Revenir à la conversation' }))
@@ -176,7 +204,7 @@ describe('MerlAIn app', () => {
       const question = await screen.findByRole('textbox', { name: 'Votre question' })
       fireEvent.change(question, { target: { value: 'Question à reprendre' } })
       fireEvent.click(screen.getByRole('button', { name: 'Ouvrir l’aperçu fictif' }))
-      expect(await screen.findByRole('heading', { name: 'Les Chroniques de Brumelune' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'Les Chroniques de Brumelune', level: 1 })).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Revenir à la conversation' }))
 
       expect(await screen.findByRole('textbox', { name: 'Votre question' })).toHaveValue('Question à reprendre')
@@ -245,15 +273,20 @@ describe('MerlAIn app', () => {
   })
 
   it('closes the library dialog with Escape and restores focus to its opener', async () => {
-    render(<App />)
-    const trigger = await screen.findByRole('button', { name: 'Bibliothèque' })
-    fireEvent.click(trigger)
-    expect(await screen.findByRole('dialog', { name: 'Bibliothèque et conversations' })).toBeInTheDocument()
+    const restoreMediaQueries = mockMediaQueries(true, false)
+    try {
+      render(<App />)
+      const trigger = await screen.findByRole('button', { name: 'Bibliothèque' })
+      fireEvent.click(trigger)
+      expect(await screen.findByRole('dialog', { name: 'Bibliothèque et conversations' })).toBeInTheDocument()
 
-    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' })
+      fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' })
 
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Bibliothèque et conversations' })).not.toBeInTheDocument())
-    expect(document.activeElement).toBe(trigger)
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Bibliothèque et conversations' })).not.toBeInTheDocument())
+      expect(document.activeElement).toBe(trigger)
+    } finally {
+      restoreMediaQueries()
+    }
   })
 
   it('announces an unreliable answer without opening a source', async () => {
@@ -263,7 +296,8 @@ describe('MerlAIn app', () => {
     pressEnter(question)
 
     expect(await screen.findByText('Aucune réponse fiable trouvée dans les livres importés.')).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByRole('region', { name: /SOURCE DU LIVRE/i })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Aucune page ouverte' })).toBeInTheDocument())
+    expect(screen.queryByText(/Page PDF/)).not.toBeInTheDocument()
   })
 
   it('leaves Shift+Enter available for a newline and submits with Enter', async () => {
@@ -287,7 +321,19 @@ describe('MerlAIn app', () => {
       '/api/v1/threads/thread-1/messages',
       expect.objectContaining({ method: 'POST' }),
     )
-    expect(screen.queryByRole('button', { name: 'Envoyer' })).not.toBeInTheDocument()
+  })
+
+  it('also sends the question with the send button', async () => {
+    render(<App />)
+    const question = await screen.findByRole('textbox', { name: 'Votre question' })
+    const send = screen.getByRole('button', { name: 'Envoyer' })
+    expect(send).toBeDisabled()
+
+    fireEvent.change(question, { target: { value: 'Que se passe-t-il ?' } })
+    fireEvent.click(send)
+
+    expect(await screen.findByText('Aucune réponse fiable trouvée dans les livres importés.')).toBeInTheDocument()
+    expect(question).toHaveValue('')
   })
 
   it('renders structured answers before the cited quotation and interpretation', async () => {
@@ -394,7 +440,10 @@ describe('MerlAIn app', () => {
     pressEnter(question)
 
     await waitFor(() => expect(screen.getByRole('region', { name: /Le livre des règles/i })).toBeInTheDocument())
-    expect(await screen.findByText('Page PDF 4')).toBeInTheDocument()
+    expect(await screen.findByText('Page PDF 4')).toHaveAttribute('data-zoom', '1')
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandir la page' }))
+    expect(screen.getByText('Page PDF 4')).toHaveAttribute('data-zoom', '1.25')
+    expect(screen.getByRole('button', { name: /Voir la source/ })).toHaveAttribute('data-citation-key', 'book-1:4')
     expect(screen.getByText('Recherches effectuées (2)')).toBeInTheDocument()
     expect(screen.getByText('points de vie à zéro')).toBeInTheDocument()
   })
@@ -440,7 +489,6 @@ describe('MerlAIn app', () => {
     })
 
     render(<App />)
-    await openLibrary()
     fireEvent.change(await screen.findByRole('textbox', { name: 'Titre' }), { target: { value: 'Guide du donjon' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Jeu' }), { target: { value: 'Dungeons & Dragons' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Édition' }), { target: { value: 'Cinquième édition' } })
@@ -475,14 +523,19 @@ describe('MerlAIn app', () => {
       return defaultFetch(input, init)
     })
 
-    render(<App />)
-    await openLibrary()
-    const dialog = await screen.findByRole('dialog', { name: 'Bibliothèque et conversations' })
-    fireEvent.click(within(dialog).getByRole('button', { name: buttonName }))
+    const restoreMediaQueries = mockMediaQueries(true, false)
+    try {
+      render(<App />)
+      await openLibrary()
+      const dialog = await screen.findByRole('dialog', { name: 'Bibliothèque et conversations' })
+      fireEvent.click(await within(dialog).findByRole('button', { name: buttonName }))
 
-    const alert = await within(dialog).findByRole('alert')
-    expect(alert).toHaveTextContent('Le traitement a échoué.')
-    expect(dialog).toContainElement(alert)
+      const alert = await within(dialog).findByRole('alert')
+      expect(alert).toHaveTextContent('Le traitement a échoué.')
+      expect(dialog).toContainElement(alert)
+    } finally {
+      restoreMediaQueries()
+    }
   })
 
   it('offers separate retries for failed pages and forced OCR', async () => {
@@ -501,10 +554,10 @@ describe('MerlAIn app', () => {
     })
 
     render(<App />)
-    await openLibrary()
     fireEvent.click(await screen.findByRole('button', { name: 'Réessayer les pages en échec' }))
     await waitFor(() => expect(retryRequests).toEqual(['{"forceOcr":false}']))
 
+    fireEvent.click(screen.getByText('Détails'))
     fireEvent.click(screen.getByRole('button', { name: 'Forcer l’OCR sur toutes les pages' }))
     await waitFor(() => expect(retryRequests).toEqual(['{"forceOcr":false}', '{"forceOcr":true}']))
   })
