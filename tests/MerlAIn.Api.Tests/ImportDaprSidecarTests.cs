@@ -1,0 +1,90 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Text;
+using Dapr.Messaging.PublishSubscribe;
+using MerlAIn.Api.Books;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace MerlAIn.Api.Tests;
+
+/// <summary>
+/// The Dapr adapters against a real sidecar and a real broker, to run by hand: it is skipped unless
+/// <c>MERLAIN_DAPR_TEST_GRPC_ENDPOINT</c> is the gRPC address of a sidecar that loads a pub/sub component
+/// (named <c>pubsub</c>, or <c>MERLAIN_DAPR_TEST_PUBSUB</c>).
+/// </summary>
+public class ImportDaprSidecarTests
+{
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
+    [DaprSidecarFact]
+    public async Task A_published_request_reaches_the_subscription_once_with_its_body_and_trace()
+    {
+        var endpoint = Environment.GetEnvironmentVariable(DaprSidecarFactAttribute.EndpointVariable)!;
+        var pubsub = Environment.GetEnvironmentVariable(DaprSidecarFactAttribute.PubSubVariable);
+        var options = Options.Create(new DaprOptions
+        {
+            GrpcEndpoint = endpoint,
+            PubSubName = string.IsNullOrWhiteSpace(pubsub) ? "pubsub" : pubsub,
+
+            // A topic of its own: nothing an earlier run left in the broker can reach this one.
+            ImportTopic = $"book.import.requested.test-{Guid.NewGuid():N}",
+        });
+        using var client = new DaprPublishSubscribeClientBuilder().UseGrpcEndpoint(endpoint).Build();
+        var queue = new DaprBookImportQueue(client, options, NullLogger<DaprBookImportQueue>.Instance);
+        var source = new DaprImportSubscriptionSource(client, options, NullLogger<DaprImportSubscriptionSource>.Instance);
+        var handler = new RecordingHandler();
+        using var tracing = new ActivitySource("MerlAIn.Api.Tests.Dapr");
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = candidate => candidate.Name == tracing.Name,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+        };
+        ActivitySource.AddActivityListener(listener);
+        var id = Guid.NewGuid();
+
+        await using var subscription = await source.SubscribeAsync(handler, CancellationToken.None);
+        using var publishing = tracing.StartActivity("publish an import request");
+        Assert.NotNull(publishing);
+        Assert.True(await queue.TryEnqueueAsync(id));
+
+        await handler.First.WaitAsync(Patience);
+        await Task.Delay(TimeSpan.FromSeconds(2));
+
+        var received = Assert.Single(handler.Received);
+        Assert.Equal($"{{\"bookId\":\"{id}\"}}", received.Body);
+        Assert.True(ActivityContext.TryParse(received.Traceparent, null, out var parent));
+        Assert.Equal(publishing.TraceId, parent.TraceId);
+    }
+
+    private sealed class RecordingHandler : IImportMessageHandler
+    {
+        private readonly TaskCompletionSource _first = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public ConcurrentQueue<(string Body, string? Traceparent)> Received { get; } = new();
+
+        public Task First => _first.Task;
+
+        public Task<ImportMessageResult> HandleAsync(ReadOnlyMemory<byte> payload, string? traceparent, CancellationToken ct)
+        {
+            Received.Enqueue((Encoding.UTF8.GetString(payload.Span), traceparent));
+            _first.TrySetResult();
+            return Task.FromResult(ImportMessageResult.Done);
+        }
+    }
+
+    [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
+    public sealed class DaprSidecarFactAttribute : FactAttribute
+    {
+        public const string EndpointVariable = "MERLAIN_DAPR_TEST_GRPC_ENDPOINT";
+        public const string PubSubVariable = "MERLAIN_DAPR_TEST_PUBSUB";
+
+        public DaprSidecarFactAttribute()
+        {
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(EndpointVariable)))
+            {
+                Skip = $"Set {EndpointVariable} to the gRPC address of a Dapr sidecar with a pub/sub component to run the Dapr adapter test.";
+            }
+        }
+    }
+}

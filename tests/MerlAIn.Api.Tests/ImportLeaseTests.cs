@@ -337,36 +337,6 @@ public class ImportLeaseTests
         Assert.Fail($"Expected {status}, got {(await ReadAsync(factory, id)).Status}");
     }
 
-    /// <summary>A page reader that holds the first call for a page until released, so a test can act meanwhile.</summary>
-    private sealed class GatedExtractor(int blockPage = 0) : IPageTextExtractor
-    {
-        private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private int _blocks = blockPage > 0 ? 1 : 0;
-
-        public List<int> Calls { get; } = [];
-
-        public Task Entered => _entered.Task;
-
-        public void Release() => _release.TrySetResult();
-
-        public async Task<string> ExtractAsync(PageInput page, bool forceOcr, CancellationToken ct = default)
-        {
-            lock (Calls)
-            {
-                Calls.Add(page.PageNumber);
-            }
-
-            if (page.PageNumber == blockPage && Interlocked.Exchange(ref _blocks, 0) == 1)
-            {
-                _entered.TrySetResult();
-                await _release.Task.WaitAsync(ct);
-            }
-
-            return $"## Page {page.PageNumber}\n\nTexte de la page {page.PageNumber}.";
-        }
-    }
-
     private sealed class RecordingQueue(bool accepts = true) : IBookImportQueue
     {
         public ConcurrentQueue<Guid> Requests { get; } = new();

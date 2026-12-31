@@ -68,6 +68,27 @@ public sealed class ImportOptions
     public string WorkerInstance { get; set; } = "";
 }
 
+/// <summary>Dapr settings used by the import queue when <c>Import__Queue</c> is <c>Dapr</c> (ADR 0010).</summary>
+public sealed class DaprOptions
+{
+    /// <summary>The pub/sub component the sidecar loads.</summary>
+    public string PubSubName { get; set; } = "pubsub";
+
+    public string ImportTopic { get; set; } = "book.import.requested";
+
+    /// <summary>
+    /// gRPC address of the sidecar of this process. It is always read from here: the SDK ignores its environment
+    /// variable in favour of its own default. In Compose it is the name of the sidecar's service.
+    /// </summary>
+    public string GrpcEndpoint { get; set; } = "http://localhost:50001";
+
+    /// <summary>Time allowed to hand a request to the broker; a sidecar that is down fails after about 2.5 seconds.</summary>
+    public int PublishTimeoutSeconds { get; set; } = 5;
+
+    /// <summary>Wait before subscribing again after the sidecar or the broker went away.</summary>
+    public double ResubscribeDelaySeconds { get; set; } = 3;
+}
+
 /// <summary>Meilisearch settings (first retrieval option, issue #22 compares before the final choice).</summary>
 public sealed class SearchOptions
 {
