@@ -1,9 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react'
+import { BookOpen, ChevronLeft, ChevronRight, LogOut, Maximize, Minimize, Plus, Sparkles, X } from 'lucide-react'
 import { ApiError, api } from './api'
+import { Button } from './components/ui/button'
+import { Dialog } from './components/ui/dialog'
 import './App.css'
 
 const PdfPage = lazy(() => import('./PdfPage'))
+const GrimoireDemo = lazy(() => import('./components/GrimoireDemo'))
 
 type BookStatus = 'Queued' | 'Processing' | 'Ready' | 'Partial' | 'Failed'
 
@@ -77,6 +81,41 @@ function formatSize(bytes: number) {
 function problemMessage(error: unknown) {
   if (error instanceof ApiError) return error.message
   return 'Le service est momentanément indisponible.'
+}
+
+function answerFormLabel(kind: string) {
+  switch (kind) {
+    case 'number':
+      return 'règle chiffrée avec conditions'
+    case 'cases':
+      return 'règle avec ses cas'
+    case 'steps':
+      return 'étapes'
+    case 'yes_no':
+      return 'oui / non'
+    default:
+      return kind.replaceAll('_', ' ')
+  }
+}
+
+function useCompactLayout() {
+  const [isCompact, setIsCompact] = useState(
+    () => window.matchMedia?.('(max-width: 900px)').matches ?? window.innerWidth <= 900,
+  )
+
+  useEffect(() => {
+    const media = window.matchMedia?.('(max-width: 900px)')
+    const update = () => setIsCompact(media?.matches ?? window.innerWidth <= 900)
+    media?.addEventListener?.('change', update)
+    window.addEventListener('resize', update)
+    update()
+    return () => {
+      media?.removeEventListener?.('change', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [])
+
+  return isCompact
 }
 
 function Login({ onSignedIn, setupRequired, initialError }: { onSignedIn: () => void; setupRequired: boolean; initialError: string }) {
@@ -304,22 +343,30 @@ function MessageContent({
         <p className="answer-state passages-state" role="status">Passages trouvés, sans interprétation.</p>
       )}
       {answer.form && (
-        <section className="answer-form" aria-label={answer.form.headline}>
-          <h3>{answer.form.headline}</h3>
-          <dl>
-            {answer.form.items.map(item => (
-              <div key={`${item.label}-${item.value}`}><dt>{item.label}</dt><dd>{item.value}</dd></div>
-            ))}
-          </dl>
-        </section>
+        <>
+          <p className="answer-shape-label">Interprétation du Grimoire · {answerFormLabel(answer.form.kind)}</p>
+          <section className="answer-form" aria-label={answer.form.headline}>
+            <h3>{answer.form.headline}</h3>
+            <dl>
+              {answer.form.items.map(item => (
+                <div key={`${item.label}-${item.value}`}><dt>{item.label}</dt><dd>{item.value}</dd></div>
+              ))}
+            </dl>
+          </section>
+        </>
       )}
       {answer.quote && (
         <blockquote className="book-quote">
+          {answer.form && <p className="quote-label">Le livre dit :</p>}
           <p>{answer.quote.excerpt}</p>
           <cite>{answer.quote.bookTitle} · page {answer.quote.page}</cite>
         </blockquote>
       )}
-      {answer.interpretation && <p className="interpretation">{answer.interpretation}</p>}
+      {answer.interpretation && (
+        <p className="interpretation">
+          <strong>Interprétation : </strong>{answer.interpretation}
+        </p>
+      )}
       {answer.notice && <p className="answer-notice">{answer.notice}</p>}
       {answer.citations.length > 0 && (
         <div className="citation-list" aria-label="Sources">
@@ -353,26 +400,38 @@ function ChatPanel({
   messages,
   busy,
   error,
+  question,
+  onQuestionChange,
   onSend,
   onCitation,
+  questionRef,
 }: {
   messages: Message[]
   busy: boolean
   error: string
+  question: string
+  onQuestionChange: (value: string) => void
   onSend: (text: string) => Promise<boolean>
   onCitation: (citation: Citation, trigger: HTMLButtonElement) => void
+  questionRef: RefObject<HTMLTextAreaElement | null>
 }) {
-  const [text, setText] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' })
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    endRef.current?.scrollIntoView?.({ block: 'end', behavior: reducedMotion ? 'auto' : 'smooth' })
   }, [messages, busy])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!text.trim() || busy) return
-    if (await onSend(text.trim())) setText('')
+    if (!question.trim() || busy) return
+    if (await onSend(question.trim())) onQuestionChange('')
+  }
+
+  function handleQuestionKeyDown(event: ReactKeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    event.currentTarget.form?.requestSubmit()
   }
 
   return (
@@ -405,19 +464,19 @@ function ChatPanel({
         <label className="visually-hidden" htmlFor="question">Votre question</label>
         <textarea
           id="question"
-          value={text}
+          ref={questionRef}
+          value={question}
           maxLength={2000}
           rows={2}
+          aria-describedby="question-help"
           placeholder="Ex. Que se passe-t-il si un personnage tombe à 0 PV ?"
-          onChange={event => setText(event.target.value)}
+          onChange={event => onQuestionChange(event.target.value)}
+          onKeyDown={handleQuestionKeyDown}
           disabled={busy}
         />
         <div className="composer-footer">
-          <span>{text.length} / 2000</span>
-          <button className="primary-button send-button" type="submit" disabled={busy || !text.trim()}>
-            {busy ? 'Recherche…' : 'Envoyer'}
-            <span aria-hidden="true">↗</span>
-          </button>
+          <span id="question-help">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</span>
+          <span>{question.length} / 2000</span>
         </div>
       </form>
     </section>
@@ -430,17 +489,22 @@ function SourcePane({
   onClose,
   onToggleFullscreen,
   onPageChange,
+  closeButtonRef,
+  modal = false,
+  showFullscreen = true,
 }: {
   source: Source
   fullscreen: boolean
   onClose: () => void
   onToggleFullscreen: () => void
   onPageChange: (page: number) => void
+  closeButtonRef: RefObject<HTMLButtonElement | null>
+  modal?: boolean
+  showFullscreen?: boolean
 }) {
   const { citation } = source
   const [pageCount, setPageCount] = useState(0)
   const dialogRef = useRef<HTMLDivElement>(null)
-  const closeButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!fullscreen) return
@@ -474,33 +538,36 @@ function SourcePane({
       document.removeEventListener('keydown', onKeyDown)
       previousFocus?.focus()
     }
-  }, [fullscreen, onToggleFullscreen])
+  }, [closeButtonRef, fullscreen, onToggleFullscreen])
 
   return (
     <section
       ref={dialogRef}
       className={`source-panel${fullscreen ? ' source-fullscreen' : ''}`}
       aria-labelledby="source-title"
-      aria-label={`Source du livre ${citation.bookTitle}`}
       role={fullscreen ? 'dialog' : 'region'}
-      aria-modal={fullscreen ? true : undefined}
+      aria-modal={fullscreen && !modal ? true : undefined}
       tabIndex={fullscreen ? -1 : undefined}
     >
       <header className="source-heading">
         <div className="source-heading-copy">
           <p className="eyebrow">SOURCE DU LIVRE</p>
-          <h2 id="source-title">{citation.bookTitle}</h2>
-          <p>{citation.heading || 'Page de référence'} · page {source.page}</p>
+          {modal ? <Dialog.Title id="source-title" className="source-dialog-title">{citation.bookTitle}</Dialog.Title> : <h2 id="source-title">{citation.bookTitle}</h2>}
+          {modal
+            ? <Dialog.Description className="source-dialog-description">{citation.heading || 'Page de référence'} · page {source.page}</Dialog.Description>
+            : <p>{citation.heading || 'Page de référence'} · page {source.page}</p>}
         </div>
         <div className="source-actions">
-          <button className="icon-button" type="button" onClick={onToggleFullscreen} aria-label={fullscreen ? 'Quitter le plein écran' : 'Afficher la source en plein écran'}>
-            {fullscreen ? '↙' : '⛶'}
-          </button>
-          <button ref={closeButtonRef} className="icon-button" type="button" onClick={onClose} aria-label="Fermer la source">×</button>
+          {showFullscreen && (
+            <button className="icon-button" type="button" onClick={onToggleFullscreen} aria-label={fullscreen ? 'Quitter le plein écran' : 'Afficher la source en plein écran'}>
+              {fullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+            </button>
+          )}
+          <button ref={closeButtonRef} className="icon-button" type="button" onClick={onClose} aria-label="Fermer la source"><X aria-hidden="true" /></button>
         </div>
       </header>
       <div className="pdf-toolbar">
-        <button className="secondary-button" type="button" onClick={() => onPageChange(source.page - 1)} disabled={source.page <= 1} aria-label="Page précédente">← Précédente</button>
+        <button className="secondary-button" type="button" onClick={() => onPageChange(source.page - 1)} disabled={source.page <= 1} aria-label="Page précédente"><ChevronLeft aria-hidden="true" /> Précédente</button>
         <label htmlFor="source-page">Page</label>
         <input
           id="source-page"
@@ -514,7 +581,7 @@ function SourcePane({
           }}
         />
         <span aria-live="polite">/ {pageCount || '…'}</span>
-        <button className="secondary-button" type="button" onClick={() => onPageChange(source.page + 1)} disabled={pageCount > 0 && source.page >= pageCount} aria-label="Page suivante">Suivante →</button>
+        <button className="secondary-button" type="button" onClick={() => onPageChange(source.page + 1)} disabled={pageCount > 0 && source.page >= pageCount} aria-label="Page suivante">Suivante <ChevronRight aria-hidden="true" /></button>
       </div>
       <div className="source-scroll">
         <Suspense fallback={<p className="pdf-loading" role="status">Préparation du lecteur PDF…</p>}>
@@ -540,6 +607,7 @@ export default function App() {
   const [threads, setThreads] = useState<Thread[]>([])
   const [threadId, setThreadId] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
+  const [question, setQuestion] = useState('')
   const [workspaceBusy, setWorkspaceBusy] = useState(false)
   const [uploadBusy, setUploadBusy] = useState(false)
   const [chatBusy, setChatBusy] = useState(false)
@@ -548,7 +616,15 @@ export default function App() {
   const [pollingBookId, setPollingBookId] = useState('')
   const [source, setSource] = useState<Source | null>(null)
   const [fullscreen, setFullscreen] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(false)
+  const demoOpenRef = useRef(false)
+  const demoEnabled = import.meta.env.VITE_GRIMOIRE_DEMO === 'true'
+  const isCompact = useCompactLayout()
   const sourceTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const sourceCloseButtonRef = useRef<HTMLButtonElement | null>(null)
+  const questionInputRef = useRef<HTMLTextAreaElement | null>(null)
+  const libraryTriggerRef = useRef<HTMLButtonElement | null>(null)
   // Bumped when the session ends, so a late answer never reaches the next session.
   const sessionRef = useRef(0)
 
@@ -665,6 +741,7 @@ export default function App() {
   }
 
   async function reindexBook(book: Book) {
+    setWorkspaceError('')
     try {
       const updated = await api<Book>(`/api/v1/books/${book.id}/reindex`, { method: 'POST' })
       setBooks(current => current.map(item => item.id === updated.id ? updated : item))
@@ -674,6 +751,8 @@ export default function App() {
   }
 
   async function createConversation() {
+    setLibraryOpen(false)
+    setDemoOpen(false)
     setWorkspaceError('')
     try {
       const thread = await api<Thread>('/api/v1/threads', { method: 'POST' })
@@ -686,6 +765,7 @@ export default function App() {
   }
 
   async function selectConversation(id: string) {
+    setLibraryOpen(false)
     setWorkspaceError('')
     setThreadId(id)
     try {
@@ -720,7 +800,7 @@ export default function App() {
       if (session !== sessionRef.current) return false
       setMessages(current => [...current, result.question, result.reply])
       const firstCitation = result.reply.answer?.quote ?? result.reply.answer?.citations[0]
-      if (firstCitation && result.reply.answer?.status !== 'no_reliable_answer') {
+      if (firstCitation && result.reply.answer?.status !== 'no_reliable_answer' && !demoOpenRef.current) {
         sourceTriggerRef.current = null
         setSource({ citation: firstCitation, page: firstCitation.page })
       }
@@ -752,7 +832,10 @@ export default function App() {
   function closeSource() {
     setSource(null)
     setFullscreen(false)
-    window.requestAnimationFrame(() => sourceTriggerRef.current?.focus())
+    if (!isCompact) {
+      const target = sourceTriggerRef.current ?? questionInputRef.current
+      window.requestAnimationFrame(() => target?.focus())
+    }
   }
 
   function changeSourcePage(page: number) {
@@ -762,6 +845,17 @@ export default function App() {
 
   const toggleFullscreen = useCallback(() => setFullscreen(value => !value), [])
 
+  function toggleDemo() {
+    const open = !demoOpenRef.current
+    demoOpenRef.current = open
+    setDemoOpen(open)
+    if (open) {
+      setSource(null)
+      sourceTriggerRef.current = null
+      setFullscreen(false)
+    }
+  }
+
   function endSession() {
     sessionRef.current += 1
     setAuthState('signed-out')
@@ -769,6 +863,9 @@ export default function App() {
     setMessages([])
     setThreadId('')
     setSource(null)
+    setFullscreen(false)
+    setLibraryOpen(false)
+    setDemoOpen(false)
     setChatError('')
   }
 
@@ -791,72 +888,160 @@ export default function App() {
   }
 
   return (
-    <main className={`app-shell${source ? ' has-source' : ''}${fullscreen ? ' has-fullscreen-source' : ''}`}>
-      <a className="skip-link" href="#chat-title" onClick={() => document.getElementById('chat-title')?.focus()}>
-        Aller à la conversation
+    <main className={`app-shell${source && !isCompact ? ' has-source' : ''}${fullscreen ? ' has-fullscreen-source' : ''}`}>
+      <a
+        className="skip-link"
+        href={demoOpen ? '#demo-title' : '#chat-title'}
+        aria-label={demoOpen ? 'Aller à l’aperçu fictif' : 'Aller à la conversation'}
+        onClick={() => document.getElementById(demoOpen ? 'demo-title' : 'chat-title')?.focus()}
+      >
+        {demoOpen ? 'Aller à l’aperçu fictif' : 'Aller à la conversation'}
       </a>
-      <header className="app-header">
-        <a className="brand" href="/" aria-label="MerlAIn, accueil">
-          <span className="brand-mark" aria-hidden="true">M</span>
-          <span>MerlAIn</span>
-        </a>
-        <div className="header-actions">
-          <button className="secondary-button new-thread-button" type="button" onClick={() => void createConversation()}>＋ Nouvelle conversation</button>
-          <button className="icon-button signout-button" type="button" onClick={() => void signOut()} aria-label="Se déconnecter">↪</button>
-        </div>
-      </header>
-      {workspaceError && <p className="global-error" role="alert">{workspaceError}</p>}
-      <div className="app-body">
-        <aside className="sidebar" aria-label="Bibliothèque et conversations">
-          <BookLibrary
-            books={books}
-            onUpload={uploadBook}
-            onRetry={retryBookWithOcr}
-            onConfirmMetadata={confirmMetadata}
-            onReindex={reindexBook}
-            busy={uploadBusy}
-          />
-          <section className="threads-panel" aria-labelledby="threads-title">
-            <div className="section-heading">
-              <div><p className="eyebrow">CETTE SESSION</p><h2 id="threads-title">Conversations</h2></div>
-              <button className="icon-button small-icon-button" type="button" onClick={() => void createConversation()} aria-label="Nouvelle conversation">＋</button>
+      <Dialog.Root open={libraryOpen} onOpenChange={setLibraryOpen}>
+        <header className="app-header">
+          <a className="brand" href="/" aria-label="MerlAIn, accueil">
+            <span className="brand-mark" aria-hidden="true">M</span>
+            <span>MerlAIn</span>
+            <span className="brand-subtitle">Le Grimoire ouvert</span>
+          </a>
+          <div className="header-actions">
+            <Button
+              ref={libraryTriggerRef}
+              className="library-button"
+              variant="secondary"
+              type="button"
+              onClick={() => setLibraryOpen(true)}
+              aria-label="Bibliothèque"
+            >
+              <BookOpen aria-hidden="true" />
+              <span className="button-label">Bibliothèque</span>
+            </Button>
+            {demoEnabled && (
+              <Button
+                className="demo-button"
+                variant="secondary"
+                type="button"
+                aria-label={demoOpen ? 'Revenir à la conversation' : 'Ouvrir l’aperçu fictif'}
+                aria-pressed={demoOpen}
+                onClick={toggleDemo}
+              >
+                <Sparkles aria-hidden="true" />
+                <span className="button-label">{demoOpen ? 'Conversation' : 'Aperçu fictif'}</span>
+              </Button>
+            )}
+            <Button className="new-thread-button" variant="primary" type="button" onClick={() => void createConversation()} aria-label="Nouvelle conversation">
+              <Plus aria-hidden="true" />
+              <span className="button-label">Nouvelle conversation</span>
+            </Button>
+            <Button className="signout-button" variant="icon" type="button" onClick={() => void signOut()} aria-label="Se déconnecter">
+              <LogOut aria-hidden="true" />
+            </Button>
+          </div>
+        </header>
+        <Dialog.Portal>
+          <Dialog.Backdrop className="dialog-backdrop" />
+          <Dialog.Popup className="library-dialog" finalFocus={libraryTriggerRef}>
+            <div className="dialog-heading">
+              <div>
+                <p className="eyebrow">VOTRE ESPACE</p>
+                <Dialog.Title className="dialog-title">Bibliothèque et conversations</Dialog.Title>
+              </div>
+              <Button className="dialog-close-button" variant="icon" type="button" onClick={() => setLibraryOpen(false)} aria-label="Fermer la bibliothèque">
+                <X aria-hidden="true" />
+              </Button>
             </div>
-            {workspaceBusy && <p className="muted">Chargement…</p>}
-            <ul className="thread-list">
-              {threads.map(thread => (
-                <li key={thread.id}>
-                  <button
-                    className={`thread-button${thread.id === threadId ? ' active' : ''}`}
-                    type="button"
-                    aria-current={thread.id === threadId ? 'page' : undefined}
-                    onClick={() => void selectConversation(thread.id)}
-                  >
-                    <span aria-hidden="true">◷</span><span>{thread.title}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </aside>
-        <div className="workspace">
-          <ChatPanel
-            messages={messages}
-            busy={chatBusy}
-            error={chatError}
-            onSend={sendMessage}
-            onCitation={openCitation}
-          />
-          {source && (
-            <SourcePane
-              source={source}
-              fullscreen={fullscreen}
-              onClose={closeSource}
-              onToggleFullscreen={toggleFullscreen}
-              onPageChange={changeSourcePage}
+            <Dialog.Description className="library-dialog-description">
+              Gérez vos livres importés et retrouvez les conversations de cette session.
+            </Dialog.Description>
+            {workspaceError && libraryOpen && <p className="global-error" role="alert">{workspaceError}</p>}
+            <div className="library-dialog-content">
+              <BookLibrary
+                books={books}
+                onUpload={uploadBook}
+                onRetry={retryBookWithOcr}
+                onConfirmMetadata={confirmMetadata}
+                onReindex={reindexBook}
+                busy={uploadBusy}
+              />
+              <section className="threads-panel" aria-labelledby="threads-title">
+                <div className="section-heading">
+                  <div><p className="eyebrow">CETTE SESSION</p><h2 id="threads-title">Conversations</h2></div>
+                  <button className="icon-button small-icon-button" type="button" onClick={() => void createConversation()} aria-label="Nouvelle conversation"><Plus aria-hidden="true" /></button>
+                </div>
+                {workspaceBusy && <p className="muted">Chargement…</p>}
+                <ul className="thread-list">
+                  {threads.map(thread => (
+                    <li key={thread.id}>
+                      <button
+                        className={`thread-button${thread.id === threadId ? ' active' : ''}`}
+                        type="button"
+                        aria-current={thread.id === threadId ? 'page' : undefined}
+                        onClick={() => void selectConversation(thread.id)}
+                      >
+                        <span aria-hidden="true">◷</span><span>{thread.title}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
+      {workspaceError && !libraryOpen && <p className="global-error" role="alert">{workspaceError}</p>}
+      {demoEnabled && demoOpen ? (
+        <Suspense fallback={<p className="loading-shell" role="status">Préparation de l’aperçu fictif…</p>}>
+          <GrimoireDemo />
+        </Suspense>
+      ) : (
+        <div className="app-body">
+          <div className="workspace">
+            <ChatPanel
+              messages={messages}
+              busy={chatBusy}
+              error={chatError}
+              question={question}
+              onQuestionChange={setQuestion}
+              onSend={sendMessage}
+              onCitation={openCitation}
+              questionRef={questionInputRef}
             />
-          )}
+            {source && !isCompact && (
+              <SourcePane
+                source={source}
+                fullscreen={fullscreen}
+                onClose={closeSource}
+                onToggleFullscreen={toggleFullscreen}
+                onPageChange={changeSourcePage}
+                closeButtonRef={sourceCloseButtonRef}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
+      {source && isCompact && (
+        <Dialog.Root open onOpenChange={open => { if (!open) closeSource() }}>
+          <Dialog.Portal>
+            <Dialog.Backdrop className="dialog-backdrop source-backdrop" />
+            <Dialog.Popup
+              className="source-dialog"
+              initialFocus={sourceCloseButtonRef}
+              finalFocus={() => sourceTriggerRef.current ?? questionInputRef.current}
+            >
+              <SourcePane
+                source={source}
+                fullscreen={false}
+                onClose={closeSource}
+                onToggleFullscreen={toggleFullscreen}
+                onPageChange={changeSourcePage}
+                closeButtonRef={sourceCloseButtonRef}
+                modal
+                showFullscreen={false}
+              />
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
     </main>
   )
 }

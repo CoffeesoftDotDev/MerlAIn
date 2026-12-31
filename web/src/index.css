@@ -1,26 +1,49 @@
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import '@fontsource/cormorant-garamond/latin-400.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-ext-400.css';
+@import '@fontsource/cormorant-garamond/latin-ext-600.css';
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-soft: var(--surface-soft);
+  --color-foreground: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-focus: var(--focus);
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+}
+
 :root {
   font-family: 'Segoe UI', system-ui, sans-serif;
-  color: #f6f1e8;
-  background: #141316;
+  color: #171717;
+  background: #e9e6de;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
   font-weight: 400;
-  --bg: #141316;
-  --surface: #1e1c21;
-  --surface-raised: #26232a;
-  --surface-soft: #302b33;
-  --text: #f6f1e8;
-  --muted: #c0b7c2;
-  --faint: #9e94a1;
-  --border: #45404a;
-  --accent: #e5a84b;
-  --accent-strong: #ffc567;
-  --accent-ink: #21180a;
-  --danger: #ffb4a9;
-  --focus: #ffe08a;
+  --bg: #e9e6de;
+  --surface: #fffef9;
+  --surface-raised: #fffef9;
+  --surface-soft: #eeeae0;
+  --text: #171717;
+  --muted: #555555;
+  --faint: #555555;
+  --border: #171717;
+  --accent: #f0dc73;
+  --accent-strong: #fff0a8;
+  --accent-ink: #171717;
+  --danger: #8b2f24;
+  --focus: #705b00;
 }
 
 * {
@@ -70,7 +93,7 @@ p {
 h1,
 h2,
 h3 {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   color: var(--text);
 }
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
@@ -45,8 +45,42 @@ function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
+async function openLibrary() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Bibliothèque' }))
+}
+
+function closeLibrary() {
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer la bibliothèque' }))
+}
+
+function pressEnter(element: HTMLElement) {
+  fireEvent.keyDown(element, { key: 'Enter', code: 'Enter' })
+}
+
+function mockMediaQueries(compact: boolean, reducedMotion: boolean) {
+  const descriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia')
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: vi.fn((query: string): MediaQueryList => ({
+      matches: query === '(max-width: 900px)' ? compact : query === '(prefers-reduced-motion: reduce)' && reducedMotion,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })),
+  })
+  return () => {
+    if (descriptor) Object.defineProperty(window, 'matchMedia', descriptor)
+    else Reflect.deleteProperty(window, 'matchMedia')
+  }
+}
+
 describe('MerlAIn app', () => {
   beforeEach(() => {
+    vi.unstubAllEnvs()
     vi.restoreAllMocks()
     nextAnswer = {
       status: 'no_reliable_answer',
@@ -80,8 +114,10 @@ describe('MerlAIn app', () => {
 
   it('exposes partial imports as text and keeps the conversation usable', async () => {
     render(<App />)
+    await openLibrary()
     expect(await screen.findByText('Import partiel')).toBeInTheDocument()
     expect(screen.getByText('8 / 10 pages traitées')).toBeInTheDocument()
+    closeLibrary()
     expect(screen.getByRole('textbox', { name: 'Votre question' })).toBeEnabled()
   })
 
@@ -96,14 +132,249 @@ describe('MerlAIn app', () => {
     expect(document.activeElement).toBe(heading)
   })
 
+  it('keeps the campaign preview disabled by default', async () => {
+    render(<App />)
+    await screen.findByRole('textbox', { name: 'Votre question' })
+    expect(screen.queryByRole('button', { name: 'Ouvrir l’aperçu fictif' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the labeled campaign preview local when explicitly enabled', async () => {
+    vi.stubEnv('VITE_GRIMOIRE_DEMO', 'true')
+    try {
+      render(<App />)
+      const openDemo = await screen.findByRole('button', { name: 'Ouvrir l’aperçu fictif' })
+      await screen.findByRole('textbox', { name: 'Votre question' })
+      const fetchMock = vi.mocked(globalThis.fetch)
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
+      const requestCount = fetchMock.mock.calls.length
+
+      fireEvent.click(openDemo)
+      expect(await screen.findByRole('heading', { name: 'Les Chroniques de Brumelune' })).toBeInTheDocument()
+      expect(screen.getByText('Démo — données fictives')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Assistance en jeu' }))
+      expect(screen.getByText(/Extrait simulé/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Préparation' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Cloche de cuivre' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmer cette note (local seulement)' }))
+      expect(screen.getByText(/Confirmation locale uniquement/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Afficher les propositions simulées' }))
+      expect(screen.getByText(/aucun modèle n’a analysé ce récit/i)).toBeInTheDocument()
+      expect(fetchMock).toHaveBeenCalledTimes(requestCount)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Revenir à la conversation' }))
+      expect(await screen.findByRole('textbox', { name: 'Votre question' })).toBeInTheDocument()
+      expect(fetchMock).toHaveBeenCalledTimes(requestCount)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('preserves an unsent question when switching to and from the campaign preview', async () => {
+    vi.stubEnv('VITE_GRIMOIRE_DEMO', 'true')
+    try {
+      render(<App />)
+      const question = await screen.findByRole('textbox', { name: 'Votre question' })
+      fireEvent.change(question, { target: { value: 'Question à reprendre' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Ouvrir l’aperçu fictif' }))
+      expect(await screen.findByRole('heading', { name: 'Les Chroniques de Brumelune' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Revenir à la conversation' }))
+
+      expect(await screen.findByRole('textbox', { name: 'Votre question' })).toHaveValue('Question à reprendre')
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('keeps a delayed citation out of the preview and available in live chat', async () => {
+    const restoreMediaQueries = mockMediaQueries(true, false)
+    vi.stubEnv('VITE_GRIMOIRE_DEMO', 'true')
+    const fetchMock = vi.mocked(globalThis.fetch)
+    const originalFetch = fetchMock.getMockImplementation()
+    let releaseResponse!: (response: Response) => void
+    const pendingResponse = new Promise<Response>(resolve => { releaseResponse = resolve })
+    fetchMock.mockImplementation((input, init) => {
+      if (String(input) === '/api/v1/threads/thread-1/messages' && init?.method === 'POST') {
+        return pendingResponse
+      }
+      return originalFetch!(input, init)
+    })
+    nextAnswer = {
+      status: 'answered',
+      form: null,
+      quote: citation,
+      interpretation: 'Réponse fondée sur les règles.',
+      citations: [citation],
+      notice: null,
+    }
+
+    try {
+      render(<App />)
+      const question = await screen.findByRole('textbox', { name: 'Votre question' })
+      fireEvent.change(question, { target: { value: 'Question avec une citation' } })
+      pressEnter(question)
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+        '/api/v1/threads/thread-1/messages',
+        expect.objectContaining({ method: 'POST' }),
+      ))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ouvrir l’aperçu fictif' }))
+      expect(await screen.findByText('Démo — données fictives')).toBeInTheDocument()
+      await act(async () => {
+        releaseResponse(json({
+          question: { id: 2, role: 'user', text: 'Question avec une citation', answer: null, createdAt: '' },
+          reply: {
+            id: 3,
+            role: 'assistant',
+            text: 'Réponse fondée sur les règles.',
+            answer: nextAnswer,
+            createdAt: '',
+          },
+        }))
+        await pendingResponse
+      })
+      expect(screen.queryByRole('dialog', { name: 'Le livre des règles' })).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Revenir à la conversation' }))
+      expect(await screen.findByText('Réponse fondée sur les règles.')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /Voir la source/ }))
+      expect(await screen.findByRole('dialog', { name: 'Le livre des règles' })).toBeInTheDocument()
+    } finally {
+      restoreMediaQueries()
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('closes the library dialog with Escape and restores focus to its opener', async () => {
+    render(<App />)
+    const trigger = await screen.findByRole('button', { name: 'Bibliothèque' })
+    fireEvent.click(trigger)
+    expect(await screen.findByRole('dialog', { name: 'Bibliothèque et conversations' })).toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' })
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Bibliothèque et conversations' })).not.toBeInTheDocument())
+    expect(document.activeElement).toBe(trigger)
+  })
+
   it('announces an unreliable answer without opening a source', async () => {
     render(<App />)
     const question = await screen.findByRole('textbox', { name: 'Votre question' })
     fireEvent.change(question, { target: { value: 'Que se passe-t-il ?' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+    pressEnter(question)
 
     expect(await screen.findByText('Aucune réponse fiable trouvée dans les livres importés.')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('region', { name: /SOURCE DU LIVRE/i })).not.toBeInTheDocument())
+  })
+
+  it('leaves Shift+Enter available for a newline and submits with Enter', async () => {
+    render(<App />)
+    const question = await screen.findByRole('textbox', { name: 'Votre question' })
+    fireEvent.change(question, { target: { value: 'Que se passe-t-il ?' } })
+
+    const shiftEnter = createEvent.keyDown(question, { key: 'Enter', code: 'Enter', shiftKey: true })
+    fireEvent(question, shiftEnter)
+
+    expect(shiftEnter.defaultPrevented).toBe(false)
+    expect(globalThis.fetch).not.toHaveBeenCalledWith(
+      '/api/v1/threads/thread-1/messages',
+      expect.objectContaining({ method: 'POST' }),
+    )
+
+    pressEnter(question)
+
+    expect(await screen.findByText('Aucune réponse fiable trouvée dans les livres importés.')).toBeInTheDocument()
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      '/api/v1/threads/thread-1/messages',
+      expect.objectContaining({ method: 'POST' }),
+    )
+    expect(screen.queryByRole('button', { name: 'Envoyer' })).not.toBeInTheDocument()
+  })
+
+  it('renders structured answers before the cited quotation and interpretation', async () => {
+    nextAnswer = {
+      status: 'answered',
+      form: {
+        kind: 'cases',
+        headline: 'Les conséquences selon la situation',
+        items: [{ label: 'Si les points de vie tombent à zéro', value: 'Le personnage tombe inconscient.' }],
+      },
+      quote: citation,
+      interpretation: 'Le personnage ne peut plus agir.',
+      citations: [citation],
+      notice: null,
+    }
+
+    render(<App />)
+    const question = await screen.findByRole('textbox', { name: 'Votre question' })
+    fireEvent.change(question, { target: { value: 'Que se passe-t-il à 0 PV ?' } })
+    pressEnter(question)
+
+    const answer = await screen.findByText('Interprétation du Grimoire · règle avec ses cas')
+    const message = answer.closest('.message-assistant')
+    expect(message).not.toBeNull()
+    const content = message as HTMLElement
+    const form = content.querySelector('.answer-form')
+    const quote = content.querySelector('.book-quote')
+    const interpretation = content.querySelector('.interpretation')
+    expect(form).not.toBeNull()
+    expect(quote).not.toBeNull()
+    expect(interpretation).not.toBeNull()
+    expect(form!.compareDocumentPosition(quote!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(quote!.compareDocumentPosition(interpretation!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(quote).toHaveTextContent('Le livre dit :')
+    expect(interpretation).toHaveTextContent('Interprétation : Le personnage ne peut plus agir.')
+  })
+
+  it('uses a source dialog on compact screens and restores focus to the right trigger', async () => {
+    const restoreMediaQueries = mockMediaQueries(true, false)
+    try {
+      nextAnswer = {
+        status: 'answered',
+        form: null,
+        quote: citation,
+        interpretation: 'Le personnage tombe inconscient.',
+        citations: [citation],
+        notice: null,
+      }
+
+      render(<App />)
+      const question = await screen.findByRole('textbox', { name: 'Votre question' })
+      fireEvent.change(question, { target: { value: 'Que se passe-t-il ?' } })
+      pressEnter(question)
+
+      expect(await screen.findByRole('dialog', { name: 'Le livre des règles' })).toBeInTheDocument()
+      expect(document.querySelector('.app-shell')).not.toHaveClass('has-source')
+      expect(await screen.findByText('Page PDF 4')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Fermer la source' }))
+      await waitFor(() => expect(document.activeElement).toBe(question))
+
+      const citationTrigger = screen.getByRole('button', { name: /Voir la source/ })
+      fireEvent.click(citationTrigger)
+      expect(await screen.findByRole('dialog', { name: 'Le livre des règles' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Fermer la source' }))
+      await waitFor(() => expect(document.activeElement).toBe(citationTrigger))
+    } finally {
+      restoreMediaQueries()
+    }
+  })
+
+  it.each([
+    ['normal motion', false, 'smooth'],
+    ['reduced motion', true, 'auto'],
+  ] as const)('uses %s for conversation scrolling', async (_label, reducedMotion, behavior) => {
+    const restoreMediaQueries = mockMediaQueries(false, reducedMotion)
+    const originalDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    try {
+      render(<App />)
+      await screen.findByRole('textbox', { name: 'Votre question' })
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'end', behavior })
+    } finally {
+      restoreMediaQueries()
+      if (originalDescriptor) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', originalDescriptor)
+      else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    }
   })
 
   it('opens a cited page when a reliable answer has a source', async () => {
@@ -120,7 +391,7 @@ describe('MerlAIn app', () => {
     render(<App />)
     const question = await screen.findByRole('textbox', { name: 'Votre question' })
     fireEvent.change(question, { target: { value: 'Que se passe-t-il ?' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+    pressEnter(question)
 
     await waitFor(() => expect(screen.getByRole('region', { name: /Le livre des règles/i })).toBeInTheDocument())
     expect(await screen.findByText('Page PDF 4')).toBeInTheDocument()
@@ -141,7 +412,7 @@ describe('MerlAIn app', () => {
     render(<App />)
     const question = await screen.findByRole('textbox', { name: 'Votre question' })
     fireEvent.change(question, { target: { value: 'Que se passe-t-il ?' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+    pressEnter(question)
 
     expect(await screen.findByText(/Cette conversation n’existe plus/)).toBeInTheDocument()
     expect(fetchMock.mock.calls.filter(([url]) => String(url) === '/api/v1/threads')).toHaveLength(2)
@@ -169,6 +440,7 @@ describe('MerlAIn app', () => {
     })
 
     render(<App />)
+    await openLibrary()
     fireEvent.change(await screen.findByRole('textbox', { name: 'Titre' }), { target: { value: 'Guide du donjon' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Jeu' }), { target: { value: 'Dungeons & Dragons' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Édition' }), { target: { value: 'Cinquième édition' } })
@@ -187,6 +459,32 @@ describe('MerlAIn app', () => {
     })
   })
 
+  it.each([
+    ['page retry', partialBook, '/api/v1/books/book-1/retry', 'Réessayer les pages en échec'],
+    ['reindex', { ...partialBook, indexError: 'Indexation incomplète.' }, '/api/v1/books/book-1/reindex', 'Réessayer l’indexation'],
+  ] as const)('keeps a failed %s alert visible in the library dialog', async (_operation, book, requestPath, buttonName) => {
+    const fetchMock = vi.mocked(globalThis.fetch)
+    const defaultFetch = fetchMock.getMockImplementation()
+    if (!defaultFetch) throw new Error('Expected the test fetch implementation.')
+
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input) === '/api/v1/books') return json([book])
+      if (String(input) === requestPath && init?.method === 'POST') {
+        return json({ detail: 'Le traitement a échoué.' }, 500)
+      }
+      return defaultFetch(input, init)
+    })
+
+    render(<App />)
+    await openLibrary()
+    const dialog = await screen.findByRole('dialog', { name: 'Bibliothèque et conversations' })
+    fireEvent.click(within(dialog).getByRole('button', { name: buttonName }))
+
+    const alert = await within(dialog).findByRole('alert')
+    expect(alert).toHaveTextContent('Le traitement a échoué.')
+    expect(dialog).toContainElement(alert)
+  })
+
   it('offers separate retries for failed pages and forced OCR', async () => {
     const fetchMock = vi.mocked(globalThis.fetch)
     const defaultFetch = fetchMock.getMockImplementation()
@@ -203,6 +501,7 @@ describe('MerlAIn app', () => {
     })
 
     render(<App />)
+    await openLibrary()
     fireEvent.click(await screen.findByRole('button', { name: 'Réessayer les pages en échec' }))
     await waitFor(() => expect(retryRequests).toEqual(['{"forceOcr":false}']))
 

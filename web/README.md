@@ -30,3 +30,9 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Local Grimoire preview
+
+Run `npm run dev:demo` from this directory for an isolated local preview. Demo mode enables `VITE_GRIMOIRE_DEMO=true`, serves fixed API responses plus a synthetic one-page PDF from the existing book-file route, and labels the API/PDF data as fictitious. No backend is needed; unknown `/api/v1/` requests return a fixture 404 instead of reaching the API proxy.
+
+The campaign preview is static and local-only: it makes no API requests and stores no data. Regular development and production builds keep the preview disabled unless the flag is explicitly set. Run `npm test`, `npm run lint`, and `npm run build` for web checks.
