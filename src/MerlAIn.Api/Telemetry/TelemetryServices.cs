@@ -32,10 +32,11 @@ public static class TelemetryServices
     public const string ImportWorker = "MerlAIn.Worker.Import";
 
     /// <summary>
-    /// Names the resource of a service. Its instance id is its name. Left alone, the SDK generates a random
-    /// id at each start, and the dashboard then lists every restart as another resource
-    /// (<c>MerlAIn.Api-1a2b3c4d</c>).
+    /// Names the resource of a service. Its instance id is its name: left alone, the SDK generates a random id at
+    /// each start, and the dashboard then lists every restart as another resource (<c>MerlAIn.Api-1a2b3c4d</c>).
+    /// The replicas of one service tell themselves apart with <paramref name="instance"/>, which is appended
+    /// (<c>MerlAIn.Worker.Import-2</c>) and must stay the same each time the same replica starts.
     /// </summary>
-    public static ResourceBuilder AddMerlAInService(this ResourceBuilder resource, string service) =>
-        resource.AddService(service, serviceInstanceId: service);
+    public static ResourceBuilder AddMerlAInService(this ResourceBuilder resource, string service, string? instance = null) =>
+        resource.AddService(service, serviceInstanceId: string.IsNullOrWhiteSpace(instance) ? service : $"{service}-{instance.Trim()}");
 }

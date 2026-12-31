@@ -85,7 +85,11 @@ public sealed class DaprOptions
     /// <summary>Time allowed to hand a request to the broker; a sidecar that is down fails after about 2.5 seconds.</summary>
     public int PublishTimeoutSeconds { get; set; } = 5;
 
-    /// <summary>Wait before subscribing again after the sidecar or the broker went away.</summary>
+    /// <summary>
+    /// Wait before subscribing again after the sidecar or the broker went away. A new subscription must also hold
+    /// this long before the worker reports itself subscribed: the SDK hands back a subscription to a sidecar that is
+    /// not there and ends it a moment later.
+    /// </summary>
     public double ResubscribeDelaySeconds { get; set; } = 3;
 }
 

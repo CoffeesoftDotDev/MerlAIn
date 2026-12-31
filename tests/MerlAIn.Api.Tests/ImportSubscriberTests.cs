@@ -73,11 +73,41 @@ public class ImportSubscriberTests
         Assert.False(state.Subscribed);
     }
 
-    private static DaprImportSubscriber NewSubscriber(IImportSubscriptionSource source, ImportSubscriptionState state) => new(
+    [Fact]
+    public async Task A_subscription_that_ends_as_soon_as_it_opens_is_never_reported_as_subscribed()
+    {
+        var early = new FakeSubscription();
+        var source = new ScriptedSource();
+        source.Add(_ => Task.FromResult<IImportSubscription>(early));
+        var state = new ImportSubscriptionState();
+
+        // A long delay: the subscription ends well inside the time it has to hold, as the SDK's does when the
+        // sidecar is not there (it hands the subscription back all the same).
+        var subscriber = NewSubscriber(source, state, delaySeconds: 30);
+
+        await subscriber.StartAsync(CancellationToken.None);
+        try
+        {
+            await WaitUntilAsync(() => source.Calls == 1);
+            await Task.Delay(200);
+            Assert.False(state.Subscribed);
+
+            early.End();
+            await WaitUntilAsync(() => early.Disposed);
+            Assert.False(state.Subscribed);
+            Assert.Equal(1, source.Calls);
+        }
+        finally
+        {
+            await subscriber.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private static DaprImportSubscriber NewSubscriber(IImportSubscriptionSource source, ImportSubscriptionState state, double delaySeconds = 0.02) => new(
         source,
         new AcknowledgingHandler(),
         state,
-        Options.Create(new DaprOptions { ResubscribeDelaySeconds = 0.02 }),
+        Options.Create(new DaprOptions { ResubscribeDelaySeconds = delaySeconds }),
         NullLogger<DaprImportSubscriber>.Instance);
 
     private static async Task WaitUntilAsync(Func<bool> condition)

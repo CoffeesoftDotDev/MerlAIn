@@ -106,7 +106,9 @@ public interface IImportSubscriptionSource
 
 /// <summary>
 /// Keeps the worker subscribed: when the subscription ends or cannot be opened (the sidecar restarted, the broker
-/// went away), it waits a moment and subscribes again.
+/// went away), it waits a moment and subscribes again. The SDK hands back a subscription to a sidecar that is not
+/// there and ends it a moment later, so the worker only counts as subscribed once a subscription has held for as
+/// long as a retry would have waited.
 /// </summary>
 public sealed class DaprImportSubscriber(
     IImportSubscriptionSource source,
@@ -123,8 +125,14 @@ public sealed class DaprImportSubscriber(
             try
             {
                 await using var subscription = await source.SubscribeAsync(handler, stoppingToken);
-                state.Subscribed = true;
-                logger.LogInformation("Subscribed to the import requests.");
+                var held = Task.Delay(delay, stoppingToken);
+                if (await Task.WhenAny(subscription.Completion, held) == held && !stoppingToken.IsCancellationRequested)
+                {
+                    state.Subscribed = true;
+                    logger.LogInformation("Subscribed to the import requests.");
+                }
+
+                // Throws the failure of a subscription that ended badly, and the cancellation of a stop.
                 await subscription.Completion.WaitAsync(stoppingToken);
                 logger.LogWarning("The import subscription ended; subscribing again.");
             }
