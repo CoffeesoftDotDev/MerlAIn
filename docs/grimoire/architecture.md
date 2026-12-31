@@ -60,9 +60,11 @@ sequenceDiagram
 - Pages are split at heading levels 1 to 3, taken from the PDF bookmarks, then from font sizes, or
   from line heights on scanned pages
   ([ADR 0008](../planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)).
-- Each saved page is a checkpoint: an interrupted import resumes at the next start. A page saved
-  just before the stop may not be indexed, and a forced-OCR retry can leave old passages in the
-  index; [re-index the book](../troubleshooting.md#a-page-is-missing-from-search-or-old-text-is-still-quoted).
+- Each saved page is a checkpoint: an interrupted import resumes at the next start. When an import
+  ends, the index of the book is reconciled with its saved pages: new passages are written before
+  stale ones are removed.
+- A forced-OCR retry keeps the previous text of a page until it has been read again, and keeps it if
+  the new read brings nothing.
 
 ## Answering a question
 

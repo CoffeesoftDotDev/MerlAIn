@@ -15,7 +15,7 @@ boundary: the code ships as one application.
 [Contributing](CONTRIBUTING.md)
 
 The initial application is .NET 10 and React/Vite. Compose runs PostgreSQL, Meilisearch, Garage
-(S3-compatible storage), Aspire Dashboard for diagnostics, and the app. PDF extraction uses
+(S3-compatible storage) and the app, plus an optional Aspire Dashboard for diagnostics. PDF extraction uses
 PdfPig; scanned pages are rendered with PDFium and OCRed locally with Tesseract (`fra` and `eng`).
 The optional chat model uses an OpenAI-compatible endpoint. DevUI is not required: the browser app
 and authenticated API are the user-facing interfaces.
@@ -52,7 +52,8 @@ host, set `MERLAIN_BIND` to an interface reachable only by that proxy and filter
 the proxy address. HTTPS terminates at the reverse proxy; protect the proxy-to-app hop with TLS
 or a tunnel, or use a trusted network with the app port filtered to the proxy. Configure only the
 proxy's direct address as trusted so forwarded headers from other sources are ignored. Do not
-expose the app over plain HTTP or publish internal services.
+expose the app over plain HTTP or publish internal services. Sign-in over plain HTTP works only on
+`localhost` while the app port stays published on loopback.
 
 Meilisearch may download its multilingual embedding model when semantic search is first
 initialized. Where `npm` or NuGet public feeds are unreachable from the build, set `NPM_REGISTRY`
@@ -94,10 +95,12 @@ the log existed have no entries until they are imported or retried again.
 
 ## Agent diagnostics
 
-Compose starts a standalone Aspire Dashboard at <http://localhost:18888>. Obtain its sign-in URL
-from `docker compose logs aspire-dashboard`. The UI is bound to the host's loopback interface;
-the OTLP receiver is only reachable by containers on the Compose network. No Aspire AppHost is
-required. If the dashboard is stopped or unavailable, the application continues to work.
+Compose includes a standalone Aspire Dashboard, off by default. Run
+`docker compose --profile dashboard up -d` to start it at <http://localhost:18888> (or set
+`COMPOSE_PROFILES=dashboard` in `.env`), and obtain its sign-in URL from
+`docker compose logs aspire-dashboard`. The UI is bound to the host's loopback interface; the OTLP
+receiver is only reachable by containers on the Compose network. No Aspire AppHost is required. If
+the dashboard is not running, the application continues to work.
 
 The API exports OpenTelemetry traces, metrics and application logs, including the Grimoire, its
 model calls and its search tool. Each tool call is logged under the
@@ -124,7 +127,7 @@ agent does ([ADR 0009](docs/planning/adrs/0009-noms-stables-des-services-observa
 
 ```text
 MerlAIn.Api                    HTTP requests received by the API
-├── MerlAIn.Api.Search         calls to the search engine (search, index, delete a book)
+├── MerlAIn.Api.Search         calls to the search engine (search, index, replace a book)
 └── MerlAIn.Api.Campaign       planned: campaigns
 MerlAIn.Agent.*                the agents (a family of names, not a service itself)
 ├── MerlAIn.Agent.Chat         the Grimoire agent: conversation turns, model calls, tool calls
@@ -134,7 +137,7 @@ MerlAIn.Agent.*                the agents (a family of names, not a service itse
 | Service | Status | Signals |
 | --- | --- | --- |
 | `MerlAIn.Api` | Emitted | Traces, from the ASP.NET Core instrumentation, and all application logs |
-| `MerlAIn.Api.Search` | Emitted | Traces: `search sections`, `index sections`, `delete book sections`; counts and search mode only, never the query |
+| `MerlAIn.Api.Search` | Emitted | Traces: `search sections`, `index sections`, `replace book sections`; counts and search mode only, never the query |
 | `MerlAIn.Agent.Chat` | Emitted | Traces and metrics |
 | `MerlAIn.Api.Campaign`, `MerlAIn.Agent.Designer` | Planned | Reserved names, not emitted yet; they appear once something uses them |
 

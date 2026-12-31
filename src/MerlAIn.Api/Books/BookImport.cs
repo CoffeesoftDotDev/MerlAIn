@@ -60,26 +60,34 @@ public sealed class BookImporter(
             book.PageCount = document.NumberOfPages;
             var outline = PdfOutline.Read(document);
 
-            var done = await db.BookPages.Where(p => p.BookId == bookId).ToDictionaryAsync(p => p.PageNumber, ct);
-            Log(book.Id, ImportLogLevel.Info, done.Count == 0
+            var saved = await db.BookPages.Where(p => p.BookId == bookId).ToDictionaryAsync(p => p.PageNumber, ct);
+            var done = saved.Values.Count(p => !p.Outdated);
+            Log(book.Id, ImportLogLevel.Info, done == 0
                 ? $"Import démarré : {book.PageCount} page(s) à traiter{(book.ForceOcr ? " avec OCR forcé" : "")}."
-                : $"Reprise de l'import : {book.PageCount - done.Count} page(s) à traiter, {done.Count} déjà lue(s).");
+                : $"Reprise de l'import : {book.PageCount - done} page(s) à traiter, {done} déjà lue(s).");
             await db.SaveChangesAsync(ct);
 
             var headings = HeadingPath.Empty;
             for (var number = 1; number <= book.PageCount; number++)
             {
-                if (done.TryGetValue(number, out var existing))
+                if (saved.TryGetValue(number, out var existing) && !existing.Outdated)
                 {
-                    // Already indexed: only carry its headings over to the following pages.
+                    // Indexed by the final pass; here only its headings carry over to the following pages.
                     PageChunker.Split(existing.Text, ref headings);
                     continue;
                 }
 
                 var page = await ExtractPageAsync(book, document, outline, number, ct);
-                db.BookPages.Add(page);
-                done.Add(number, page);
-                book.ProcessedPages = done.Count;
+                if (existing is null)
+                {
+                    db.BookPages.Add(page);
+                }
+                else
+                {
+                    page = Reread(book, existing, page);
+                }
+
+                book.ProcessedPages = ++done;
                 await db.SaveChangesAsync(ct);
 
                 var sections = Sections(book.Id, page, ref headings);
@@ -110,20 +118,19 @@ public sealed class BookImporter(
     /// <summary>Indexes (again) every successful page; used by the manual semantic reindex.</summary>
     public async Task ReindexAsync(Book book, CancellationToken ct)
     {
-        var pages = await db.BookPages.Where(p => p.BookId == book.Id && !p.Failed).OrderBy(p => p.PageNumber).ToListAsync(ct);
-        book.IndexError = null;
-        try
+        var count = await RebuildIndexAsync(book, ct);
+        if (book.IndexError is null)
         {
-            await search.DeleteBookAsync(book.Id, ct);
-        }
-        catch (SearchUnavailableException ex)
-        {
-            book.IndexError = ex.Message;
-            Log(book.Id, ImportLogLevel.Warning, $"Réindexation impossible : {ex.Message}");
-            await db.SaveChangesAsync(ct);
-            return;
+            Log(book.Id, ImportLogLevel.Info, $"Réindexation terminée : {count} passage(s).");
         }
 
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Makes the index match the saved pages; on failure the previous passages stay searchable.</summary>
+    private async Task<int> RebuildIndexAsync(Book book, CancellationToken ct)
+    {
+        var pages = await db.BookPages.Where(p => p.BookId == book.Id && !p.Failed).OrderBy(p => p.PageNumber).ToListAsync(ct);
         var headings = HeadingPath.Empty;
         var sections = new List<SearchSection>();
         foreach (var page in pages)
@@ -131,13 +138,34 @@ public sealed class BookImporter(
             sections.AddRange(Sections(book.Id, page, ref headings));
         }
 
-        await IndexAsync(book, sections, ct);
-        if (book.IndexError is null)
+        try
         {
-            Log(book.Id, ImportLogLevel.Info, $"Réindexation terminée : {sections.Count} passage(s).");
+            await search.ReplaceBookAsync(book.Id, sections, ct);
+            book.IndexError = null;
+        }
+        catch (SearchUnavailableException ex)
+        {
+            book.IndexError = ex.Message;
+            Log(book.Id, ImportLogLevel.Warning, $"Indexation de recherche impossible : {ex.Message}");
         }
 
-        await db.SaveChangesAsync(ct);
+        return sections.Count;
+    }
+
+    /// <summary>Applies a forced new read to a saved page, keeping its text when the new read brings none.</summary>
+    private BookPage Reread(Book book, BookPage saved, BookPage read)
+    {
+        saved.Outdated = false;
+        if (!saved.Failed && !string.IsNullOrWhiteSpace(saved.Text) && string.IsNullOrWhiteSpace(read.Text))
+        {
+            Log(book.Id, ImportLogLevel.Warning, "Nouvelle lecture sans résultat : texte précédent conservé.", saved.PageNumber);
+            return saved;
+        }
+
+        saved.Text = read.Text;
+        saved.Failed = read.Failed;
+        saved.Error = read.Error;
+        return saved;
     }
 
     /// <summary>The passages of one page; <paramref name="headings"/> carries the current titles from page to page.</summary>
@@ -201,6 +229,9 @@ public sealed class BookImporter(
 
     private async Task CompleteAsync(Book book, CancellationToken ct)
     {
+        // Covers pages saved just before a stop and passages left by an earlier read.
+        await RebuildIndexAsync(book, ct);
+
         var pages = await db.BookPages.Where(p => p.BookId == book.Id)
             .Select(p => new { p.PageNumber, p.Failed, p.Error, HasText = p.Text != "" })
             .ToListAsync(ct);

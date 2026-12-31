@@ -1,3 +1,4 @@
+using System.Net;
 using MerlAIn.Api.Answers;
 using Microsoft.Extensions.Options;
 
@@ -72,7 +73,7 @@ public static class AuthEndpoints
 
     /// <summary>HTTPS, or plain HTTP to localhost when explicitly allowed for development.</summary>
     public static bool IsSecureEnough(HttpRequest request, AuthOptions options) =>
-        request.IsHttps || (options.AllowHttpLocalhost && IsLocalhost(request));
+        request.IsHttps || (options.AllowHttpLocalhost && IsLocalhost(request) && ComesFromThisHost(request, options));
 
     /// <summary>True for a direct (not proxied) request addressed to localhost.</summary>
     public static bool IsLocalhost(HttpRequest request)
@@ -81,6 +82,21 @@ public static class AuthEndpoints
         return (host is "localhost" or "127.0.0.1" or "[::1]" or "::1")
             && !request.Headers.ContainsKey("X-Forwarded-For")
             && !request.Headers.ContainsKey("X-Original-For");
+    }
+
+    /// <summary>
+    /// The Host header is chosen by the client, so it cannot prove where a request comes from. A container
+    /// only sees the Docker gateway and relies on the address its port is published on instead.
+    /// </summary>
+    private static bool ComesFromThisHost(HttpRequest request, AuthOptions options)
+    {
+        if (!string.IsNullOrWhiteSpace(options.PublishedAddress))
+        {
+            return IPAddress.TryParse(options.PublishedAddress, out var published) && IPAddress.IsLoopback(published);
+        }
+
+        var remote = request.HttpContext.Connection.RemoteIpAddress;
+        return remote is null || IPAddress.IsLoopback(remote);
     }
 
     private static CookieOptions CookieOptions(AuthOptions options) => new()

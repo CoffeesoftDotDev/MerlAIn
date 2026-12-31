@@ -24,6 +24,7 @@ Settings belong to [MerlAIn Core](core/index.md) or to [MerlAIn Grimoire](grimoi
 | `GARAGE_DEFAULT_BUCKET` | Core | `merlain` | Bucket created by the bundled Garage node |
 | `NPM_REGISTRY`, `NUGET_SOURCE` | Core | public feeds | Package mirrors used while building the image |
 | `ASPIRE_DASHBOARD_PORT` | Core | `18888` | Published dashboard port |
+| `COMPOSE_PROFILES` | Core | empty | `dashboard` starts the Aspire Dashboard with the stack |
 | `OTEL_*` | Core | Aspire | Telemetry export, see [Observability](observability.md) |
 
 ## Remote model
@@ -73,9 +74,9 @@ Set `MERLAIN_S3_ENDPOINT`, `MERLAIN_S3_REGION`, `MERLAIN_S3_BUCKET`, `MERLAIN_S3
 
 ## Reverse proxy and HTTPS
 
-The app and the Aspire Dashboard are published on `127.0.0.1` only; PostgreSQL, Meilisearch and
-Garage are not published. To reach MerlAIn from a tablet, put an HTTPS reverse proxy in front of
-the app:
+The app is published on `127.0.0.1` only, as is the optional Aspire Dashboard; PostgreSQL,
+Meilisearch and Garage are not published. To reach MerlAIn from a tablet, put an HTTPS reverse proxy
+in front of the app:
 
 - Same host: keep the loopback bind and set `MERLAIN_TRUSTED_PROXIES` to the proxy's address as the
   app sees it. With Docker's bridge network, this is usually the Compose network gateway rather than
@@ -83,7 +84,9 @@ the app:
 - Other host: set `MERLAIN_BIND` to an interface only the proxy can reach, filter the port to the
   proxy address, and protect the hop with TLS, a tunnel or a trusted network.
 
-Don't expose the app over plain HTTP, and don't publish the internal services.
+Don't expose the app over plain HTTP, and don't publish the internal services. Sign-in over plain
+HTTP is refused as soon as `MERLAIN_BIND` is not a loopback address. If you run the image without
+Compose, set `Auth__PublishedAddress` to the host address the port is published on, or use HTTPS.
 
 ## Persistent data
 

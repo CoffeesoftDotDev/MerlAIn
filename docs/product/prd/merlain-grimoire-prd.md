@@ -30,8 +30,8 @@ requirement_id_prefixes:
 # MerlAIn Grimoire : PRD du module livres de règles
 
 **Module : MerlAIn Grimoire** (s'appuie sur [MerlAIn Core](merlain-core-prd.md)) · **Statut :**
-brouillon, non approuvé · **Version :** 0.1.0 · **État du code évalué :** 2026-12-31, commit
-`9482874`
+brouillon, non approuvé · **Version :** 0.1.1 · **État du code évalué :** 2026-12-31, commit
+`9482874` et les corrections de la [PR #40](https://github.com/CoffeesoftDotDev/MerlAIn/pull/40)
 
 > [!NOTE]
 > Ce PRD remplace, pour le module Grimoire, le
@@ -48,11 +48,11 @@ la page source ; faute de preuve, le Grimoire le dit. Sans modèle de langage, i
 passages trouvés.
 
 La priorité **P1 (comprendre son livre)** est en grande partie réalisée et couverte par des tests
-avec des services simulés. Deux écarts connus touchent l'index après un arrêt, un nouvel essai ou
-une réindexation (NFR-GRM-002, AC-GRM-039). Restent à vérifier en réel : la qualité des réponses
-sur les questions du MJ, la recherche entre français et anglais, un livre scanné et la tablette.
-Ne sont pas commencés : le choix des livres interrogés, le retrait d'un livre et la fiche de
-créature. La priorité **P2 (préparer personnages et créatures)** est reportée.
+avec des services simulés. Restent à vérifier en réel : la qualité des réponses sur les questions
+du MJ, la recherche entre français et anglais, un livre scanné et la tablette. Ne sont pas
+commencés : le retrait d'un livre ([#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41),
+planifié au premier jalon), le choix des livres interrogés et la fiche de créature. La priorité
+**P2 (préparer personnages et créatures)** est reportée.
 
 Horizon : premier jalon (mono-utilisateur), sans date engagée.
 
@@ -118,7 +118,7 @@ Partiel (incomplet, ou comportement central non vérifié) ; Non commencé ; Rep
 | FR-GRM-001 | Importer un livre identifié | MJ, quand il ajoute un PDF | Original conservé, métadonnées à confirmer, fichiers invalides refusés | GOAL-GRM-002 | Réalisé |
 | FR-GRM-002 | Extraire le texte, avec OCR et reprise | Grimoire, après l'envoi | Pages lisibles, échecs partiels signalés et relançables | GOAL-GRM-002 | Partiel |
 | FR-GRM-003 | Suivre l'import et ses erreurs | MJ, pendant et après l'import | État, progression et journal par livre | GOAL-GRM-002 | Réalisé |
-| FR-GRM-004 | Découper par titres et indexer | Grimoire, après l'extraction | Passages citables avec titre de section et page, chemin des titres 1 à 3 indexé | GOAL-GRM-001 | Partiel |
+| FR-GRM-004 | Découper par titres et indexer | Grimoire, après l'extraction | Passages citables avec titre de section et page, chemin des titres 1 à 3 indexé | GOAL-GRM-001 | Réalisé |
 | FR-GRM-005 | Rechercher en plein texte, sémantique et hybride | MJ ou agent, à chaque question | Passages pertinents, en français et en anglais | GOAL-GRM-001 | Partiel |
 | FR-GRM-006 | Répondre avec des preuves | MJ, quand il pose une question | Citation exacte, interprétation, pages, ou absence de réponse fiable | GOAL-GRM-001 | Réalisé |
 | FR-GRM-007 | Piloter la recherche par un agent borné | Agent, à chaque question | Jusqu'à quatre intentions, limites respectées, repli sûr | GOAL-GRM-001 | Réalisé |
@@ -127,7 +127,7 @@ Partiel (incomplet, ou comportement central non vérifié) ; Non commencé ; Rep
 | FR-GRM-010 | Limiter les conversations à la session | Grimoire, à la fin de la session | Aucune conversation conservée | GOAL-GRM-001 | Réalisé |
 | FR-GRM-011 | Choisir son fournisseur de modèle | Opérateur, à la configuration | Modèle compatible, ou fonctionnement sans modèle | GOAL-GRM-001 | Réalisé |
 | FR-GRM-012 | Choisir les livres interrogés | MJ, avant une question | Recherche limitée aux livres choisis | GOAL-GRM-001 | Non commencé |
-| FR-GRM-013 | Retirer ou remplacer un livre | MJ, quand un livre n'est plus voulu | Le livre n'est plus cherché ni cité comme actuel | GOAL-GRM-002 | Non commencé |
+| FR-GRM-013 | Retirer ou remplacer un livre | MJ, quand un livre n'est plus voulu | Le livre n'est plus cherché ni cité comme actuel | GOAL-GRM-002 | Non commencé (retrait : [#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41)) |
 | FR-GRM-014 | Afficher la fiche d'une créature du livre | MJ, quand il nomme une créature | Toutes les informations de la créature et sa page ([#24](https://github.com/CoffeesoftDotDev/MerlAIn/issues/24)) | GOAL-GRM-001 | Non commencé |
 | FR-GRM-015 | Préparer personnages, PNJ et monstres | MJ, pour préparer sa partie | Brouillon sourcé et corrigeable, avec image | GOAL-GRM-003 | Reporté |
 
@@ -143,8 +143,8 @@ Partiel (incomplet, ou comportement central non vérifié) ; Non commencé ; Rep
 | AC-GRM-003 | FR-GRM-001 | Quand le même fichier est envoyé deux fois, alors le doublon est signalé et aucun second livre n'est créé | Réalisé | test |
 | AC-GRM-004 | FR-GRM-002 | Quand une page ressemble à un scan (une image et peu ou pas de texte), alors elle est lue par OCR en local ; les autres ne le sont pas, sauf OCR forcé | Réalisé | test |
 | AC-GRM-005 | FR-GRM-002 | Si des pages échouent, alors le livre est signalé partiel et les pages réussies restent cherchables ; si toutes échouent, il est en échec | Réalisé | test, code |
-| AC-GRM-006 | FR-GRM-002 | Quand le MJ relance, alors seules les pages en échec sont retraitées, ou toutes avec OCR forcé, et seuls les passages du nouveau texte restent cherchables | Partiel : avec OCR forcé, l'index peut garder d'anciens passages | test, code |
-| AC-GRM-007 | FR-GRM-002 | Quand l'application redémarre pendant un import, alors celui-ci reprend aux pages non traitées et toute page enregistrée est cherchable | Partiel : une page enregistrée juste avant l'arrêt n'est pas réindexée | test, code |
+| AC-GRM-006 | FR-GRM-002 | Quand le MJ relance, alors seules les pages en échec sont retraitées, ou toutes avec OCR forcé ; seuls les passages du texte retenu restent cherchables, et une page relue sans résultat garde son texte précédent | Réalisé | test |
+| AC-GRM-007 | FR-GRM-002 | Quand l'application redémarre pendant un import, alors celui-ci reprend aux pages non traitées et toute page enregistrée est cherchable à la fin de l'import | Réalisé | test |
 | AC-GRM-008 | FR-GRM-002 | Sur un document scanné réel, le texte reconnu permet de retrouver les règles attendues | Partiel | recette |
 | AC-GRM-040 | FR-GRM-002 | Le texte présent dans une image d'une page qui a aussi du texte est retrouvable | Partiel : par OCR forcé seulement | code |
 | AC-GRM-009 | FR-GRM-003 | Pendant l'import, la bibliothèque affiche l'état et la progression en texte | Réalisé | test |
@@ -153,7 +153,7 @@ Partiel (incomplet, ou comportement central non vérifié) ; Non commencé ; Rep
 | AC-GRM-012 | FR-GRM-004 | Les niveaux viennent des signets du PDF, sinon de la taille du texte, ou de la hauteur des lignes pour les pages scannées | Réalisé | test |
 | AC-GRM-013 | FR-GRM-004 | Un livre importé est cherchable sans relecture préalable | Réalisé | test |
 | AC-GRM-014 | FR-GRM-004 | Quand le MJ demande une réindexation (proposée après une erreur d'indexation), alors l'index du livre est reconstruit ; un échec est signalé | Réalisé | code ; test web du message d'échec |
-| AC-GRM-039 | FR-GRM-004 | Si une réindexation échoue, alors les passages indexés auparavant restent cherchables | Non commencé : l'index du livre est supprimé avant d'être reconstruit | code |
+| AC-GRM-039 | FR-GRM-004 | Si une réindexation échoue, alors les passages indexés auparavant restent cherchables | Réalisé | test |
 | AC-GRM-015 | FR-GRM-005 | Une recherche renvoie des passages au-dessus d'un seuil de pertinence, avec livre, titre de section, extrait et page | Réalisé | test |
 | AC-GRM-016 | FR-GRM-005 | Si la recherche sémantique est indisponible, alors la recherche par mots continue | Réalisé | test |
 | AC-GRM-017 | FR-GRM-005 | Si le moteur de recherche est indisponible, alors l'API de recherche répond par une erreur (503), et le chat accompagne « pas de réponse fiable » de l'explication de la panne | Réalisé | test, code |
@@ -189,7 +189,7 @@ est propre au Grimoire.
 | ID | Catégorie NIST SP 800-160 | Exigence | État |
 | --- | --- | --- | --- |
 | NFR-GRM-001 | Performance | Un tour de modèle est limité à 120 s par défaut | Réalisé |
-| NFR-GRM-002 | Fiabilité | Une page lue avec succès reste lisible et cherchable malgré un échec d'import, un nouvel essai ou un redémarrage | Partiel : une page peut ne pas être réindexée à la reprise ; un nouvel essai avec OCR forcé efface le texte avant de le relire |
+| NFR-GRM-002 | Fiabilité | Une page lue avec succès reste lisible et cherchable malgré un échec d'import, un nouvel essai ou un redémarrage | Réalisé |
 | NFR-GRM-003 | Sécurité | L'agent n'a qu'un outil en lecture seule ; la taille des fichiers et la durée de l'OCR d'une page sont bornées (accès protégé : AC-MC-008) | Réalisé |
 | NFR-GRM-004 | Vie privée | Conversations jamais enregistrées ; un modèle configuré reçoit les questions et les passages retrouvés, jamais le PDF complet (en complément de NFR-MC-004) | Réalisé |
 | NFR-GRM-005 | Passage à l'échelle | Importer un livre jusqu'à 500 Mo ; la capacité en nombre de livres n'est ni mesurée ni garantie | Partiel |
@@ -252,13 +252,15 @@ Couverture FR → AC : 15 sur 15 (100 %). Couverture FR → objectif : 15 sur 15
 
 ## 12. Périmètre et suite
 
-**Premier jalon :** FR-GRM-001 à 011, réalisées pour l'essentiel (écarts connus : AC-GRM-006, 007,
-039 et 040), les recettes restantes ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22),
+**Premier jalon :** FR-GRM-001 à 011, réalisées pour l'essentiel (écart connu : AC-GRM-040), les
+recettes restantes ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22),
 [#24](https://github.com/CoffeesoftDotDev/MerlAIn/issues/24),
 [#25](https://github.com/CoffeesoftDotDev/MerlAIn/issues/25),
-[#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)) et FR-GRM-014.
+[#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)), FR-GRM-014 et le retrait d'un livre
+(FR-GRM-013, [#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41)).
 
-**Non commencé, hors des tickets du jalon 1, à planifier :** FR-GRM-012 et 013.
+**Non commencé, hors des tickets du jalon 1, à planifier :** FR-GRM-012 et le remplacement d'un
+livre en place (FR-GRM-013).
 
 **Reporté :** FR-GRM-015 ; recherche d'images ; correction manuelle durable du texte OCR ;
 bibliothèque commune à plusieurs utilisateurs.
@@ -281,7 +283,6 @@ n'est pas une fonctionnalité du Grimoire.
 | Risque | Une question en français manque des passages d'un livre en anglais | Moyenne / élevé | Mesurer puis régler la pondération hybride ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22)) |
 | Risque | Un livre scanné réel dépasse ce que Tesseract reconnaît | Moyenne / moyen | Essai sur scan ; Docling en repli |
 | Risque | Les tableaux, sans traitement dédié, donnent des passages confus | Moyenne / moyen | Vérifier sur le livre réel |
-| Risque | Une page manque à la recherche après un arrêt, ou un nouvel essai avec OCR forcé perd un texte ou laisse d'anciens passages | Faible / moyen | Contourner par la réindexation ([dépannage](../../troubleshooting.md)) ; corriger : indexer à la reprise et ne remplacer le texte qu'après succès |
 | Hypothèse | Le premier livre a du texte sélectionnable (confirmé) | — | Prévoir un document scanné de test |
 | Question ouverte | Édition, langue et champs de la fiche de créature | — | Au propriétaire, avant FR-GRM-014 |
 | Question ouverte | Moteur de recherche définitif et ADR associé | — | Après la comparaison de [#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22) |

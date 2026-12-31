@@ -24,8 +24,9 @@ Aujourd'hui, seul le cookie de session existe :
 2. Renvoyez ce cookie à chaque requête.
 3. `POST /api/v1/auth/logout` ferme la session.
 
-La connexion exige HTTPS, ou `localhost` quand `Auth__AllowHttpLocalhost` vaut `true` (c'est le cas
-avec Compose). Elle est limitée à 5 essais par minute.
+La connexion exige HTTPS, ou `localhost` depuis la machine même quand `Auth__AllowHttpLocalhost`
+vaut `true` (c'est le cas avec Compose, tant que le port est publié en local). Elle est limitée à
+5 essais par minute.
 
 ```sh
 curl -c cookies.txt -H 'Content-Type: application/json' \

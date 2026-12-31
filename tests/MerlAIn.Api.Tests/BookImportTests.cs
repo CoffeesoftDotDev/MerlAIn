@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using MerlAIn.Api.Books;
 using MerlAIn.Api.Data;
+using MerlAIn.Api.Search;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -180,6 +181,46 @@ public class BookImportTests
         }
 
         Assert.Equal([2], extractor.Calls);
+        // Page 1 was saved but never indexed before the stop.
+        Assert.Equal([1, 2], factory.Search.Indexed.Values.Select(s => s.Page).Distinct().Order());
+    }
+
+    [Fact]
+    public async Task Forced_ocr_replaces_old_passages_and_keeps_the_text_it_cannot_read_again()
+    {
+        using var factory = new ApiFactory();
+        var client = await factory.SignedInClientAsync();
+        var id = await UploadAsync(client, Pdfs.Make(PageOne, PageTwo));
+        await WaitForAsync(client, id, "Ready");
+        var stale = new SearchSection($"{id:N}-1-9", id, 1, "", "ancien passage");
+        factory.Search.Indexed[stale.Id] = stale;
+
+        factory.Ocr.Read = () => factory.Ocr.Calls == 1 ? "Texte relu." : throw new InvalidOperationException("illisible");
+        (await client.PostAsJsonAsync($"/api/v1/books/{id}/retry", new { forceOcr = true })).EnsureSuccessStatusCode();
+        var book = await WaitForAsync(client, id, "Ready");
+
+        Assert.Equal(2, book.GetProperty("processedPages").GetInt32());
+        Assert.Equal(["Texte relu."], factory.Search.Indexed.Values.Where(s => s.Page == 1).Select(s => s.Text));
+        Assert.Contains(factory.Search.Indexed.Values, s => s.Page == 2 && s.Text.Contains("Repos"));
+        var pages = await factory.WithScopeAsync(p => p.GetRequiredService<MerlAInDbContext>().BookPages.OrderBy(b => b.PageNumber).ToListAsync());
+        Assert.All(pages, p => Assert.False(p.Failed || p.Outdated));
+        Assert.Contains("Repos", pages[1].Text);
+    }
+
+    [Fact]
+    public async Task A_failed_reindex_keeps_the_previous_passages()
+    {
+        using var factory = new ApiFactory();
+        var client = await factory.SignedInClientAsync();
+        var id = await UploadAsync(client, Pdfs.Make(PageOne));
+        await WaitForAsync(client, id, "Ready");
+        var before = factory.Search.Indexed.Keys.ToList();
+
+        factory.Search.Fails = true;
+        var reindex = await client.PostAsync($"/api/v1/books/{id}/reindex", null);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, reindex.StatusCode);
+        Assert.Equal(before, factory.Search.Indexed.Keys);
     }
 
     private static ApiFactory WithExtractor(ScriptedExtractor extractor, bool runWorker = true) => new()

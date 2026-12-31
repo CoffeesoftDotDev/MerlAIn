@@ -135,6 +135,9 @@ namespace MerlAIn.Api.Data.Migrations
                     b.Property<bool>("Failed")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("Outdated")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasColumnType("text");

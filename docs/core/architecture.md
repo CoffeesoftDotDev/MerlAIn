@@ -36,7 +36,7 @@ flowchart LR
 
 - Every API operation needs a session, except sign-in, session state and the health probe.
 - The session cookie is `HttpOnly`, `Secure` and `SameSite=Lax`. Sign-in needs HTTPS, or
-  `localhost` when `Auth__AllowHttpLocalhost` is `true`.
+  `localhost` from the same machine when `Auth__AllowHttpLocalhost` is `true`.
 - Sign-in is limited to five attempts per minute and per address.
 - `X-Forwarded-*` headers are only trusted from the proxies in `Auth__TrustedProxies`.
 

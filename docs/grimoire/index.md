@@ -45,10 +45,9 @@ remote model still receives your questions and the retrieved passages.
 ## Current limits
 
 - A question searches every imported book; you can't choose which ones.
-- Books can't be deleted or replaced yet.
+- Books can't be deleted or replaced yet; deletion is planned in
+  [#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41).
 - French and English books only.
-- After an interrupted import or a forced-OCR retry, a book may need
-  [re-indexing](../troubleshooting.md#a-page-is-missing-from-search-or-old-text-is-still-quoted).
 - Not yet checked on a real tablet, over the local network or with a scanned rulebook; see the
   [Jalon 1 milestone](https://github.com/CoffeesoftDotDev/MerlAIn/milestone/1).
 

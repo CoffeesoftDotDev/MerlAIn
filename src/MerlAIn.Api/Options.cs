@@ -3,8 +3,11 @@ namespace MerlAIn.Api;
 /// <summary>Login and session settings (ADR 0002).</summary>
 public sealed class AuthOptions
 {
-    /// <summary>Allows sign-in over plain HTTP, only when the request targets localhost.</summary>
+    /// <summary>Allows sign-in over plain HTTP, only for requests made to localhost from this machine.</summary>
     public bool AllowHttpLocalhost { get; set; }
+
+    /// <summary>Host address a container publishes its port on; a non-loopback one disables the HTTP exception.</summary>
+    public string PublishedAddress { get; set; } = "";
 
     /// <summary>Comma-separated proxy IPs or CIDR ranges whose X-Forwarded-* headers are trusted.</summary>
     public string TrustedProxies { get; set; } = "";

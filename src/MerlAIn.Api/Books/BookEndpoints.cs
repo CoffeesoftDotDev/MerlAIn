@@ -138,13 +138,14 @@ public static class BookEndpoints
                 return Results.Problem("L'import est déjà en cours.", statusCode: StatusCodes.Status409Conflict);
             }
 
-            // Forced OCR redoes every page; a plain retry only redoes the failed ones.
+            // Forced OCR reads every page again; a plain retry only redoes the failed ones.
             var pages = db.BookPages.Where(p => p.BookId == id);
-            await (request.ForceOcr ? pages : pages.Where(p => p.Failed)).ExecuteDeleteAsync(ct);
+            await pages.Where(p => p.Failed).ExecuteDeleteAsync(ct);
+            await pages.ExecuteUpdateAsync(s => s.SetProperty(p => p.Outdated, request.ForceOcr), ct);
             book.ForceOcr = request.ForceOcr;
             book.Status = BookStatus.Queued;
             book.Error = null;
-            book.ProcessedPages = await db.BookPages.CountAsync(p => p.BookId == id, ct);
+            book.ProcessedPages = await pages.CountAsync(p => !p.Outdated, ct);
             importer.Log(id, ImportLogLevel.Info, request.ForceOcr
                 ? "Nouvel essai demandé : toutes les pages, avec OCR forcé."
                 : "Nouvel essai demandé : pages en échec.");

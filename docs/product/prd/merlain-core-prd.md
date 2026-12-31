@@ -29,7 +29,8 @@ requirement_id_prefixes:
 # MerlAIn Core : PRD du socle obligatoire
 
 **Module : MerlAIn Core** (obligatoire) · **Statut :** brouillon, non approuvé · **Version :** 0.1.0
-· **État du code évalué :** 2026-12-31, commit `9482874`
+· **État du code évalué :** 2026-12-31, commit `9482874` et les corrections de la
+[PR #40](https://github.com/CoffeesoftDotDev/MerlAIn/pull/40)
 
 > [!NOTE]
 > Ce PRD reprend, pour le socle, les exigences de plateforme du
@@ -47,10 +48,9 @@ de livres de règles et réponses citées) est le premier module fonctionnel, et
 
 L'essentiel du socle est réalisé et couvert par des tests automatisés. Principaux écarts : l'usage
 depuis une tablette sur le réseau local n'a pas été recetté ; aucune sauvegarde n'est fournie
-(choix assumé) ; les modules ne peuvent pas encore être activés ou désactivés ; le Compose livré
-publie deux ports alors qu'ADR 0002 n'en prévoit qu'un. L'application est livrée d'un seul tenant :
-la frontière Core / Grimoire est une structure produit et documentaire, pas encore une frontière
-technique.
+(choix assumé) ; les modules ne peuvent pas encore être activés ou désactivés. L'application est
+livrée d'un seul tenant : la frontière Core / Grimoire est une structure produit et documentaire,
+pas encore une frontière technique.
 
 Horizon : premier jalon (mono-utilisateur), sans date engagée.
 
@@ -112,7 +112,7 @@ Partiel (incomplet, ou comportement central non vérifié) ; Non commencé.
 | ID | Exigence | Acteur et déclencheur | Résultat attendu | Objectifs | État |
 | --- | --- | --- | --- | --- | --- |
 | FR-MC-001 | Gérer le compte local | Opérateur, à l'installation ou en cas d'oubli | Un compte créé ou son mot de passe remplacé | GOAL-MC-002 | Réalisé |
-| FR-MC-002 | Ouvrir et fermer une session protégée | MJ, à la connexion et à la déconnexion | Accès réservé aux sessions valides | GOAL-MC-002 | Partiel |
+| FR-MC-002 | Ouvrir et fermer une session protégée | MJ, à la connexion et à la déconnexion | Accès réservé aux sessions valides | GOAL-MC-002 | Réalisé |
 | FR-MC-003 | Offrir l'interface web commune | MJ, à chaque visite | Démarrage, connexion, navigation au clavier sur PC et tablette | GOAL-MC-002 | Partiel |
 | FR-MC-004 | Offrir les capacités destinées au MJ et aux clients par une API versionnée et documentée | Contributeur ou client, à chaque appel | Contrat publié, erreurs normalisées ; seules commandes hôte : celles d'ADR 0005 | GOAL-MC-003 | Réalisé |
 | FR-MC-005 | Conserver les données et les fichiers | Application, à chaque enregistrement | Données disponibles après redémarrage, stockage S3 remplaçable | GOAL-MC-001 | Partiel |
@@ -134,7 +134,7 @@ conditions réelles).
 | AC-MC-004 | FR-MC-002 | Quand les identifiants sont valides, alors une session s'ouvre avec un témoin inaccessible aux scripts, réservé aux connexions chiffrées et au même site ; sinon l'accès est refusé | Réalisé | test |
 | AC-MC-005 | FR-MC-002 | Après déconnexion ou expiration (30 jours par défaut), la session est refusée | Réalisé | test |
 | AC-MC-006 | FR-MC-002 | Une sixième tentative de connexion en une minute depuis la même adresse est temporairement refusée | Réalisé | test |
-| AC-MC-007 | FR-MC-002 | Sur une connexion non chiffrée, la connexion est refusée, sauf si l'en-tête d'hôte désigne `localhost`, sans en-tête de proxy, quand l'option est activée (elle l'est dans le Compose livré) ; l'information HTTPS d'un proxy n'est acceptée que d'un proxy déclaré | Partiel : l'en-tête d'hôte est falsifiable si le port est exposé | test (refus), code |
+| AC-MC-007 | FR-MC-002 | Sur une connexion non chiffrée, la connexion est refusée, sauf pour une requête vers `localhost` venant de la machine elle-même (sous Compose : port publié en local), sans en-tête de proxy, quand l'option est activée (elle l'est dans le Compose livré) ; l'information HTTPS d'un proxy n'est acceptée que d'un proxy déclaré | Réalisé | test |
 | AC-MC-008 | FR-MC-002 | Sans session, toute opération de l'API est refusée, sauf la connexion, l'état de session et la sonde de santé | Réalisé | test |
 | AC-MC-009 | FR-MC-003 | Quand le MJ ouvre l'application, alors un écran de démarrage puis, sans session, l'écran de connexion s'affichent ; l'animation est réduite si le système le demande | Réalisé | code |
 | AC-MC-010 | FR-MC-003 | Au clavier, un lien d'évitement atteint le contenu principal ; un dialogue se ferme avec Échap et rend le focus à son déclencheur | Réalisé | test |
@@ -149,7 +149,7 @@ conditions réelles).
 | AC-MC-019 | FR-MC-006 | Quand une cible de collecte est configurée, alors les traces (API, agent, recherche), les journaux de l'API et les métriques de l'agent sont exportés sous les noms de services stables | Réalisé | test (un test d'export instable en CI) |
 | AC-MC-020 | FR-MC-006 | Par défaut, aucun contenu d'utilisateur (pour le Grimoire : questions, réponses, arguments et résultats d'outil) n'est exporté ; la capture est un choix explicite | Réalisé | test |
 | AC-MC-021 | FR-MC-006 | `/api/v1/status` indique si un modèle de réponse est configuré, son nom, et si l'OCR est disponible (les capacités du Grimoire aujourd'hui) | Réalisé | code |
-| AC-MC-022 | FR-MC-007 | Avec la configuration livrée, seuls l'application et le tableau de diagnostic sont publiés, sur l'hôte local par défaut ; base, recherche et stockage ne le sont pas | Partiel : ADR 0002 et [#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26) n'admettent qu'un port | config |
+| AC-MC-022 | FR-MC-007 | Avec la configuration livrée, seule l'application est publiée, sur l'hôte local par défaut ; base, recherche et stockage ne le sont pas, et le tableau de diagnostic ne l'est que si son profil Compose est activé | Réalisé | config |
 | AC-MC-023 | FR-MC-007 | Depuis une tablette du réseau local, derrière le HTTPS du proxy de l'opérateur, le MJ se connecte et utilise l'application | Partiel | recette ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)) |
 | AC-MC-026 | FR-MC-007 | Quand l'opérateur suit la documentation sur une machine neuve avec Docker ou Podman, puis reconstruit après une mise à jour, alors l'application démarre et les données sont conservées | Partiel | recette ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)) |
 | AC-MC-024 | FR-MC-008 | Quand un module optionnel est désactivé, alors ses fonctions ne sont plus proposées et ses données sont conservées ; Core ne peut pas être désactivé | Non commencé | — |
@@ -163,7 +163,7 @@ Ces exigences s'appliquent à tous les modules ; chaque PRD de module n'ajoute q
 | --- | --- | --- | --- |
 | NFR-MC-001 | Performance | Avant tout engagement de délai, mesurer sur l'hôte cible la médiane et le 95e centile de la connexion, de l'ouverture d'une page et d'une recherche | Non commencé |
 | NFR-MC-002 | Fiabilité | Aucune donnée confirmée (compte, livres, fichiers) perdue lors d'un redémarrage contrôlé sur stockage sain | Partiel (non vérifié) |
-| NFR-MC-003 | Sécurité | Proportionnée à un usage familial : session côté serveur, HTTPS hors hôte local, mots de passe d'au moins 10 caractères et hachés, 5 tentatives par minute, services internes non publiés | Partiel (exception `localhost`, AC-MC-007) |
+| NFR-MC-003 | Sécurité | Proportionnée à un usage familial : session côté serveur, HTTPS hors hôte local, mots de passe d'au moins 10 caractères et hachés, 5 tentatives par minute, services internes non publiés | Réalisé |
 | NFR-MC-004 | Vie privée | Par défaut, aucun contenu (livre, question, réponse) n'est envoyé à un tiers ; tout envoi externe résulte d'une configuration explicite de l'opérateur (modèle, stockage, collecteur) | Réalisé |
 | NFR-MC-005 | Passage à l'échelle | Servir le compte unique du premier jalon ; la cible de 5 à 6 personnes (LAT-01) est reportée | Réalisé |
 | NFR-MC-006 | Maintenabilité | Chaque PR construit et teste l'API et le web ; la documentation se construit en mode strict | Réalisé (CI de `main` en échec sur un test instable au 2026-12-31) |
@@ -227,8 +227,6 @@ Couverture FR → AC : 8 sur 8 (100 %). Couverture FR → objectif : 8 sur 8 (10
 | Risque | La modularité annoncée n'est pas matérialisée dans le code ; les responsabilités se mélangent | Moyenne / moyen | Décider de la frontière technique avant un deuxième module |
 | Risque | Le test d'export de télémétrie, instable, masque des régressions en CI | Moyenne / moyen | Corriger la concurrence à l'arrêt de l'export |
 | Risque | Aucune sauvegarde fournie : perte de données possible | Faible / élevé | Documenter les volumes ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)), puis [#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29) |
-| Risque | La connexion HTTP admise pour `localhost` repose sur l'en-tête d'hôte, falsifiable si le port est exposé | Faible / moyen | Garder `MERLAIN_BIND` en local derrière le proxy, ou désactiver `Auth__AllowHttpLocalhost` |
-| Risque | Le Compose livré publie aussi le tableau de diagnostic, au-delà du port unique prévu | Faible / faible | Amender ADR 0002 ou retirer cette publication ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)) |
 | Hypothèse | Un seul utilisateur au premier jalon (confirmé par le propriétaire) | — | Revoir avant d'accueillir des joueurs |
 | Hypothèse | L'opérateur fournit le HTTPS (ADR 0002) | — | Documenter le certificat côté tablette |
 | Question ouverte | Un collecteur de diagnostic hébergé ailleurs est-il compatible avec LOC-03 ? | — | Au propriétaire |

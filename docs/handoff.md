@@ -30,8 +30,8 @@ previous machine; what is needed to continue is carried here and in the linked d
     books. The agent splits a question into up to four queries, and the answer lists them.
     Without a model, the retrieved passages are shown.
   - OpenTelemetry traces, metrics and logs for the agent, model calls and tool (each tool call
-    is logged; message and argument content is opt-in); Compose includes a loopback-only Aspire
-    Dashboard for short-term diagnostics
+    is logged; message and argument content is opt-in); Compose includes an optional, loopback-only
+    Aspire Dashboard (`dashboard` profile) for short-term diagnostics
     ([setup and limitations](../README.md#agent-diagnostics)).
   - Conversations live only for the sign-in session.
   - Every capability is an operation under `/api/v1`
@@ -227,12 +227,8 @@ before card extraction).
   ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)).
 - The first book has selectable text. OCR runs only on its artwork pages; no fully scanned book
   has been tried and the quality of recognised text has not been assessed.
-- Gaps found while writing the module PRDs (2026-12-31, from the code, not reproduced by a run):
-  a page saved just before a stop is not indexed on resume; a retry with forced OCR can leave old
-  passages in the index; reindex drops the book's index before rebuilding it. The Compose file
-  publishes the dashboard port besides the app port, while ADR 0002 and #26 allow one. Details in
-  the [Grimoire](product/prd/merlain-grimoire-prd.md) and [Core](product/prd/merlain-core-prd.md)
-  PRDs.
+- Books can't be removed yet; removal is planned in milestone 1
+  ([#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41)).
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is

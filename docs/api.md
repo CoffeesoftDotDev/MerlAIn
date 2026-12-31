@@ -11,7 +11,8 @@ The interface has no private channel: a CLI, a script or an MCP server use the s
   served at `/openapi/v1.json` to signed-in clients.
 - Errors are `application/problem+json`.
 - Sign-in sets the `merlain_session` cookie; it is limited to five attempts per minute and requires
-  HTTPS, or `localhost` when `Auth__AllowHttpLocalhost` is `true` (the Compose default).
+  HTTPS, or `localhost` from the same machine when `Auth__AllowHttpLocalhost` is `true` (the Compose
+  default, while the port stays published on loopback).
 
 ## Routes
 

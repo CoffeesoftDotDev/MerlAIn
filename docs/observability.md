@@ -8,15 +8,22 @@ description: What MerlAIn exports with OpenTelemetry, the names of its services,
 Observability is part of [MerlAIn Core](core/index.md); the search and chat services below come
 from [MerlAIn Grimoire](grimoire/index.md).
 
-Compose includes a standalone Aspire Dashboard at <http://localhost:18888> (change it with
-`ASPIRE_DASHBOARD_PORT`). Get its sign-in URL from the logs:
+Compose includes a standalone Aspire Dashboard, off by default. Start it with the stack, then get
+its sign-in URL from the logs:
 
 ```sh
+docker compose --profile dashboard up -d
 docker compose logs aspire-dashboard
 ```
 
+It is then at <http://localhost:18888> (change the port with `ASPIRE_DASHBOARD_PORT`). To keep it on
+for every `docker compose` command, set `COMPOSE_PROFILES=dashboard` in `.env`; otherwise, add
+`--profile dashboard` to `docker compose down` to remove it too. A dashboard already running from an
+earlier version keeps running; remove it with
+`docker compose --profile dashboard rm -sf aspire-dashboard`.
+
 The dashboard only listens on the host's loopback interface, and only containers reach its OTLP
-receiver. If it is stopped, the application keeps working.
+receiver. If it is not running, the application keeps working.
 
 ## What is exported
 
@@ -38,7 +45,7 @@ agent does ([ADR 0009](planning/adrs/0009-noms-stables-des-services-observabilit
 
 ```text
 MerlAIn.Api                    HTTP requests received by the API
-├── MerlAIn.Api.Search         calls to the search engine (search, index, delete a book)
+├── MerlAIn.Api.Search         calls to the search engine (search, index, replace a book)
 └── MerlAIn.Api.Campaign       planned: campaigns
 MerlAIn.Agent.*                the agents (a family of names, not a service itself)
 ├── MerlAIn.Agent.Chat         the Grimoire agent: conversation turns, model calls, tool calls
@@ -48,7 +55,7 @@ MerlAIn.Agent.*                the agents (a family of names, not a service itse
 | Service | Status | Signals |
 | --- | --- | --- |
 | `MerlAIn.Api` | Emitted | Traces, from the ASP.NET Core instrumentation, and all application logs |
-| `MerlAIn.Api.Search` | Emitted | Traces: `search sections`, `index sections`, `delete book sections`; counts and search mode only, never the query |
+| `MerlAIn.Api.Search` | Emitted | Traces: `search sections`, `index sections`, `replace book sections`; counts and search mode only, never the query |
 | `MerlAIn.Agent.Chat` | Emitted | Traces and metrics |
 | `MerlAIn.Api.Campaign`, `MerlAIn.Agent.Designer` | Planned | Reserved names, not emitted yet; they appear once something uses them |
 

@@ -18,8 +18,12 @@ public sealed class TracedSectionSearch(ISectionSearch inner) : ISectionSearch
             return inner.IndexAsync(sections, ct);
         });
 
-    public Task DeleteBookAsync(Guid bookId, CancellationToken ct = default) =>
-        TraceAsync("delete book sections", _ => inner.DeleteBookAsync(bookId, ct));
+    public Task ReplaceBookAsync(Guid bookId, IReadOnlyList<SearchSection> sections, CancellationToken ct = default) =>
+        TraceAsync("replace book sections", activity =>
+        {
+            activity?.SetTag("merlain.search.sections", sections.Count);
+            return inner.ReplaceBookAsync(bookId, sections, ct);
+        });
 
     public Task<SearchResults> SearchAsync(string query, SearchMode mode, int limit, double? semanticRatio = null, CancellationToken ct = default) =>
         TraceAsync("search sections", async activity =>

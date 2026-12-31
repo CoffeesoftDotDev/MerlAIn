@@ -80,4 +80,7 @@ public sealed class BookPage
     public bool Failed { get; set; }
     public string Text { get; set; } = "";
     public string? Error { get; set; }
+
+    /// <summary>A forced retry must read this page again; its text stays until that succeeds.</summary>
+    public bool Outdated { get; set; }
 }

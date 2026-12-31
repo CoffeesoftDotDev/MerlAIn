@@ -22,15 +22,17 @@ docker compose logs app --tail 100
 
 ### Sign-in fails
 
-- Sign-in over plain HTTP works only on `localhost`. From another device, use an HTTPS reverse
-  proxy ([configuration](configuration.md#reverse-proxy-and-https)).
+- Sign-in over plain HTTP works only on `localhost`, from the machine that runs MerlAIn. With
+  Compose, it also requires the default loopback `MERLAIN_BIND`. From another device, use an HTTPS
+  reverse proxy ([configuration](configuration.md#reverse-proxy-and-https)).
 - After five attempts in a minute you get a `429`: wait a minute.
 - Forgotten password: `docker compose exec app dotnet MerlAIn.Api.dll --admin-reset`.
 
-### The dashboard is empty
+### The dashboard is missing or empty
 
-Check `OTEL_EXPORTER_OTLP_ENDPOINT` and the dashboard logs. Telemetry sent before the dashboard was
-ready may be lost.
+The dashboard is optional: start it with `docker compose --profile dashboard up -d`. If it is
+empty, check `OTEL_EXPORTER_OTLP_ENDPOINT` and the dashboard logs. Telemetry sent before the
+dashboard was ready may be lost.
 
 ## MerlAIn Grimoire
 
@@ -60,10 +62,10 @@ pages, not only OCRed ones.
 
 ### A page is missing from search, or old text is still quoted
 
-This can happen after the app stopped during an import, or after a retry with forced OCR. Re-index
-the book with `POST /api/v1/books/{id}/reindex` ([HTTP API](api.md)). It rebuilds the index from
-the saved page text, so search on this book is empty until it finishes. If a forced-OCR retry
-failed on a page, **Réessayer les pages en échec** reads it again from its text layer.
+Imports made with an earlier version could leave these gaps after a stop or a forced-OCR retry.
+Re-index the book with `POST /api/v1/books/{id}/reindex` ([HTTP API](api.md)). It rebuilds the
+index from the saved page text; the previous passages stay searchable until the new ones are
+written.
 
 ### The answer only shows passages
 
