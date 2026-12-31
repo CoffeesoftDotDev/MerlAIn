@@ -1,26 +1,59 @@
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import '@fontsource/cormorant-garamond/latin-400.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-700.css';
+@import '@fontsource/cormorant-garamond/latin-ext-400.css';
+@import '@fontsource/cormorant-garamond/latin-ext-600.css';
+@import '@fontsource/cormorant-garamond/latin-ext-700.css';
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-soft: var(--surface-soft);
+  --color-foreground: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-focus: var(--focus);
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+}
+
 :root {
   font-family: 'Segoe UI', system-ui, sans-serif;
-  color: #f6f1e8;
-  background: #141316;
+  color: #e9edf7;
+  background: #070f1e;
+  color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
   font-weight: 400;
-  --bg: #141316;
-  --surface: #1e1c21;
-  --surface-raised: #26232a;
-  --surface-soft: #302b33;
-  --text: #f6f1e8;
-  --muted: #c0b7c2;
-  --faint: #9e94a1;
-  --border: #45404a;
-  --accent: #e5a84b;
-  --accent-strong: #ffc567;
-  --accent-ink: #21180a;
-  --danger: #ffb4a9;
-  --focus: #ffe08a;
+  --bg: #070f1e;
+  --surface: #0b1629;
+  --surface-raised: #0f1d35;
+  --surface-soft: #152647;
+  --text: #e9edf7;
+  --muted: #a3b1d1;
+  --border: #1e2f4f;
+  --border-strong: #5270a8;
+  --accent: #e9b55c;
+  --accent-strong: #f5c979;
+  --accent-ink: #1a1206;
+  --accent-line: rgb(233 181 92 / 45%);
+  --success: #4cd39a;
+  --danger: #ff9b8a;
+  --user-bubble: #132d55;
+  --user-bubble-border: #2a5590;
+  --parchment: #d8c8a4;
+  --parchment-ink: #2b2115;
+  --focus: #ffd27a;
+  --display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 }
 
 * {
@@ -70,8 +103,14 @@ p {
 h1,
 h2,
 h3 {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--display);
   color: var(--text);
+}
+
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 ::selection {
