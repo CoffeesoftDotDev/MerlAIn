@@ -11,6 +11,11 @@ previous machine; what is needed to continue is carried here and in the linked d
 
 ## Where things stand
 
+- **Modules:** MerlAIn is modular. Everything built so far is the **MerlAIn Grimoire** module
+  (books, import, search, chat) on top of the mandatory **MerlAIn Core** module (sign-in, API,
+  storage, deployment, observability). The owner confirmed this boundary on 2026-12-31. The code
+  is not split by module. Requirements: [Core PRD](product/prd/merlain-core-prd.md) and
+  [Grimoire PRD](product/prd/merlain-grimoire-prd.md), both drafts.
 - **Application code:** the Jalon 1 rulebook chat is in `src/` and `web/`, merged into `main`
   ([#32](https://github.com/CoffeesoftDotDev/MerlAIn/pull/32),
   [#33](https://github.com/CoffeesoftDotDev/MerlAIn/pull/33)):
@@ -25,8 +30,8 @@ previous machine; what is needed to continue is carried here and in the linked d
     books. The agent splits a question into up to four queries, and the answer lists them.
     Without a model, the retrieved passages are shown.
   - OpenTelemetry traces, metrics and logs for the agent, model calls and tool (each tool call
-    is logged; message and argument content is opt-in); Compose includes a loopback-only Aspire
-    Dashboard for short-term diagnostics
+    is logged; message and argument content is opt-in); Compose includes an optional, loopback-only
+    Aspire Dashboard (`dashboard` profile) for short-term diagnostics
     ([setup and limitations](../README.md#agent-diagnostics)).
   - Conversations live only for the sign-in session.
   - Every capability is an operation under `/api/v1`
@@ -34,9 +39,10 @@ previous machine; what is needed to continue is carried here and in the linked d
 - **Verified on 2026-12-31:** on the development host, `dotnet test` passed 68 tests and skipped 3
   (two S3 contract tests that need a real service, and the Tesseract test, not configured in the
   test run); the web tests passed (28). The PDF text tests, including the Tesseract one, passed
-  earlier in a Linux container. GitHub Actions runs queued since 2026-12-30 had not run, so CI has
-  not confirmed this code. A host-run API needs `Import__TesseractPath` (or Tesseract on `PATH`),
-  otherwise every page that needs OCR fails.
+  earlier in a Linux container. GitHub Actions runs queued since 2026-12-30 have since executed;
+  the last CI run on `main` failed on a timing-dependent telemetry export test. A host-run API
+  needs `Import__TesseractPath` (or Tesseract on `PATH`), otherwise every page that needs OCR
+  fails.
 - **Not verified:** a real tablet, the layout at 320, 390, 768 and 1180 px, a deployment on the
   local network, a real scanned book, and the comparison of retrieval options on real French and
   English questions.
@@ -44,8 +50,9 @@ previous machine; what is needed to continue is carried here and in the linked d
   the reference for the cockpit.
 - **Requirements and architecture:** the first milestone is single-user and is tested from the
   tablet over the local network
-  ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Eight
-  architecture decision records (ADRs) are accepted, on 2026-12-30 and 2026-12-31.
+  ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md), now
+  historical: the module PRDs above carry it forward). Eight architecture decision records
+  (ADRs) are accepted, on 2026-12-30 and 2026-12-31; each names its module.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
 - **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14
@@ -102,6 +109,7 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | One input field | No « Chercher » / « Demander ». The Grimoire guesses the answer form and asks only when it really hesitates. |
 | Answer order | For an answer with a form (number with conditions, cases, steps, yes or no): « Interprétation du Grimoire · [forme] » comes first, then « Le livre dit : » and the quote, then « Interprétation : » and the reference. Answers without a form are unchanged (quote, then interpretation). |
 | Goblin exception | « gobelin » shows the creature card with fixed fields and the associated page; card and page stand for the quote. The GM wants all the card's information visible. |
+| Entity cards | Monsters, characters, places and the like are all wanted (2026-12-31). The first milestone keeps the creature card only (E12). |
 | Source page | A cited page opens beside the conversation without a tap and **replaces an open entity card** (confirmed in the mock as it is). |
 | Conversations | The GM's conversations are not stored (2026-12-30): they live in the server's memory for the sign-in session and are gone after sign-out, session expiry or a restart. |
 | Device and book | Tablet first. The first book is a PDF with selectable text; the GM named « The One Ring (Hobbit) ». French and English books. |
@@ -194,7 +202,7 @@ before card extraction).
 | C8 | Cockpit prototype after the web interface, or in parallel | After | |
 | C9 | The PRD's generation priority: postpone, or full before the cockpit | Postpone; NPC only | |
 | C10 | Identity for the NPC path: one local GM, or accounts and roles | One local GM, accounts before any player | The first milestone has one local account (ADR 0002). |
-| C11 | Which entities get a card: creatures only, or more | Creatures only | |
+| C11 | Which entities get a card: creatures only, or more | Creatures only | **2026-12-31:** characters, places and other entities are wanted too; the first milestone keeps the creature card. |
 | C12 | Occurrence search with a single field | « All occurrences » link and fallback | Asked for earlier by the GM; the concept review left Ctrl+F out of the first screen. |
 | C13 | Cards usable at once marked « non vérifié », or all reviewed first | Usable, corrected over time | |
 | C14 | Cited page while a card is open: replace it, keep the card, or card in the chat column | Card in the chat column | **Answered for the mock:** the page replaces the card. Confirm for the product. |
@@ -220,6 +228,8 @@ before card extraction).
   ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)).
 - The first book has selectable text. OCR runs only on its artwork pages; no fully scanned book
   has been tried and the quality of recognised text has not been assessed.
+- Books can't be removed yet; removal is planned in milestone 1
+  ([#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41)).
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is
@@ -288,13 +298,15 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [Design thinking notes](design/discovery-notes.md) | Problem, questions, wishes, concepts, evidence gaps |
 | [UX plan](design/ux/ux-studio-console-plan.md), [needs](design/ux/rulebook-consultation-needs.md), [screen structure](design/ux/cockpit-and-rules-chat-structure.md) | Proposed, in French |
 | [Product blueprint](product/RPG_GM_Assistant_Product_UX_Blueprint.md) | The user's product and UX intent |
-| [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Unapproved draft behind the first milestone |
-| [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone, gaps with the PRD and architecture subjects; unapproved draft, in French |
+| [Core PRD](product/prd/merlain-core-prd.md) | Mandatory module: account, web shell, API, storage, deployment, observability; draft, in French |
+| [Grimoire PRD](product/prd/merlain-grimoire-prd.md) | Rulebook module as built and what remains; draft, in French |
+| [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Historical draft behind the first milestone, superseded by the module PRDs |
+| [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | Historical: first single-user milestone, gaps with the PRD and architecture subjects; in French |
 | ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md), [0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | S3 storage, access protection, Dapr, backup; accepted, in French |
 | ADR [0005](planning/adrs/0005-api-first.md) | API first: every capability is an HTTP API operation described by an OpenAPI contract; accepted, in French |
 | ADRs [0006](planning/adrs/0006-conversations-limitees-a-la-session.md), [0007](planning/adrs/0007-retrieval-agentique-multi-intention.md), [0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md) | Session-only conversations, agentic retrieval, PDF import and chunking; accepted, in French |
 | ADR [0009](planning/adrs/0009-noms-stables-des-services-observabilite.md) | Stable service names in observability (`MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`, ...); proposed, in French |
-| [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
+| [Vision PRD v0.1](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later modules |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product
 owner must review it.

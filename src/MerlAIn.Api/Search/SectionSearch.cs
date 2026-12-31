@@ -32,7 +32,8 @@ public sealed record SearchResults(IReadOnlyList<SearchHit> Hits, SearchMode Mod
 public interface ISectionSearch
 {
     Task IndexAsync(IReadOnlyList<SearchSection> sections, CancellationToken ct = default);
-    Task DeleteBookAsync(Guid bookId, CancellationToken ct = default);
+    /// <summary>Makes <paramref name="sections"/> the only passages of the book, writing them before removing the others.</summary>
+    Task ReplaceBookAsync(Guid bookId, IReadOnlyList<SearchSection> sections, CancellationToken ct = default);
     Task<SearchResults> SearchAsync(string query, SearchMode mode, int limit, double? semanticRatio = null, CancellationToken ct = default);
 }
 
@@ -76,11 +77,43 @@ public sealed class MeilisearchSectionSearch(
         await WaitAsync(task, TimeSpan.FromMinutes(10), ct);
     }
 
-    public async Task DeleteBookAsync(Guid bookId, CancellationToken ct = default)
+    public async Task ReplaceBookAsync(Guid bookId, IReadOnlyList<SearchSection> sections, CancellationToken ct = default)
     {
+        if (sections.Count > 0)
+        {
+            await IndexAsync(sections, ct);
+        }
+
         await EnsureIndexAsync(ct);
-        var task = await SendAsync(HttpMethod.Post, $"indexes/{Options.Index}/documents/delete", new { filter = $"bookId = \"{bookId:N}\"" }, ct);
-        await WaitAsync(task, TimeSpan.FromMinutes(2), ct);
+        var stale = await IndexedIdsAsync(bookId, ct);
+        stale.ExceptWith(sections.Select(s => s.Id));
+        if (stale.Count > 0)
+        {
+            var task = await SendAsync(HttpMethod.Post, $"indexes/{Options.Index}/documents/delete-batch", stale, ct);
+            await WaitAsync(task, TimeSpan.FromMinutes(2), ct);
+        }
+    }
+
+    private async Task<HashSet<string>> IndexedIdsAsync(Guid bookId, CancellationToken ct)
+    {
+        const int pageSize = 1000;
+        var ids = new HashSet<string>();
+        for (var offset = 0; ; offset += pageSize)
+        {
+            using var response = await RequestAsync(HttpMethod.Post, $"indexes/{Options.Index}/documents/fetch",
+                new { filter = $"bookId = \"{bookId:N}\"", fields = new[] { "id" }, offset, limit = pageSize }, ct);
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new SearchUnavailableException($"La recherche a refusé la requête ({(int)response.StatusCode}).");
+            }
+
+            var page = await response.Content.ReadFromJsonAsync<FetchResponse>(Json, ct);
+            ids.UnionWith(page!.Results.Select(r => r.Id));
+            if (page.Results.Count < pageSize)
+            {
+                return ids;
+            }
+        }
     }
 
     public async Task<SearchResults> SearchAsync(string query, SearchMode mode, int limit, double? semanticRatio = null, CancellationToken ct = default)
@@ -254,6 +287,10 @@ public sealed class MeilisearchSectionSearch(
     }
 
     private sealed record SearchResponse(List<Hit> Hits);
+
+    private sealed record DocumentId(string Id);
+
+    private sealed record FetchResponse(List<DocumentId> Results);
 
     private sealed record TaskReference(long TaskUid);
 

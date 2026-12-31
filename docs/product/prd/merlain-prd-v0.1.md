@@ -1,6 +1,7 @@
 ---
 prd_id: merlain-core
 title: "MerlAIn — PRD principal V1"
+module: vision
 status: draft
 version: 0.1.0
 created_date: 2026-09-28
@@ -27,6 +28,15 @@ requirement_id_prefixes:
 <!-- markdownlint-disable MD013 -->
 
 # MerlAIn — PRD principal V1
+
+> [!IMPORTANT]
+> **Vision à long terme (2026-12-31).** Ce document décrit la cible large (campagnes, joueurs,
+> fiches, journal). Il n'est pas le PRD du module obligatoire : malgré son identifiant historique
+> `merlain-core`, l'état actuel est décrit par le [PRD Core](merlain-core-prd.md) et le
+> [PRD Grimoire](merlain-grimoire-prd.md). Le rattachement des autres capacités à des modules
+> reste à décider.
+
+<!-- -->
 
 > [!NOTE]
 > Snapshot restored on 2026-12-29 from `main` history (commit `5b48467`), so that a clone

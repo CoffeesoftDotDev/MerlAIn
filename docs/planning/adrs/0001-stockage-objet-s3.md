@@ -14,6 +14,7 @@ affected_components:
   - Sauvegarde et restauration
 effort: M
 tags:
+  - module-core
   - stockage
   - s3
 asr_triggers:
@@ -49,6 +50,8 @@ related:
 ---
 
 # Stockage objet compatible S3
+
+**Module :** [MerlAIn Core](../../product/prd/merlain-core-prd.md) (utilisé par Grimoire pour les PDF).
 
 ## Context
 

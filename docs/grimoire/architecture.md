@@ -1,35 +1,35 @@
 ---
-title: Architecture
-description: Services, project layout, import and question flows, and where to change things.
+title: Grimoire architecture
+description: How MerlAIn Grimoire imports books, searches them and answers, and where to change it.
 ---
 
-# Architecture
+# Grimoire architecture
 
-MerlAIn is one .NET 10 application that serves both the HTTP API and the built React interface,
-backed by three services. Every feature is an API operation
-([ADR 0005](planning/adrs/0005-api-first.md)); the web app is one client among others.
+MerlAIn Grimoire runs inside the MerlAIn application, next to
+[MerlAIn Core](../core/architecture.md), which provides sign-in, the HTTP API, storage and
+telemetry. Every Grimoire feature is an API operation
+([ADR 0005](../planning/adrs/0005-api-first.md)).
 
 ## Components
 
 ```mermaid
 flowchart LR
-    accTitle: MerlAIn components
-    accDescr: The browser calls the API, which stores data in PostgreSQL, search passages in Meilisearch and PDF files in S3 storage, runs Tesseract for OCR, optionally calls a remote model, and sends telemetry to the Aspire Dashboard.
-    UI[Web app<br/>React] -->|/api/v1| API[MerlAIn API<br/>ASP.NET Core]
-    API --> PG[(PostgreSQL)]
-    API --> MS[(Meilisearch)]
-    API --> S3[(Garage or S3)]
-    API --> OCR[PDFium + Tesseract]
-    API -.->|optional| LLM[Chat model]
-    API -.->|OTLP| OT[Aspire Dashboard]
+    accTitle: MerlAIn Grimoire components
+    accDescr: The web app calls the Grimoire routes of the API, which keep books and page text in PostgreSQL, PDF files in S3 storage and passages in Meilisearch, run Tesseract for OCR and optionally call a remote model.
+    UI[Web app<br/>React] -->|/api/v1| G[Grimoire]
+    G --> PG[(PostgreSQL)]
+    G --> S3[(Garage or S3)]
+    G --> MS[(Meilisearch)]
+    G --> OCR[PDFium + Tesseract]
+    G -.->|optional| LLM[Chat model]
 ```
 
-| Store | Holds |
+| Store | Holds for Grimoire |
 | --- | --- |
-| PostgreSQL | Account, sessions, books, page text, import logs |
+| PostgreSQL | Books, page text, import logs |
 | Meilisearch | Searchable passages and their headings |
-| Garage (S3) | Original PDF files |
-| Server memory | Conversations, until sign-out, expiry or restart ([ADR 0006](planning/adrs/0006-conversations-limitees-a-la-session.md)) |
+| S3 storage (Garage by default) | Original PDF files |
+| Server memory | Conversations, until sign-out, expiry or restart ([ADR 0006](../planning/adrs/0006-conversations-limitees-a-la-session.md)) |
 
 ## Importing a book
 
@@ -59,8 +59,12 @@ sequenceDiagram
   OCR is requested (at upload through the API, or on retry).
 - Pages are split at heading levels 1 to 3, taken from the PDF bookmarks, then from font sizes, or
   from line heights on scanned pages
-  ([ADR 0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)).
-- Each saved page is a checkpoint: an interrupted import resumes at the next start.
+  ([ADR 0008](../planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)).
+- Each saved page is a checkpoint: an interrupted import resumes at the next start. When an import
+  ends, the index of the book is reconciled with its saved pages: new passages are written before
+  stale ones are removed.
+- A forced-OCR retry keeps the previous text of a page until it has been read again, and keeps it if
+  the new read brings nothing.
 
 ## Answering a question
 
@@ -85,7 +89,7 @@ sequenceDiagram
 ```
 
 The Grimoire is a Microsoft Agent Framework agent with a single read-only tool served by a local
-MCP server linked in memory ([ADR 0007](planning/adrs/0007-retrieval-agentique-multi-intention.md)):
+MCP server linked in memory ([ADR 0007](../planning/adrs/0007-retrieval-agentique-multi-intention.md)):
 
 - one query per intent, four at most, searched in parallel and merged by rank;
 - at most four tool rounds in one turn;
@@ -96,18 +100,12 @@ MCP server linked in memory ([ADR 0007](planning/adrs/0007-retrieval-agentique-m
 
 | Path | Contents |
 | --- | --- |
-| `src/MerlAIn.Api/Program.cs` | Composition: services, telemetry, routes, admin and replay commands |
-| `src/MerlAIn.Api/Auth/` | Single local account, session cookie, admin commands |
 | `src/MerlAIn.Api/Books/` | Upload, import queue and worker, text extraction, OCR, headings, chunking, file storage |
 | `src/MerlAIn.Api/Search/` | Meilisearch client, multi-query search, `/search`, replay |
-| `src/MerlAIn.Api/Agent/` | Agent instructions, MCP tool gateway, telemetry filters |
+| `src/MerlAIn.Api/Agent/` | Agent instructions, model client, MCP tool gateway, telemetry filters |
 | `src/MerlAIn.Api/Answers/` | Conversations (in memory) and answer assembly |
-| `src/MerlAIn.Api/Data/` | EF Core model and migrations, applied at startup |
-| `web/src/` | React interface: chat, library, import log, PDF page viewer |
-| `contracts/openapi/` | Versioned API contract |
-| `tests/MerlAIn.Api.Tests/` | API tests |
+| `web/src/` | Chat, library, import log and PDF page viewer |
 
-## Project status
-
-Milestone 1 is the rulebook chat. Campaigns, several users, session capture and world building
-appear in the [product records](records.md) but are drafts, not approved scope.
+Sign-in, the data context and telemetry export are in the
+[Core code map](../core/architecture.md#code-map). Milestone 1 is this rulebook chat; what remains is
+listed in the [Grimoire PRD](../product/prd/merlain-grimoire-prd.md).

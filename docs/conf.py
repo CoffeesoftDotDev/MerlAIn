@@ -24,7 +24,7 @@ extensions = [
 source_suffix = {".md": "markdown"}
 exclude_patterns = ["_build"]
 
-myst_enable_extensions = ["colon_fence"]
+myst_enable_extensions = ["alert", "colon_fence"]
 myst_fence_as_directive = ["mermaid"]
 myst_heading_anchors = 3
 # Older records contain HTTP and JSONC samples that Pygments cannot lex; they are kept unchanged.

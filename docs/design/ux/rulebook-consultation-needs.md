@@ -1,6 +1,8 @@
 <!-- markdownlint-disable-file -->
 # UX Artifact: Consulter le livre de règles
 
+**Module :** [MerlAIn Grimoire](../../product/prd/merlain-grimoire-prd.md).
+
 > [!NOTE]
 > Copié le 2026-12-29 depuis une session UX. La section « Observed » décrit une version
 > antérieure de la maquette : le chrono a depuis été retiré, et la page citée s'ouvre

@@ -1,62 +1,40 @@
 ---
 title: Project records
-description: Architecture decisions, product drafts, design notes and history kept with the code.
+description: Product vision, future modules, handoff and history, beyond the current modules.
 ---
 
 # Project records
 
-Decisions, product drafts and design notes kept with the code. Most are written in French. Only
-accepted ADRs and decisions are binding; PRDs and addenda are drafts, not approved scope.
+Records that go beyond one module, mostly in French: the product vision, modules that are not built,
+the handoff and the project history. Requirements and decisions of the current modules are in
+[Core records](core/records.md) and [Grimoire records](grimoire/records.md). Only accepted ADRs and
+decisions are binding; PRDs are drafts, not approved scope.
 
-## Architecture decisions
-
-```{toctree}
-:maxdepth: 1
-
-planning/adrs/0001-stockage-objet-s3
-planning/adrs/0002-protection-acces-comptes-locaux
-planning/adrs/0003-communications-internes-dapr
-planning/adrs/0004-sauvegarde-a-la-charge-de-lhote
-planning/adrs/0005-api-first
-planning/adrs/0006-conversations-limitees-a-la-session
-planning/adrs/0007-retrieval-agentique-multi-intention
-planning/adrs/0008-import-pdf-et-decoupage-par-titres
-planning/adrs/0009-noms-stables-des-services-observabilite
-```
-
-## Decisions and handoff
+## Vision
 
 ```{toctree}
 :maxdepth: 1
 
-decisions/rulebook-chat-first
-decisions/first-campaign-policies
-handoff
-```
-
-## Product drafts
-
-```{toctree}
-:maxdepth: 1
-
-product/prd/merlain-rulebook-mvp-prd
-product/prd/merlain-rulebook-mvp-requirements-addendum
-product/prd/merlain-session-memory-prd
 product/prd/merlain-prd-v0.1
 product/RPG_GM_Assistant_Product_UX_Blueprint
 ```
 
-## Design
+## Future modules
 
 ```{toctree}
 :maxdepth: 1
 
-design/grimoire-tablet-mock
-design/discovery-notes
-design/ux/rulebook-consultation-needs
-design/ux/cockpit-and-rules-chat-structure
-design/ux/ux-studio-console-plan
+product/prd/merlain-session-memory-prd
+decisions/first-campaign-policies
 architecture/first-campaign/discovery
+```
+
+## Handoff
+
+```{toctree}
+:maxdepth: 1
+
+handoff
 ```
 
 ## History

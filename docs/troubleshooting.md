@@ -12,20 +12,31 @@ docker compose ps
 docker compose logs app --tail 100
 ```
 
-## The app doesn't start
+## MerlAIn Core
+
+### The app doesn't start
 
 - Compose says `Set ... in .env`: a required variable is missing.
 - Garage fails to start: `GARAGE_RPC_SECRET` must be exactly 64 hexadecimal characters.
 - The build can't reach npm or NuGet: set `NPM_REGISTRY` or `NUGET_SOURCE` to your mirror.
 
-## Sign-in fails
+### Sign-in fails
 
-- Sign-in over plain HTTP works only on `localhost`. From another device, use an HTTPS reverse
-  proxy ([configuration](configuration.md#reverse-proxy-and-https)).
+- Sign-in over plain HTTP works only on `localhost`, from the machine that runs MerlAIn. With
+  Compose, it also requires the default loopback `MERLAIN_BIND`. From another device, use an HTTPS
+  reverse proxy ([configuration](configuration.md#reverse-proxy-and-https)).
 - After five attempts in a minute you get a `429`: wait a minute.
 - Forgotten password: `docker compose exec app dotnet MerlAIn.Api.dll --admin-reset`.
 
-## An import fails or is partial
+### The dashboard is missing or empty
+
+The dashboard is optional: start it with `docker compose --profile dashboard up -d`. If it is
+empty, check `OTEL_EXPORTER_OTLP_ENDPOINT` and the dashboard logs. Telemetry sent before the
+dashboard was ready may be lost.
+
+## MerlAIn Grimoire
+
+### An import fails or is partial
 
 Open **Journal des imports** next to **+** in the library. It lists OCRed pages, failed pages with
 the reason, and retries. Then select **Réessayer les pages en échec**. When the PDF's text layer is
@@ -34,13 +45,13 @@ broken, use **Forcer l'OCR sur toutes les pages** under the book's **Détails**.
 On the host (outside Compose), OCR needs Tesseract with the `fra` and `eng` data, on `PATH` or set
 with `Import__TesseractPath`.
 
-## Every page seems to be OCRed
+### Every page seems to be OCRed
 
 The import log shows which pages went to OCR. A page is OCRed only when it carries an image and
 little or no selectable text, or when forced OCR was chosen; the processed page counter counts all
 pages, not only OCRed ones.
 
-## Search finds nothing relevant
+### Search finds nothing relevant
 
 - Semantic search needs its embedding model; until it is downloaded, only keyword search works.
 - Questions are searched in the book's language: the agent translates, the direct search does not.
@@ -49,16 +60,18 @@ pages, not only OCRed ones.
   and books can't be deleted yet. Forced OCR reads every page again, but replaces the PDF's text
   layer with OCR text.
 
-## The answer only shows passages
+### A page is missing from search, or old text is still quoted
+
+Imports made with an earlier version could leave these gaps after a stop or a forced-OCR retry.
+Re-index the book with `POST /api/v1/books/{id}/reindex` ([HTTP API](api.md)). It rebuilds the
+index from the saved page text; the previous passages stay searchable until the new ones are
+written.
+
+### The answer only shows passages
 
 That is the fallback without a model, after a model or tool error or timeout, or when the model did
 not search or cited no passage. The notice above the passages says which. For model errors, check
 `MODEL_ENDPOINT`, `MODEL_NAME` and credentials, then the app logs.
-
-## The dashboard is empty
-
-Check `OTEL_EXPORTER_OTLP_ENDPOINT` and the dashboard logs. Telemetry sent before the dashboard was
-ready may be lost.
 
 ## Still blocked
 

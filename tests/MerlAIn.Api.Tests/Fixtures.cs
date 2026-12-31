@@ -215,13 +215,26 @@ internal sealed class FakeSearch : ISectionSearch
         return Task.CompletedTask;
     }
 
-    public Task DeleteBookAsync(Guid bookId, CancellationToken ct = default)
+    /// <summary>Makes indexing fail, as when the search engine is down.</summary>
+    public bool Fails { get; set; }
+
+    public Task ReplaceBookAsync(Guid bookId, IReadOnlyList<SearchSection> sections, CancellationToken ct = default)
     {
+        if (Fails)
+        {
+            throw new SearchUnavailableException("La recherche ne répond pas.");
+        }
+
         lock (Indexed)
         {
             foreach (var id in Indexed.Where(p => p.Value.BookId == bookId).Select(p => p.Key).ToList())
             {
                 Indexed.Remove(id);
+            }
+
+            foreach (var section in sections)
+            {
+                Indexed[section.Id] = section;
             }
         }
 

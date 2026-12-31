@@ -6,7 +6,8 @@ description: Run MerlAIn with Docker or Podman, create your account and import a
 # Getting started
 
 This page gets a local instance running with Docker or Podman. You don't need .NET or Node.js for
-this.
+this. The stack and your account are [MerlAIn Core](core/index.md); importing a book and asking
+questions is [MerlAIn Grimoire](grimoire/index.md).
 
 ## Requirements
 
@@ -85,5 +86,6 @@ There is no built-in backup: see [persistent data](configuration.md#persistent-d
 
 - [Configure](configuration.md) the model, storage and reverse proxy.
 - Fix a problem with [troubleshooting](troubleshooting.md).
-- Understand [the architecture](architecture.md) before changing it.
+- Understand the [Core](core/architecture.md) and [Grimoire](grimoire/architecture.md)
+  architecture before changing it.
 - [Contribute](contributing.md) a fix or an idea.

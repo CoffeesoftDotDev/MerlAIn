@@ -12,6 +12,7 @@ affected_components:
   - Agent (Microsoft Agent Framework)
 effort: S
 tags:
+  - module-core
   - architecture
   - observabilite
 asr_triggers:
@@ -37,6 +38,10 @@ related:
 ---
 
 # Noms stables des services dans l'observabilité
+
+**Module :** [MerlAIn Core](../../product/prd/merlain-core-prd.md). `MerlAIn.Api.Search` et
+`MerlAIn.Agent.Chat` désignent des composants de [Grimoire](../../product/prd/merlain-grimoire-prd.md) ;
+les noms Campaign et Designer sont réservés à des modules envisagés.
 
 ## Context
 

@@ -12,6 +12,7 @@ affected_components:
   - Volumes persistants Docker Compose
 effort: S
 tags:
+  - module-core
   - architecture
   - sauvegarde
 asr_triggers:
@@ -37,6 +38,8 @@ related:
 ---
 
 # Sauvegarde et restauration : à la charge de l'hôte
+
+**Module :** [MerlAIn Core](../../product/prd/merlain-core-prd.md) (couvre aussi les données de Grimoire).
 
 ## Context
 

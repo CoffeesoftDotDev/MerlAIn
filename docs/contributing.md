@@ -8,6 +8,10 @@ description: Where to help, how to make a change, project principles and licence
 MerlAIn is a side project, built to be usable by anyone on their own machine. Bug reports, fixes,
 documentation and ideas are welcome.
 
+It is modular: [MerlAIn Core](core/index.md) is the mandatory base, and
+[MerlAIn Grimoire](grimoire/index.md), the rulebook module, is the only feature module so far.
+Say which one your issue or pull request concerns.
+
 ## Where to help
 
 - Browse the [open issues](https://github.com/CoffeesoftDotDev/MerlAIn/issues). Comment on one

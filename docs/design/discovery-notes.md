@@ -5,6 +5,9 @@ description: Condensed record of the design thinking sessions with the GM, what 
 
 # Design thinking notes
 
+**Module:** mainly [MerlAIn Grimoire](../product/prd/merlain-grimoire-prd.md); wishes about
+campaigns and story-telling belong to future modules.
+
 **Status:** Condensed on 2026-12-29 from a design thinking coaching workspace that is not
 versioned. One person, the GM (@Justrebl), was interviewed and tested the mock. No player,
 no other GM and no observed session. Nothing here is validated research. Quotes are kept in

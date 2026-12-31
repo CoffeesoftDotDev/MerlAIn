@@ -1,5 +1,8 @@
 # RPG GM Assistant — Product, UX & Agentic Architecture Blueprint
 
+**Module scope:** long-term vision spanning future modules. Its rulebook lookup is delivered by
+[MerlAIn Grimoire](prd/merlain-grimoire-prd.md), on [MerlAIn Core](prd/merlain-core-prd.md).
+
 **Status:** Design brief for GitHub Copilot project space  
 **Purpose:** Guide iterative implementation of a polished, extensible, AI-native Game Master's assistant.  
 **Initial campaign targets:** Dungeons & Dragons 5e and a Hobbit / Middle-earth-inspired campaign.  

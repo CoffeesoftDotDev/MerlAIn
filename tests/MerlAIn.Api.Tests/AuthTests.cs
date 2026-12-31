@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using MerlAIn.Api.Auth;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -135,6 +136,23 @@ public class AuthTests
         var login = await client.PostAsJsonAsync("/api/v1/auth/login", new { username = "mj", password = ApiFactory.Password });
 
         Assert.Equal(HttpStatusCode.Forbidden, login.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1", "", true)]
+    [InlineData("::1", "", true)]
+    [InlineData("192.168.1.20", "", false)]
+    [InlineData("172.18.0.1", "127.0.0.1", true)]
+    [InlineData("172.18.0.1", "0.0.0.0", false)]
+    [InlineData("172.18.0.1", "192.168.1.10", false)]
+    public void A_localhost_host_header_is_not_enough_for_plain_http(string remote, string published, bool allowed)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Host = new HostString("localhost", 5080);
+        context.Connection.RemoteIpAddress = IPAddress.Parse(remote);
+        var options = new AuthOptions { AllowHttpLocalhost = true, PublishedAddress = published };
+
+        Assert.Equal(allowed, AuthEndpoints.IsSecureEnough(context.Request, options));
     }
 
     [Fact]

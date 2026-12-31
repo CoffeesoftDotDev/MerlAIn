@@ -13,6 +13,7 @@ affected_components:
   - Image de l'application
 effort: M
 tags:
+  - module-grimoire
   - architecture
   - import
   - ocr
@@ -35,6 +36,8 @@ success_criteria:
 ---
 
 # Import PDF : texte, OCR de repli et découpage aux titres H1 à H3
+
+**Module :** [MerlAIn Grimoire](../../product/prd/merlain-grimoire-prd.md).
 
 ## Context
 

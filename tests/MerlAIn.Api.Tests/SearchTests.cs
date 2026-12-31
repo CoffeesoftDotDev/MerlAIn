@@ -71,6 +71,50 @@ public class SearchTests
         Assert.Equal((bookId, 3, 0.8), (hit.Section.BookId, hit.Section.Page, hit.Score));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Replacing_a_book_writes_the_new_passages_before_removing_the_stale_ones(bool indexingFails)
+    {
+        var bookId = Guid.NewGuid();
+        var calls = new List<string>();
+        var handler = new StubHandler(request =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/documents/fetch"))
+            {
+                return Json("""{"results":[{"id":"gardé"},{"id":"périmé"}]}""");
+            }
+
+            if (path.StartsWith("/tasks/"))
+            {
+                return Json(indexingFails && calls.LastOrDefault() == "documents" ? """{"status":"failed"}""" : """{"status":"succeeded"}""");
+            }
+
+            if (path.Contains("/documents"))
+            {
+                calls.Add(path.EndsWith("/delete-batch") ? $"delete {request.Content!.ReadAsStringAsync().Result}" : "documents");
+            }
+
+            return Json("""{"taskUid":1}""");
+        });
+        var search = new MeilisearchSectionSearch(
+            new StubFactory(handler), Options.Create(new SearchOptions()), NullLogger<MeilisearchSectionSearch>.Instance);
+
+        var replace = search.ReplaceBookAsync(bookId, [new SearchSection("gardé", bookId, 1, "", "texte")]);
+
+        if (indexingFails)
+        {
+            await Assert.ThrowsAsync<SearchUnavailableException>(() => replace);
+            Assert.Equal(["documents"], calls);
+        }
+        else
+        {
+            await replace;
+            Assert.Equal(["documents", """delete ["p\u00E9rim\u00E9"]"""], calls);
+        }
+    }
+
     [Fact]
     public async Task Replay_reports_expected_page_coverage_and_rejected_negatives()
     {

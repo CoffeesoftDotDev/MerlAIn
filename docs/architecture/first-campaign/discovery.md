@@ -1,5 +1,8 @@
 # First-campaign architecture and contract discovery
 
+> **Module:** a future campaign module, not started. Identity and platform concerns belong to
+> [MerlAIn Core](../../product/prd/merlain-core-prd.md).
+
 > **Status: user-reviewed proposal; technical contract and owner review pending.**
 > @Justrebl reviewed this document on 2026-11-13 and requested implementation,
 > then confirmed that a campaign creator becomes its GM and that GM/Player are
@@ -30,7 +33,7 @@ Repository evidence:
   `apps/`, `libs/`, `infra/`, Compose, and runtime references are historical or
   candidate future locations, not current files. The former scaffold does not
   establish the new service boundaries.
-- The core PRD is a reviewed draft, not an approved delivery commitment.
+- The main V1 PRD is a reviewed draft, not an approved delivery commitment.
   Its confirmed scope and recommendations are deliberately distinguished.
 - The user confirmed that MerlAIn should be usable by anyone as an open-source
   solution. Prefer self-hostable, provider-neutral contracts and local defaults;
@@ -641,7 +644,7 @@ credentials, or real user data are included.
 - [Issue #3 — first-campaign policies](https://github.com/CoffeesoftDotDev/MerlAIn/issues/3)
 - [Issue #4 — contracts and ownership](https://github.com/CoffeesoftDotDev/MerlAIn/issues/4)
 - [Issue #5 — local Compose and Dapr foundations](https://github.com/CoffeesoftDotDev/MerlAIn/issues/5)
-- [Core PRD](../../product/prd/merlain-prd-v0.1.md):
+- [Main V1 PRD](../../product/prd/merlain-prd-v0.1.md):
   FR-CORE-001–006, 023–024, 029–030; NFR-CORE-003, 006, 010, 015;
   CON-CORE-001/002/006; R01/R02 and E01/E02/E10.
 - [Issue #3 policy decision record](../../../docs/decisions/first-campaign-policies.md):

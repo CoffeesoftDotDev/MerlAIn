@@ -1,5 +1,8 @@
 # The Grimoire tablet mock: design notes
 
+**Module:** [MerlAIn Grimoire](../product/prd/merlain-grimoire-prd.md). The mock's campaign
+notes, graph and « Raconter » screens belong to future modules.
+
 **Status:** Prototype notes, written 2026-12-29 and updated the same day for version P20. The mock is a design-validation page, not application code. All of its content is invented (the one borrowed name is the placeholder "Gimli", taken from the GM's own example; "The One Ring (Hobbit)" is named only as the target game), its rulebook page is simulated in HTML, and no model or service is called. Nothing here has been tried on a real tablet or at a table.
 
 **Mock version described:** [`grimoire-maquette.html`](../../prototypes/grimoire-mock/grimoire-maquette.html), version P20, SHA-256 `8BB9F16422326CDF5FD2BCFFE230C9C0F75306C368520C6CBC1E12ACA1382244` for the file as produced on Windows (CRLF line endings). Git stores it with LF endings, so a checkout with LF endings hashes to `E654A75B4B7369038E629E2A87C3D6DF163B78DFB12496B44477623C0F3F8FAE`; both hashes describe the same content. If the file changes, update this page and the screenshots.
