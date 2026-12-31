@@ -1,4 +1,5 @@
 using Dapr.Messaging.PublishSubscribe;
+using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Options;
 
 namespace MerlAIn.Api.Books;
@@ -42,8 +43,7 @@ public sealed class DaprImportSubscriptionSource(
     {
         try
         {
-            var traceparent = message.Extensions.TryGetValue("traceparent", out var value) ? value?.ToString() : null;
-            var result = await handler.HandleAsync(message.Data, traceparent, ct);
+            var result = await handler.HandleAsync(message.Data, TraceparentOf(message), ct);
             return result == ImportMessageResult.Drop ? TopicResponseAction.Drop : TopicResponseAction.Success;
         }
         catch (Exception ex)
@@ -53,6 +53,15 @@ public sealed class DaprImportSubscriptionSource(
             return TopicResponseAction.Success;
         }
     }
+
+    /// <summary>
+    /// The trace context the publisher's sidecar put in the request. The sidecar delivers the extensions as protobuf
+    /// values, whose ToString() is JSON: a string would keep its quotes and never parse as a trace context.
+    /// </summary>
+    internal static string? TraceparentOf(TopicMessage message) =>
+        message.Extensions.TryGetValue("traceparent", out var value) && value.KindCase == Value.KindOneofCase.StringValue
+            ? value.StringValue
+            : null;
 
     private sealed class Subscription(IAsyncDisposable inner) : IImportSubscription
     {

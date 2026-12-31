@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using Dapr.Messaging.PublishSubscribe;
+using Google.Protobuf.WellKnownTypes;
 using MerlAIn.Api.Books;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -9,9 +10,9 @@ using Microsoft.Extensions.Options;
 namespace MerlAIn.Api.Tests;
 
 /// <summary>
-/// The Dapr adapters against a real sidecar and a real broker, to run by hand: it is skipped unless
+/// The Dapr adapters. The first test runs against a real sidecar and a real broker, by hand: it is skipped unless
 /// <c>MERLAIN_DAPR_TEST_GRPC_ENDPOINT</c> is the gRPC address of a sidecar that loads a pub/sub component
-/// (named <c>pubsub</c>, or <c>MERLAIN_DAPR_TEST_PUBSUB</c>).
+/// (named <c>pubsub</c>, or <c>MERLAIN_DAPR_TEST_PUBSUB</c>). The second needs neither.
 /// </summary>
 public class ImportDaprSidecarTests
 {
@@ -56,6 +57,29 @@ public class ImportDaprSidecarTests
         Assert.True(ActivityContext.TryParse(received.Traceparent, null, out var parent));
         Assert.Equal(publishing.TraceId, parent.TraceId);
     }
+
+    [Fact]
+    public void The_trace_context_is_read_from_the_protobuf_value_the_sidecar_delivers()
+    {
+        const string traceparent = "00-1a29da2aa4c1401d2da98308f7b1f268-6e613964b3ff0be0-03";
+
+        var read = DaprImportSubscriptionSource.TraceparentOf(Message(new Dictionary<string, Value>
+        {
+            ["traceparent"] = Value.ForString(traceparent),
+            ["tracestate"] = Value.ForString(""),
+        }));
+
+        Assert.Equal(traceparent, read);
+        Assert.True(ActivityContext.TryParse(read, null, out _));
+        Assert.Null(DaprImportSubscriptionSource.TraceparentOf(Message(new Dictionary<string, Value>())));
+        Assert.Null(DaprImportSubscriptionSource.TraceparentOf(Message(new Dictionary<string, Value> { ["traceparent"] = Value.ForNumber(1) })));
+    }
+
+    private static TopicMessage Message(IReadOnlyDictionary<string, Value> extensions) =>
+        new("id", "merlain-api", "com.dapr.event.sent", "1.0", "application/json", "book.import.requested", "pubsub")
+        {
+            Extensions = extensions,
+        };
 
     private sealed class RecordingHandler : IImportMessageHandler
     {
