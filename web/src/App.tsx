@@ -121,7 +121,7 @@ function useCompactLayout() {
 function Brand() {
   return (
     <span className="brand-lockup">
-      <Quill className="brand-mark" />
+      <img className="brand-mark" src="/mark.webp" alt="" width="44" height="44" />
       <span>MerlAIn</span>
     </span>
   )
@@ -153,7 +153,7 @@ function Login({ onSignedIn, setupRequired, initialError }: { onSignedIn: (usern
   return (
     <main className="login-shell">
       <section className="login-card" aria-labelledby="login-title">
-        <p className="brand login-brand"><Brand /></p>
+        <img className="login-logo" src="/logo.webp" alt="MerlAIn" width="200" height="200" />
         <h1 id="login-title">Retrouver vos règles</h1>
         <p className="muted">Connectez-vous pour retrouver vos livres.</p>
         {setupRequired && (
@@ -520,7 +520,7 @@ function ChatPanel({
       <div className="conversation" aria-label="Conversation" aria-live="polite" aria-relevant="additions">
         {messages.length === 0 ? (
           <div className="welcome-card">
-            <span className="welcome-mark" aria-hidden="true"><Quill /></span>
+            <img className="welcome-logo" src="/logo.webp" alt="" width="200" height="200" />
             <h2>À vous de jouer</h2>
             <p>Posez une question sur vos livres. Les réponses utiles sont accompagnées de leurs sources.</p>
           </div>

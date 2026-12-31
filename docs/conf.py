@@ -26,19 +26,20 @@ exclude_patterns = ["_build"]
 
 myst_enable_extensions = ["colon_fence"]
 myst_fence_as_directive = ["mermaid"]
-myst_heading_anchors = 4
+myst_heading_anchors = 3
 # Older records contain HTTP and JSONC samples that Pygments cannot lex; they are kept unchanged.
 suppress_warnings = ["misc.highlighting_failure"]
 
 html_theme = "furo"
 html_title = "MerlAIn documentation"
-html_logo = "_static/logo.svg"
-html_favicon = "_static/logo.svg"
+html_logo = "_static/logo.png"
+html_favicon = "_static/favicon.ico"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_theme_options = {
     "navigation_with_keys": True,
-    "source_repository": f"{REPO_URL}/",
+    # A literal URL, so tools that read conf.py without running it can see the edit links.
+    "source_repository": "https://github.com/CoffeesoftDotDev/MerlAIn/",
     "source_branch": "main",
     "source_directory": "docs/",
     # Gold accent of the app, darkened in the light theme for contrast.

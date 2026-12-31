@@ -2,13 +2,47 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/logo.webp" as="image" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#141316" />
+    <meta name="theme-color" content="#070f1e" />
     <meta name="description" content="Le grimoire local de votre table de jeu." />
     <title>MerlAIn — Grimoire de table</title>
+    <style>
+      body { background: #070f1e; }
+      .splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 20px;
+        background: radial-gradient(circle at 50% 42%, #142a54, #070f1e 65%);
+        color: #e9b55c;
+        font: italic 1.15rem Georgia, serif;
+        animation: splash-out 0.5s ease 1.6s forwards;
+      }
+      .splash img {
+        width: min(72vw, 62vh, 440px);
+        height: auto;
+        filter: drop-shadow(0 0 36px rgb(233 181 92 / 35%));
+        animation: splash-in 0.8s ease both;
+      }
+      @keyframes splash-in { from { opacity: 0; transform: scale(0.94); } }
+      @keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+      @media (prefers-reduced-motion: reduce) {
+        .splash { animation-duration: 0.01ms; }
+        .splash img { animation: none; }
+      }
+    </style>
   </head>
   <body>
+    <div class="splash" aria-hidden="true">
+      <img src="/logo.webp" alt="" width="480" height="480" />
+      <span>Ouverture du grimoire…</span>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,9 +1,13 @@
+---
+title: MerlAIn
+description: Self-hostable assistant for tabletop rulebooks, with quoted answers and the cited page.
+---
+
 # MerlAIn
 
-```{image} _static/logo.svg
-:alt: MerlAIn logo, an open rulebook under a spark
-:width: 96px
-:align: center
+```{image} _static/banner.jpg
+:alt: MerlAIn banner, an old wizard reading a glowing rulebook. Ask, search, cite, play.
+:width: 100%
 ```
 
 MerlAIn is a self-hostable assistant for tabletop rulebooks. You import your own PDFs, ask a rules

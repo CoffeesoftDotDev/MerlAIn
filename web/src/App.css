@@ -61,9 +61,8 @@
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  stroke-width: 1.5;
+  width: 44px;
+  height: 44px;
 }
 
 .mode-switch {
@@ -695,20 +694,9 @@
   font-weight: 700;
 }
 
-.welcome-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  border: 1px solid var(--accent-line);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(233 181 92 / 18%), transparent 70%);
-  color: var(--accent);
-}
-
-.welcome-mark svg {
-  width: 34px;
-  height: 34px;
+.welcome-logo {
+  width: min(200px, 60%);
+  height: auto;
 }
 
 .message {
@@ -1299,8 +1287,11 @@
   box-shadow: 0 30px 60px rgb(0 0 0 / 45%);
 }
 
-.login-brand {
-  margin-bottom: 18px;
+.login-logo {
+  display: block;
+  width: 200px;
+  height: auto;
+  margin: -8px auto 12px;
 }
 
 .login-card h1 {
@@ -1434,8 +1425,8 @@
   }
 
   .brand-mark {
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
   }
 
   .header-actions {
