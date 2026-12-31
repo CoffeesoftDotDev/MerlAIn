@@ -227,6 +227,8 @@ available in the default Compose stack but is not used by the app with that conf
 
 ## Project references
 
+- [API reference](https://coffeesoftdotdev.github.io/MerlAIn/api-reference.html): every call,
+  generated from the OpenAPI contract
 - [Writing a client](docs/api/ecrire-un-client.md) (in French): API contract, sign-in and rules
 - [Core PRD](docs/product/prd/merlain-core-prd.md) and
   [Grimoire PRD](docs/product/prd/merlain-grimoire-prd.md) (in French, drafts)

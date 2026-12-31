@@ -4,7 +4,7 @@ title: "MerlAIn Core : PRD du socle obligatoire"
 description: Exigences et critères d'acceptation du module obligatoire MerlAIn Core, évalués sur le code.
 module: core
 status: draft
-version: 0.1.0
+version: 0.1.1
 owners: ["@Justrebl"]
 reviewers: ["@Justrebl"]
 created_date: 2026-12-31
