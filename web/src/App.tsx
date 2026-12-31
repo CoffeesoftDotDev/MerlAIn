@@ -12,13 +12,16 @@ import {
   Minimize,
   Minus,
   Plus,
+  ScrollText,
   Send,
   Sparkles,
   UserRound,
   X,
 } from 'lucide-react'
 import { ApiError, api } from './api'
+import { statusLabel, type Book, type BookStatus } from './books'
 import CitationLink from './components/CitationLink'
+import ImportLogPage from './components/ImportLogPage'
 import Quill from './components/Quill'
 import { Button } from './components/ui/button'
 import { Dialog } from './components/ui/dialog'
@@ -26,24 +29,6 @@ import './App.css'
 
 const PdfPage = lazy(() => import('./PdfPage'))
 const GrimoireDemo = lazy(() => import('./components/GrimoireDemo'))
-
-type BookStatus = 'Queued' | 'Processing' | 'Ready' | 'Partial' | 'Failed'
-
-type Book = {
-  id: string
-  title: string
-  game: string
-  edition: string
-  language: string
-  fileName: string
-  sizeBytes: number
-  pageCount: number
-  processedPages: number
-  status: BookStatus
-  metadataConfirmed: boolean
-  error: string | null
-  indexError: string | null
-}
 
 type Thread = { id: string; title: string; updatedAt: string }
 type BookMetadata = { title: string; game: string; edition: string; language: 'fr' | 'en' }
@@ -76,21 +61,6 @@ type Source = { citation: Citation; page: number }
 type ThreadMessages = { question: Message; reply: Message }
 
 const completedStatuses = new Set<BookStatus>(['Ready', 'Partial', 'Failed'])
-
-function statusLabel(status: BookStatus) {
-  switch (status) {
-    case 'Queued':
-      return 'En attente'
-    case 'Processing':
-      return 'Import en cours'
-    case 'Ready':
-      return 'Prêt'
-    case 'Partial':
-      return 'Import partiel'
-    case 'Failed':
-      return 'Échec de l’import'
-  }
-}
 
 function formatSize(bytes: number) {
   return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(bytes / 1024 / 1024) + ' Mo'
@@ -213,6 +183,8 @@ function BookLibrary({
   onRetry,
   onConfirmMetadata,
   onReindex,
+  onOpenLogs,
+  logsButtonRef,
   busy,
 }: {
   books: Book[]
@@ -220,6 +192,8 @@ function BookLibrary({
   onRetry: (book: Book, forceOcr: boolean) => Promise<void>
   onConfirmMetadata: (book: Book, metadata: BookMetadata) => Promise<void>
   onReindex: (book: Book) => Promise<void>
+  onOpenLogs: () => void
+  logsButtonRef: RefObject<HTMLButtonElement | null>
   busy: boolean
 }) {
   const [file, setFile] = useState<File | null>(null)
@@ -244,15 +218,27 @@ function BookLibrary({
       <form className="upload-form" onSubmit={submit}>
         <div className="section-heading">
           <h2 id="library-title">Bibliothèque</h2>
-          <label className="add-button" title="Ajouter un PDF">
-            <input
-              type="file"
-              accept="application/pdf,.pdf"
-              aria-label="Ajouter un PDF"
-              onChange={event => setFile(event.currentTarget.files?.[0] ?? null)}
-            />
-            <Plus aria-hidden="true" />
-          </label>
+          <div className="section-actions">
+            <button
+              ref={logsButtonRef}
+              className="add-button log-button"
+              type="button"
+              title="Journal des imports"
+              aria-label="Journal des imports"
+              onClick={onOpenLogs}
+            >
+              <ScrollText aria-hidden="true" />
+            </button>
+            <label className="add-button" title="Ajouter un PDF">
+              <input
+                type="file"
+                accept="application/pdf,.pdf"
+                aria-label="Ajouter un PDF"
+                onChange={event => setFile(event.currentTarget.files?.[0] ?? null)}
+              />
+              <Plus aria-hidden="true" />
+            </label>
+          </div>
         </div>
         {file && (
           <div className="upload-pending">
@@ -738,6 +724,8 @@ export default function App() {
   const [fullscreen, setFullscreen] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
+  const [logsOpen, setLogsOpen] = useState(false)
+  const logsButtonRef = useRef<HTMLButtonElement | null>(null)
   const [demoMode, setDemoMode] = useState<'prep' | 'game'>('game')
   const [username, setUsername] = useState('')
   const demoOpenRef = useRef(false)
@@ -874,8 +862,20 @@ export default function App() {
     }
   }
 
+  function openLogs() {
+    setLibraryOpen(false)
+    showDemo(false)
+    setLogsOpen(true)
+  }
+
+  function closeLogs() {
+    setLogsOpen(false)
+    window.requestAnimationFrame(() => (isCompact ? libraryTriggerRef : logsButtonRef).current?.focus())
+  }
+
   async function createConversation() {
     setLibraryOpen(false)
+    setLogsOpen(false)
     showDemo(false)
     setWorkspaceError('')
     try {
@@ -890,6 +890,7 @@ export default function App() {
 
   async function selectConversation(id: string) {
     setLibraryOpen(false)
+    setLogsOpen(false)
     setWorkspaceError('')
     setThreadId(id)
     try {
@@ -973,6 +974,7 @@ export default function App() {
     demoOpenRef.current = open
     setDemoOpen(open)
     if (open) {
+      setLogsOpen(false)
       setSource(null)
       sourceTriggerRef.current = null
       setFullscreen(false)
@@ -988,6 +990,7 @@ export default function App() {
     setSource(null)
     setFullscreen(false)
     setLibraryOpen(false)
+    setLogsOpen(false)
     showDemo(false)
     setChatError('')
   }
@@ -1018,6 +1021,8 @@ export default function App() {
         onRetry={retryBookWithOcr}
         onConfirmMetadata={confirmMetadata}
         onReindex={reindexBook}
+        onOpenLogs={openLogs}
+        logsButtonRef={logsButtonRef}
         busy={uploadBusy}
       />
       <ConversationList
@@ -1030,15 +1035,21 @@ export default function App() {
     </>
   )
 
+  const [skipTarget, skipLabel] = demoOpen
+    ? ['demo-title', 'Aller à l’aperçu fictif']
+    : logsOpen
+      ? ['import-log-title', 'Aller au journal des imports']
+      : ['chat-title', 'Aller à la conversation']
+
   return (
     <main className={`app-shell${source && !isCompact ? ' has-source' : ''}${fullscreen ? ' has-fullscreen-source' : ''}`}>
       <a
         className="skip-link"
-        href={demoOpen ? '#demo-title' : '#chat-title'}
-        aria-label={demoOpen ? 'Aller à l’aperçu fictif' : 'Aller à la conversation'}
-        onClick={() => document.getElementById(demoOpen ? 'demo-title' : 'chat-title')?.focus()}
+        href={`#${skipTarget}`}
+        aria-label={skipLabel}
+        onClick={() => document.getElementById(skipTarget)?.focus()}
       >
-        {demoOpen ? 'Aller à l’aperçu fictif' : 'Aller à la conversation'}
+        {skipLabel}
       </a>
       <header className="app-header">
         <a className="brand" href="/" aria-label="MerlAIn, accueil"><Brand /></a>
@@ -1087,7 +1098,10 @@ export default function App() {
       <Dialog.Root open={isCompact && libraryOpen} onOpenChange={setLibraryOpen}>
         <Dialog.Portal>
           <Dialog.Backdrop className="dialog-backdrop" />
-          <Dialog.Popup className="library-dialog" finalFocus={libraryTriggerRef}>
+          <Dialog.Popup
+            className="library-dialog"
+            finalFocus={() => (logsOpen ? document.getElementById('import-log-title') : libraryTriggerRef.current)}
+          >
             <div className="dialog-heading">
               <Dialog.Title className="dialog-title">Bibliothèque et conversations</Dialog.Title>
               <Button className="dialog-close-button" variant="icon" type="button" onClick={() => setLibraryOpen(false)} aria-label="Fermer la bibliothèque">
@@ -1107,6 +1121,8 @@ export default function App() {
         <Suspense fallback={<p className="loading-shell" role="status">Préparation de l’aperçu fictif…</p>}>
           <GrimoireDemo mode={demoMode} compact={isCompact} />
         </Suspense>
+      ) : logsOpen ? (
+        <ImportLogPage books={books} onClose={closeLogs} />
       ) : (
         <div className="app-body">
           {!isCompact && <aside className="sidebar" aria-label="Bibliothèque et conversations">{library}</aside>}

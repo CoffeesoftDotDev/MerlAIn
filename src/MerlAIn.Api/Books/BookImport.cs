@@ -21,9 +21,24 @@ public sealed class BookImporter(
     IBookFileStore files,
     IPageTextExtractor extractor,
     ISectionSearch search,
+    TimeProvider clock,
     ILogger<BookImporter> logger)
 {
+    private int _ocrPages;
+    private bool _indexErrorLogged;
+
     public static string FileKey(Guid bookId) => $"books/{bookId}.pdf";
+
+    /// <summary>Adds an import log entry; it is saved with the next database write.</summary>
+    public void Log(Guid bookId, ImportLogLevel level, string message, int? page = null) =>
+        db.ImportLogs.Add(new ImportLog
+        {
+            BookId = bookId,
+            At = clock.GetUtcNow().UtcDateTime,
+            Level = level,
+            PageNumber = page,
+            Message = message,
+        });
 
     public async Task ProcessAsync(Guid bookId, CancellationToken ct)
     {
@@ -46,6 +61,11 @@ public sealed class BookImporter(
             var outline = PdfOutline.Read(document);
 
             var done = await db.BookPages.Where(p => p.BookId == bookId).ToDictionaryAsync(p => p.PageNumber, ct);
+            Log(book.Id, ImportLogLevel.Info, done.Count == 0
+                ? $"Import démarré : {book.PageCount} page(s) à traiter{(book.ForceOcr ? " avec OCR forcé" : "")}."
+                : $"Reprise de l'import : {book.PageCount - done.Count} page(s) à traiter, {done.Count} déjà lue(s).");
+            await db.SaveChangesAsync(ct);
+
             var headings = HeadingPath.Empty;
             for (var number = 1; number <= book.PageCount; number++)
             {
@@ -78,6 +98,7 @@ public sealed class BookImporter(
         catch (Exception ex)
         {
             logger.LogError(ex, "Import of book {BookId} stopped.", bookId);
+            Log(book.Id, ImportLogLevel.Error, $"Import interrompu : {ex.Message}");
             await FailAsync(book, "L'import a échoué ; relancez-le.", ct);
         }
         finally
@@ -98,6 +119,7 @@ public sealed class BookImporter(
         catch (SearchUnavailableException ex)
         {
             book.IndexError = ex.Message;
+            Log(book.Id, ImportLogLevel.Warning, $"Réindexation impossible : {ex.Message}");
             await db.SaveChangesAsync(ct);
             return;
         }
@@ -110,6 +132,11 @@ public sealed class BookImporter(
         }
 
         await IndexAsync(book, sections, ct);
+        if (book.IndexError is null)
+        {
+            Log(book.Id, ImportLogLevel.Info, $"Réindexation terminée : {sections.Count} passage(s).");
+        }
+
         await db.SaveChangesAsync(ct);
     }
 
@@ -128,13 +155,21 @@ public sealed class BookImporter(
     {
         try
         {
-            var input = new PageInput(number, document.GetPage(number), () => PdfFiles.SinglePage(document, number), outline);
+            var usedOcr = false;
+            var input = new PageInput(number, document.GetPage(number), () => PdfFiles.SinglePage(document, number), outline, () => usedOcr = true);
             var text = await extractor.ExtractAsync(input, book.ForceOcr, ct);
+            if (usedOcr)
+            {
+                _ocrPages++;
+                Log(book.Id, ImportLogLevel.Info, "Page lue par OCR.", number);
+            }
+
             return new BookPage { BookId = book.Id, PageNumber = number, Text = text };
         }
         catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
         {
             logger.LogWarning(ex, "Page {Page} of book {BookId} failed.", number, book.Id);
+            Log(book.Id, ImportLogLevel.Error, ex.Message, number);
             return new BookPage { BookId = book.Id, PageNumber = number, Failed = true, Error = ex.Message };
         }
     }
@@ -153,6 +188,13 @@ public sealed class BookImporter(
         catch (SearchUnavailableException ex)
         {
             book.IndexError = ex.Message;
+            if (!_indexErrorLogged)
+            {
+                // One entry is enough: every following page would repeat it.
+                _indexErrorLogged = true;
+                Log(book.Id, ImportLogLevel.Warning, $"Indexation de recherche impossible : {ex.Message}", sections[0].Page);
+            }
+
             await db.SaveChangesAsync(ct);
         }
     }
@@ -186,6 +228,9 @@ public sealed class BookImporter(
             book.Error = null;
         }
 
+        var summary = $"Import terminé : {pages.Count - failed.Count} page(s) lue(s) dont {_ocrPages} par OCR cette fois-ci, {failed.Count} en échec.";
+        Log(book.Id, book.Status == BookStatus.Ready ? ImportLogLevel.Info : ImportLogLevel.Warning,
+            book.Error is null ? summary : $"{summary} {book.Error}");
         await db.SaveChangesAsync(ct);
     }
 

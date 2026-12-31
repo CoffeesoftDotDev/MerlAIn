@@ -34,6 +34,8 @@ public static class BookEndpoints
 
     public sealed record RetryRequest(bool ForceOcr);
 
+    public sealed record ImportLogDto(DateTime At, ImportLogLevel Level, int? PageNumber, string Message);
+
     public static void MapBookEndpoints(this IEndpointRouteBuilder app)
     {
         var books = app.MapGroup("/books");
@@ -109,7 +111,21 @@ public static class BookEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        books.MapPost("/{id:guid}/retry", async (Guid id, RetryRequest request, MerlAInDbContext db, BookImportQueue queue, CancellationToken ct) =>
+        books.MapGet("/{id:guid}/logs", async (Guid id, MerlAInDbContext db, CancellationToken ct) =>
+        {
+            if (!await db.Books.AnyAsync(b => b.Id == id, ct))
+            {
+                return Results.NotFound();
+            }
+
+            var entries = await db.ImportLogs.Where(l => l.BookId == id).OrderBy(l => l.Id).ToListAsync(ct);
+            return Results.Ok(entries.Select(l => new ImportLogDto(l.At, l.Level, l.PageNumber, l.Message)));
+        })
+            .WithName("getBookImportLogs").WithSummary("Lists the import events of a book, oldest first.")
+            .Produces<IReadOnlyList<ImportLogDto>>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        books.MapPost("/{id:guid}/retry", async (Guid id, RetryRequest request, MerlAInDbContext db, BookImportQueue queue, BookImporter importer, CancellationToken ct) =>
         {
             var book = await db.Books.FindAsync([id], ct);
             if (book is null)
@@ -129,6 +145,9 @@ public static class BookEndpoints
             book.Status = BookStatus.Queued;
             book.Error = null;
             book.ProcessedPages = await db.BookPages.CountAsync(p => p.BookId == id, ct);
+            importer.Log(id, ImportLogLevel.Info, request.ForceOcr
+                ? "Nouvel essai demandé : toutes les pages, avec OCR forcé."
+                : "Nouvel essai demandé : pages en échec.");
             await db.SaveChangesAsync(ct);
             queue.Enqueue(id);
             return Results.Ok(BookDto.From(book));

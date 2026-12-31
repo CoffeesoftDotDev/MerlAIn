@@ -289,6 +289,39 @@ describe('MerlAIn app', () => {
     }
   })
 
+  it.each([
+    ['desktop', false],
+    ['compact', true],
+  ])('shows the import log page from the %s library', async (_, compact) => {
+    const restoreMediaQueries = mockMediaQueries(compact, false)
+    const fetchMock = vi.mocked(globalThis.fetch)
+    const defaultFetch = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input) === '/api/v1/books/book-1/logs') {
+        return json([{ at: '2026-12-31T09:00:00Z', level: 'Error', pageNumber: 2, message: 'OCR nécessaire.' }])
+      }
+      return defaultFetch(input, init)
+    })
+    try {
+      render(<App />)
+      if (compact) await openLibrary()
+      fireEvent.click(await screen.findByRole('button', { name: 'Journal des imports' }))
+
+      const heading = await screen.findByRole('heading', { name: 'Journal des imports', level: 1 })
+      await waitFor(() => expect(document.activeElement).toBe(heading))
+      const log = await screen.findByRole('list', { name: 'Journal de Le livre des règles' })
+      expect(within(log).getByText('Erreur')).toBeInTheDocument()
+      expect(log).toHaveTextContent('Page 2 : OCR nécessaire.')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Retour' }))
+      expect(screen.getByRole('textbox', { name: 'Votre question' })).toBeInTheDocument()
+      await waitFor(() => expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: compact ? 'Bibliothèque' : 'Journal des imports' })))
+    } finally {
+      restoreMediaQueries()
+    }
+  })
+
   it('announces an unreliable answer without opening a source', async () => {
     render(<App />)
     const question = await screen.findByRole('textbox', { name: 'Votre question' })
