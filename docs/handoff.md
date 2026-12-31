@@ -44,7 +44,7 @@ the linked documents.
     machine.
   - Conversations live only for the sign-in session.
   - Every capability is an operation under `/api/v1`
-    ([API reference](api.md), [writing a client](api/ecrire-un-client.md)).
+    ([HTTP API](api.md), [writing a client](api/ecrire-un-client.md)).
 - **Documentation site:** <https://coffeesoftdotdev.github.io/MerlAIn/>, published from `docs/`
   and the API contract by [`pages.yml`](../.github/workflows/pages.yml). The
   [docs review workflow](../.github/workflows/docs-review.md) runs on pull requests, but its review
@@ -316,7 +316,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | Document | Content |
 | --- | --- |
 | [README](../README.md) | How to run, configure and test the application |
-| [API reference](api.md) | Every call, generated from the OpenAPI contract |
+| [HTTP API](api.md) | The OpenAPI contract, sign-in and errors, a command-line example, and the link to the generated API reference (every call) |
 | [Writing a client](api/ecrire-un-client.md) | API contract, sign-in and rules, in French |
 | [ADRs](planning/adrs/) | Architecture decisions 0001 to 0009, in French |
 | [Decision record](decisions/rulebook-chat-first.md) | Direction change and what it departs from |

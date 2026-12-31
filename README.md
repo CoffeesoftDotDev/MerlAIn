@@ -1,4 +1,10 @@
+<div align="center">
+
 # MerlAIn
+
+[Documentation](https://coffeesoftdotdev.github.io/MerlAIn/) · [OpenAPI Spec](https://coffeesoftdotdev.github.io/MerlAIn/api-reference.html) · [Contributing](CONTRIBUTING.md)
+
+</div>
 
 MerlAIn is a self-hostable, modular assistant for tabletop role-playing:
 
@@ -10,9 +16,6 @@ MerlAIn is a self-hostable, modular assistant for tabletop role-playing:
 Grimoire is the only feature module so far. Its first milestone is a tablet-friendly chat that
 answers from imported PDFs and opens the cited page beside the conversation. The split is a product
 boundary: the code ships as one application.
-
-**Documentation:** <https://coffeesoftdotdev.github.io/MerlAIn/> ·
-[Contributing](CONTRIBUTING.md)
 
 The initial application is .NET 10 and React/Vite. Compose runs PostgreSQL, Meilisearch, Garage
 (S3-compatible storage) and the app, plus an optional Aspire Dashboard for diagnostics. PDF extraction uses
