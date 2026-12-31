@@ -154,7 +154,7 @@ function Login({ onSignedIn, setupRequired, initialError }: { onSignedIn: (usern
     <main className="login-shell">
       <section className="login-card" aria-labelledby="login-title">
         <img className="login-logo" src="/logo.webp" alt="MerlAIn" width="200" height="200" />
-        <h1 id="login-title">Retrouver vos règles</h1>
+        <h1 id="login-title">Retrouvez vos règles</h1>
         <p className="muted">Connectez-vous pour retrouver vos livres.</p>
         {setupRequired && (
           <p className="notice" role="status">
