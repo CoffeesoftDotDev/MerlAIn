@@ -9,6 +9,7 @@ using MerlAIn.Api.Auth;
 using MerlAIn.Api.Books;
 using MerlAIn.Api.Data;
 using MerlAIn.Api.Search;
+using MerlAIn.Api.Telemetry;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -18,9 +19,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Logs;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
 
 var command = args.FirstOrDefault() is AdminCommands.Setup or AdminCommands.Reset or ReplayCommand.Name ? args[0] : null;
 var builder = WebApplication.CreateBuilder(command is null ? args : []);
@@ -37,16 +35,11 @@ bool CaptureContent() =>
 
 if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
 {
+    // Traces and metrics: one OpenTelemetry resource per logical service (MerlAIn.Api, MerlAIn.Agent.Chat, ...).
+    services.AddHostedService<TelemetryExport>();
+    // Logs come from the host's loggers, which have a single resource: the API's.
     services.AddOpenTelemetry()
-        .ConfigureResource(resource => resource.AddService("MerlAIn.Api"))
-        .WithTracing(tracing => tracing
-            .AddAspNetCoreInstrumentation()
-            .AddSource(RulesAgent.TelemetrySourceName)
-            .AddProcessor(new AgentTelemetryProcessor())
-            .AddOtlpExporter())
-        .WithMetrics(metrics => metrics
-            .AddMeter(RulesAgent.TelemetrySourceName)
-            .AddOtlpExporter())
+        .ConfigureResource(resource => resource.AddMerlAInService(TelemetryServices.Api))
         .WithLogging(
             logging =>
             {
@@ -128,7 +121,8 @@ services.AddHttpClient(MeilisearchSectionSearch.HttpClientName, (provider, clien
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", search.ApiKey);
     }
 });
-services.AddSingleton<ISectionSearch, MeilisearchSectionSearch>();
+services.AddSingleton<MeilisearchSectionSearch>();
+services.AddSingleton<ISectionSearch>(provider => new TracedSectionSearch(provider.GetRequiredService<MeilisearchSectionSearch>()));
 services.AddSingleton(provider => ModelClientFactory.Create(provider.GetRequiredService<IOptions<ModelOptions>>()));
 services.AddScoped<BookSearch>();
 services.AddScoped<AnswerService>();

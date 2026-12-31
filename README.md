@@ -108,6 +108,46 @@ local diagnosis only. Console logs keep provider and tool exception details eith
 access to them accordingly, and avoid Debug logging for the search gateway: its queries derive
 from conversations.
 
+### Services
+
+The dashboard lists the application as several services, each with a fixed name. Names follow
+`MerlAIn.Api.<Capability>` for what the HTTP API does and `MerlAIn.Agent.<Capability>` for what an
+agent does ([ADR 0009](docs/planning/adrs/0009-noms-stables-des-services-observabilite.md)):
+
+```text
+MerlAIn.Api                    HTTP requests received by the API
+├── MerlAIn.Api.Search         calls to the search engine (search, index, delete a book)
+└── MerlAIn.Api.Campaign       planned: campaigns
+MerlAIn.Agent.*                the agents (a family of names, not a service itself)
+├── MerlAIn.Agent.Chat         the Grimoire agent: conversation turns, model calls, tool calls
+└── MerlAIn.Agent.Designer     planned: the design agent
+```
+
+| Service | Status | Signals |
+| --- | --- | --- |
+| `MerlAIn.Api` | Emitted | Traces, from the ASP.NET Core instrumentation, and all application logs |
+| `MerlAIn.Api.Search` | Emitted | Traces: `search sections`, `index sections`, `delete book sections`; counts and search mode only, never the query |
+| `MerlAIn.Agent.Chat` | Emitted | Traces and metrics |
+| `MerlAIn.Api.Campaign`, `MerlAIn.Agent.Designer` | Planned | Reserved names, not emitted yet; they appear once something uses them |
+
+The tree is a naming scheme, not a call hierarchy. The services run in one process and share the
+trace id of a request, so one trace in the dashboard spans several of them. Application logs,
+including the tool-call logs of the agent, all belong to `MerlAIn.Api`: the host's loggers have a
+single resource. Each log record carries the trace and span ids of the request or turn that wrote
+it.
+
+Each service is its own OpenTelemetry resource, and its `service.instance.id` equals its name.
+The SDK would otherwise generate a random instance id at every start, and the dashboard would list
+each restart as another resource (`MerlAIn.Api-1a2b3c4d`). A dashboard that already received
+telemetry under those random ids keeps listing them until it restarts:
+`docker compose restart aspire-dashboard`. Only one instance of each service runs at a time; if the
+application is ever scaled to several replicas, give each a distinct instance id.
+
+To add a service, declare its name in `src/MerlAIn.Api/Telemetry/TelemetryServices.cs`, create its
+`ActivitySource` (and `Meter` if it measures) with that name, and list it in `TelemetryExport`. The
+API service is the exception: its spans come from the ASP.NET Core instrumentation, not from a
+source of its own.
+
 The dashboard is for short-term diagnostics: its telemetry is lost on restart and it is not a
 durable monitoring backend. To send telemetry elsewhere, set `OTEL_EXPORTER_OTLP_ENDPOINT` in
 `.env` to the backend's address as seen **from the app container**, and optionally set

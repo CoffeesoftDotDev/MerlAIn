@@ -162,7 +162,8 @@ réexaminer après les mesures de l'issue #22, ou si les réponses deviennent tr
   appels au modèle et de l'outil permettent de suivre un tour. Aspire Dashboard fournit un
   diagnostic local éphémère, et un autre backend OTLP peut être configuré sans changer l'agent.
   Le repli sans modèle ne lance pas l'agent. Voir le
-  [README, Agent diagnostics](../../../README.md#agent-diagnostics).
+  [README, Agent diagnostics](../../../README.md#agent-diagnostics). L'agent s'appelle
+  `MerlAIn.Agent.Chat` dans le tableau de bord ([ADR 0009](0009-noms-stables-des-services-observabilite.md)).
 - Ne tranche ni le moteur de recherche, ni les modèles, ni les embeddings.
 - Documentations Meilisearch et Azure AI Search consultées le 2026-12-31.
 - Proposé à partir de la demande du propriétaire du projet.

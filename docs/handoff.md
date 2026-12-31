@@ -31,7 +31,7 @@ previous machine; what is needed to continue is carried here and in the linked d
   - Conversations live only for the sign-in session.
   - Every capability is an operation under `/api/v1`
     ([writing a client](api/ecrire-un-client.md)).
-- **Verified on 2026-12-31:** on the development host, `dotnet test` passed 64 tests and skipped 3
+- **Verified on 2026-12-31:** on the development host, `dotnet test` passed 68 tests and skipped 3
   (two S3 contract tests that need a real service, and the Tesseract test, not configured in the
   test run); the web tests passed (28). The PDF text tests, including the Tesseract one, passed
   earlier in a Linux container. GitHub Actions runs queued since 2026-12-30 had not run, so CI has
@@ -116,7 +116,7 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | Service communication | Dapr is the target, introduced after the first milestone ([ADR 0003](planning/adrs/0003-communications-internes-dapr.md)). |
 | Language and interface | .NET for the agent and backend; React and Vite for the web interface. |
 | Models | Embeddings run locally by default; the remote LLM is configurable. |
-| Agent diagnostics | Aspire Dashboard locally for short-term traces, metrics and logs; OTLP can target another backend through environment variables. Conversation content is only captured when `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`. |
+| Agent diagnostics | Aspire Dashboard locally for short-term traces, metrics and logs; OTLP can target another backend through environment variables. Conversation content is only captured when `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`. Traces and metrics come from named services (`MerlAIn.Api`, `MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`; `MerlAIn.Api.Campaign` and `MerlAIn.Agent.Designer` reserved) whose instance id equals their name, and logs come from `MerlAIn.Api` ([ADR 0009](planning/adrs/0009-noms-stables-des-services-observabilite.md), proposed). |
 | OCR and images | OCR is part of the first milestone. Image search (by visual description, similar images) comes later. |
 | PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, Tesseract for OCR. As built, OCR runs the Tesseract command-line tool installed in the app image (`fra` and `eng`) rather than the TesseractOCR package first named. Docling is the fallback if tests on the real book or the scanned test document fail. |
 | Passage blocks | Split at heading levels 1 to 3, keeping `h1`, `h2` and `h3` on each indexed passage. Font size stays the fallback when a book has no bookmarks ([ADR 0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)). |
@@ -282,7 +282,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | --- | --- |
 | [README](../README.md) | How to run, configure and test the application |
 | [Writing a client](api/ecrire-un-client.md) | API contract, sign-in and rules, in French |
-| [ADRs](planning/adrs/) | Architecture decisions 0001 to 0008, in French |
+| [ADRs](planning/adrs/) | Architecture decisions 0001 to 0009, in French |
 | [Decision record](decisions/rulebook-chat-first.md) | Direction change and what it departs from |
 | [Mock design notes](design/grimoire-tablet-mock.md) | What the mock does, status of each choice, checks |
 | [Design thinking notes](design/discovery-notes.md) | Problem, questions, wishes, concepts, evidence gaps |
@@ -293,6 +293,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md), [0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | S3 storage, access protection, Dapr, backup; accepted, in French |
 | ADR [0005](planning/adrs/0005-api-first.md) | API first: every capability is an HTTP API operation described by an OpenAPI contract; accepted, in French |
 | ADRs [0006](planning/adrs/0006-conversations-limitees-a-la-session.md), [0007](planning/adrs/0007-retrieval-agentique-multi-intention.md), [0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md) | Session-only conversations, agentic retrieval, PDF import and chunking; accepted, in French |
+| ADR [0009](planning/adrs/0009-noms-stables-des-services-observabilite.md) | Stable service names in observability (`MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`, ...); proposed, in French |
 | [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product

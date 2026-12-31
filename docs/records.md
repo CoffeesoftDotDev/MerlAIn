@@ -21,6 +21,7 @@ planning/adrs/0005-api-first
 planning/adrs/0006-conversations-limitees-a-la-session
 planning/adrs/0007-retrieval-agentique-multi-intention
 planning/adrs/0008-import-pdf-et-decoupage-par-titres
+planning/adrs/0009-noms-stables-des-services-observabilite
 ```
 
 ## Decisions and handoff
