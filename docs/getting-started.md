@@ -1,0 +1,77 @@
+# Getting started
+
+This page gets a local instance running with Docker or Podman. You don't need .NET or Node.js for
+this.
+
+## Requirements
+
+- Git
+- Docker with Compose, or Podman with `podman compose`
+- Network access for the first build (container images and packages)
+- Optional: an OpenAI-compatible chat model, such as an Azure OpenAI deployment
+
+## Run the stack
+
+1. Clone the repository and create your settings file:
+
+   ```sh
+   git clone https://github.com/CoffeesoftDotDev/MerlAIn.git
+   cd MerlAIn
+   cp .env.example .env
+   ```
+
+2. Replace every placeholder in `.env` with its own random value. `openssl rand -hex 32` works for
+   passwords and keys; `GARAGE_RPC_SECRET` must be 64 hexadecimal characters.
+   `GARAGE_DEFAULT_ACCESS_KEY` and `GARAGE_DEFAULT_SECRET_KEY` must match
+   `MERLAIN_S3_ACCESS_KEY` and `MERLAIN_S3_SECRET_KEY`.
+
+3. Build and start:
+
+   ```sh
+   docker compose up --build -d
+   ```
+
+4. Create the single local account. The command reads the password without showing it:
+
+   ```sh
+   docker compose exec app dotnet MerlAIn.Api.dll --admin-setup --username mj
+   ```
+
+   To change the password later, use `--admin-reset`; it also closes every session.
+
+5. Open <http://localhost:5080> and sign in.
+
+With Podman, replace `docker compose` with `podman compose`. Behind a package mirror, set
+`NPM_REGISTRY` or `NUGET_SOURCE` before building.
+
+## Import a first book
+
+The interface is in French.
+
+1. In the library (**Bibliothèque**), select **+**, choose a PDF (500 MB at most), then select
+   **Importer**.
+2. Check the suggested title, game, edition and language, then select **Confirmer les
+   informations**.
+3. Wait for the import to finish. The **Journal des imports** button next to **+** shows each book's
+   log: pages read by OCR, failed pages and retries.
+4. Ask a question in the chat. Select a citation to open the page beside the answer.
+
+The first semantic search may wait for Meilisearch to download its multilingual embedding model;
+keyword search works in the meantime.
+
+Only import books you are allowed to use. MerlAIn's licence does not cover game content.
+
+## Add a model (optional)
+
+Without a model you still get the retrieved passages. To get an interpreted answer, set
+`MODEL_ENDPOINT`, `MODEL_NAME` and credentials in `.env`, then run `docker compose up -d`. See
+[Configuration](configuration.md#remote-model).
+
+## Stop or reset
+
+```sh
+docker compose down     # stops the containers, keeps your data
+docker compose down -v  # permanently deletes accounts, books and index
+```
+
+There is no built-in backup: see [persistent data](configuration.md#persistent-data).

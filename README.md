@@ -3,6 +3,9 @@
 MerlAIn is a self-hostable tabletop rulebook assistant. The first milestone is a tablet-friendly
 chat that answers from imported PDFs and opens the cited page beside the conversation.
 
+**Documentation:** <https://coffeesoftdotdev.github.io/MerlAIn/> ·
+[Contributing](CONTRIBUTING.md)
+
 The initial application is .NET 10 and React/Vite. Compose runs PostgreSQL, Meilisearch, Garage
 (S3-compatible storage), Aspire Dashboard for diagnostics, and the app. PDF extraction uses
 PdfPig; scanned pages are rendered with PDFium and OCRed locally with Tesseract (`fra` and `eng`).
@@ -74,7 +77,7 @@ sign-out, session expiry or restart.
 Imported pages are split at heading levels 1 to 3, taken from the PDF bookmarks (font sizes when
 there are none, line heights for scanned pages), and each indexed passage keeps its `h1`, `h2` and
 `h3` titles. Re-indexing only re-splits the stored page text, so a book imported before this change
-needs a new import to get the hierarchy.
+keeps no hierarchy; the same file cannot be imported again.
 
 OCR runs only on pages that carry an image and little or no selectable text, so most pages are read
 from the text layer. The **Journal des imports** button next to **+** in the library lists every book

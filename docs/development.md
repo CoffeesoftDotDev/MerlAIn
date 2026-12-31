@@ -1,0 +1,109 @@
+# Development
+
+## Toolchain
+
+- .NET 10 SDK
+- Node.js 24 and npm
+- Docker or Podman with Compose, for the backing services
+- Optional: Tesseract with `fra` and `eng` data to run OCR on the host
+- Optional: [uv](https://docs.astral.sh/uv/) or Python 3.13 to build this site
+
+## Run while you code
+
+Start the stack, then the Vite development server:
+
+```sh
+docker compose up --build -d
+cd web
+npm ci
+npm run dev
+```
+
+Vite proxies `/api` and `/health` to `http://127.0.0.1:5080`, so the interface reloads as you edit.
+To change the API, rebuild it with `docker compose up --build -d app`.
+
+To run the API directly on the host, give it reachable PostgreSQL, Meilisearch and S3 services (the
+Compose file publishes none of them, so use an override or your own), then set
+`ConnectionStrings__MerlAIn`, `Search__Url`, `Search__ApiKey`, `Storage__Endpoint`,
+`Storage__AccessKey` and `Storage__SecretKey`. Set `ASPNETCORE_URLS=http://127.0.0.1:5080` to
+match the Vite proxy, and `Auth__AllowHttpLocalhost=true` to sign in over HTTP. Free port 5080 with
+`docker compose stop app`, then run:
+
+```sh
+dotnet run --project src/MerlAIn.Api --no-launch-profile
+```
+
+`--no-launch-profile` matters: the launch profile would replace your URL with port 5253. On an
+empty database, create the account first by adding `-- --admin-setup --username mj`.
+
+For interface work only, `npm run dev:demo` serves fake data without any backend.
+
+## Tests and checks
+
+```sh
+dotnet build src/MerlAIn.Api/MerlAIn.Api.csproj --configuration Release
+dotnet test tests/MerlAIn.Api.Tests/MerlAIn.Api.Tests.csproj --configuration Release
+cd web
+npm ci
+npm test
+npm run lint
+npm run build
+```
+
+API tests use a temporary SQLite database and in-memory fakes, so they need no services. The OCR
+test is skipped without Tesseract, and the S3 contract tests run only when their environment
+variables are set. GitHub Actions runs these checks on pushes and pull requests.
+
+## Conventions
+
+- Every capability is an operation under `/api/v1`; a breaking change goes to `/api/v2`.
+- The API contract is versioned in `contracts/openapi/merlain-api-v1.json`. A test fails when the
+  code drifts from it. After an intended change, regenerate it and review the diff:
+
+  ```sh
+  MERLAIN_UPDATE_OPENAPI=1 dotnet test tests/MerlAIn.Api.Tests/MerlAIn.Api.Tests.csproj
+  ```
+
+  In PowerShell, set `$env:MERLAIN_UPDATE_OPENAPI = '1'` first.
+
+- `web/tests/contract.test.ts` checks that the interface only calls routes of the contract.
+- Schema changes need an EF Core migration (`dotnet tool restore`, then
+  `dotnet ef migrations add <Name> --project src/MerlAIn.Api`).
+- Record lasting architecture choices as an [ADR](records.md).
+- Never commit secrets, rulebook content or personal data.
+
+## Measure retrieval
+
+The replay command runs a list of questions against the imported books and compares semantic
+ratios. With the same settings as a host run:
+
+```sh
+dotnet run --project src/MerlAIn.Api --no-launch-profile -- --replay /path/to/questions.json --ratios 0.5,0.8
+```
+
+Give an absolute path: `dotnet run` works from the project folder. The file is a JSON array; an
+empty `expectedPages` means nothing relevant should be found, and `bookId` is optional:
+
+```json
+[
+  { "question": "How does initiative work?", "expectedPages": [12, 13] }
+]
+```
+
+## Build this documentation
+
+The site uses Sphinx, Furo and MyST Markdown. Sources are in `docs/`.
+
+```sh
+uv run --with-requirements docs/requirements.txt sphinx-build -W --keep-going -b html docs docs/_build/html
+```
+
+Without uv:
+
+```sh
+pip install -r docs/requirements.txt
+sphinx-build -W --keep-going -b html docs docs/_build/html
+```
+
+`-W` turns warnings into errors, as in the publishing workflow. Links that leave `docs/` are
+rewritten to GitHub at build time, so write them as normal relative links.

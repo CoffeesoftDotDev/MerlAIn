@@ -1,0 +1,11 @@
+.sidebar-brand .sidebar-logo {
+  max-width: 96px;
+}
+
+.sd-card {
+  height: 100%;
+}
+
+.sd-card-title {
+  color: var(--color-foreground-primary);
+}
