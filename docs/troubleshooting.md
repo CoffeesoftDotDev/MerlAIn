@@ -5,18 +5,20 @@ description: Symptoms, causes and fixes for startup, sign-in, import, search and
 
 # Troubleshooting
 
-Start with the service state and the app logs:
+Start with the service state and the logs of the app and of the import worker:
 
 ```sh
 docker compose ps
 docker compose logs app --tail 100
+docker compose logs import-worker --tail 100
 ```
 
 ## MerlAIn Core
 
 ### The app doesn't start
 
-- Compose says `Set ... in .env`: a required variable is missing.
+- Compose says `Set ... in .env`: a required variable is missing. An `.env` written before the
+  import worker existed lacks `VALKEY_PASSWORD`: add it, as in `.env.example`.
 - Garage fails to start: `GARAGE_RPC_SECRET` must be exactly 64 hexadecimal characters.
 - The build can't reach npm or NuGet: set `NPM_REGISTRY` or `NUGET_SOURCE` to your mirror.
 
@@ -35,6 +37,29 @@ empty, check `OTEL_EXPORTER_OTLP_ENDPOINT` and the dashboard logs. Telemetry sen
 dashboard was ready may be lost.
 
 ## MerlAIn Grimoire
+
+### A book stays "En attente" or "Import en cours"
+
+The import runs in the import worker, so look there first:
+
+```sh
+docker compose ps import-worker import-worker-dapr valkey
+docker compose logs import-worker --tail 100
+docker compose logs import-worker-dapr valkey --tail 50
+```
+
+- The worker, its sidecar or the broker is stopped or restarting: run `docker compose up -d`. The
+  requests wait in the broker, and the worker imports the books once it is back. A book whose worker
+  died mid-import is handed back when its lease runs out (two minutes by default) and resumes at the
+  next unsaved page.
+- The worker is `unhealthy`: its `/health` answers 503 while it is not subscribed to the broker.
+  Its logs and the sidecar's tell why: a missing or wrong `VALKEY_PASSWORD`, a sidecar that is down,
+  or the broker.
+- Nothing is wrong and the book still waits: when a request is lost (the broker's volume was
+  deleted, a publish failed), the sweeper hands the book back once `Import__RequeueAfterSeconds`
+  has passed (five minutes by default).
+- To import without the broker, the sidecars and the worker, see
+  [running without Dapr](configuration.md#running-without-dapr).
 
 ### An import fails or is partial
 

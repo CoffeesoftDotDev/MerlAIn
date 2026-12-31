@@ -5,8 +5,8 @@ description: What MerlAIn exports with OpenTelemetry, the names of its services,
 
 # Observability
 
-Observability is part of [MerlAIn Core](core/index.md); the search and chat services below come
-from [MerlAIn Grimoire](grimoire/index.md).
+Observability is part of [MerlAIn Core](core/index.md); the search, chat and import services below
+come from [MerlAIn Grimoire](grimoire/index.md).
 
 Compose includes a standalone Aspire Dashboard, off by default. Start it with the stack, then get
 its sign-in URL from the logs:
@@ -28,7 +28,8 @@ receiver. If it is not running, the application keeps working.
 ## What is exported
 
 The API sends OpenTelemetry traces, metrics and application logs, including the Grimoire, its model
-calls and the `search_rules` tool.
+calls and the `search_rules` tool. The import worker sends its own traces and logs, under
+`MerlAIn.Worker.Import`.
 
 Each tool call is logged under `MerlAIn.Api.Agent.ToolCalls` with the call id, round, number of
 queries, outcome (`ok`, `no_evidence` or `failed`) and duration. Routine outgoing HTTP and database
@@ -40,8 +41,9 @@ created.
 ## Services
 
 The dashboard lists the application as several services, each with a fixed name. Names follow
-`MerlAIn.Api.<Capability>` for what the HTTP API does and `MerlAIn.Agent.<Capability>` for what an
-agent does ([ADR 0009](planning/adrs/0009-noms-stables-des-services-observabilite.md)):
+`MerlAIn.Api.<Capability>` for what the HTTP API does, `MerlAIn.Agent.<Capability>` for what an
+agent does and `MerlAIn.Worker.<Capability>` for what a background worker does
+([ADR 0009](planning/adrs/0009-noms-stables-des-services-observabilite.md)):
 
 ```text
 MerlAIn.Api                    HTTP requests received by the API
@@ -50,6 +52,8 @@ MerlAIn.Api                    HTTP requests received by the API
 MerlAIn.Agent.*                the agents (a family of names, not a service itself)
 ├── MerlAIn.Agent.Chat         the Grimoire agent: conversation turns, model calls, tool calls
 └── MerlAIn.Agent.Designer     planned: the design agent
+MerlAIn.Worker.*               the background workers (a family of names, not a service itself)
+└── MerlAIn.Worker.Import      the book imports received from the broker, one instance id per replica
 ```
 
 | Service | Status | Signals |
@@ -57,13 +61,15 @@ MerlAIn.Agent.*                the agents (a family of names, not a service itse
 | `MerlAIn.Api` | Emitted | Traces, from the ASP.NET Core instrumentation, and all application logs |
 | `MerlAIn.Api.Search` | Emitted | Traces: `search sections`, `index sections`, `replace book sections`; counts and search mode only, never the query |
 | `MerlAIn.Agent.Chat` | Emitted | Traces and metrics |
+| `MerlAIn.Worker.Import` | Emitted | Traces: one `import book` span per import and the indexing calls it makes; all logs of the worker |
 | `MerlAIn.Api.Campaign`, `MerlAIn.Agent.Designer` | Planned | Reserved names, not emitted yet; they appear once something uses them |
 
-The tree is a naming scheme, not a call hierarchy. The services run in one process and share the
-trace id of a request, so one trace in the dashboard spans several of them. Application logs,
-including the tool-call logs of the agent, all belong to `MerlAIn.Api`: the host's loggers have a
-single resource. Each log record carries the trace and span ids of the request or turn that wrote
-it.
+The tree is a naming scheme, not a call hierarchy. The API, its search calls and its agent run in
+one process and share the trace id of a request, so one trace in the dashboard spans several of
+them. Application logs, including the tool-call logs of the agent, all belong to `MerlAIn.Api`: the
+host's loggers have a single resource. The worker is another process: its logs belong to
+`MerlAIn.Worker.Import`, and so do its indexing calls, not `MerlAIn.Api.Search`. Each log record
+carries the trace and span ids of the request or turn that wrote it.
 
 Each service is its own OpenTelemetry resource, and its `service.instance.id` equals its name.
 The SDK would otherwise generate a random instance id at every start, and the dashboard would list
@@ -74,8 +80,11 @@ telemetry under those random ids keeps listing them until it restarts:
 docker compose restart aspire-dashboard
 ```
 
-Only one instance of each service runs at a time. If the application is ever scaled to several
-replicas, give each a distinct instance id.
+The API runs as one instance. The import worker can run as several replicas: each sets
+`Import__WorkerInstance` (`2` for `import-worker-2`), which is appended to the name, so the
+dashboard lists `MerlAIn.Worker.Import` and `MerlAIn.Worker.Import-2` as two resources, and a
+restarted replica keeps its own. Give each replica its own value: two that leave it empty are shown
+as one. See [Import worker](configuration.md#several-workers).
 
 To add a service, declare its name in `src/MerlAIn.Api/Telemetry/TelemetryServices.cs`, create its
 `ActivitySource` (and `Meter` if it measures) with that name, and list it in `TelemetryExport`. The
@@ -99,7 +108,7 @@ tool exception details either way: review who can read them.
 
 ## Another backend
 
-Set `OTEL_EXPORTER_OTLP_ENDPOINT` to the backend address **as seen from the app container**, and
-optionally `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS`. The dashboard keeps its
-data in memory and loses it on restart. Outside Compose, telemetry is only exported when
-`OTEL_EXPORTER_OTLP_ENDPOINT` is set.
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` to the backend address **as seen from the app and worker
+containers**, and optionally `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS`. The
+dashboard keeps its data in memory and loses it on restart. Outside Compose, telemetry is only
+exported when `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
