@@ -2,13 +2,14 @@
   "openapi": "3.1.1",
   "info": {
     "title": "MerlAIn API",
+    "description": "HTTP API of MerlAIn, a self-hosted assistant for tabletop rulebooks. Calls are grouped by module:\n**MerlAIn Core** (session and status) and **MerlAIn Grimoire** (books, search and conversations).\n\nSign in with `POST /api/v1/auth/login`, then send the session cookie it sets. Only login,\n`GET /api/v1/auth/me` and `GET /health` accept calls without it. Errors are `application/problem+json`.",
     "version": "1.0.0"
   },
   "paths": {
     "/api/v1/auth/me": {
       "get": {
         "tags": [
-          "MerlAIn.Api"
+          "Session"
         ],
         "summary": "Returns the signed-in user; the 401 problem carries setupRequired before the first account exists.",
         "operationId": "getCurrentUser",
@@ -39,7 +40,7 @@
     "/api/v1/auth/login": {
       "post": {
         "tags": [
-          "MerlAIn.Api"
+          "Session"
         ],
         "summary": "Opens a session and sets the session cookie.",
         "operationId": "login",
@@ -103,7 +104,7 @@
     "/api/v1/auth/logout": {
       "post": {
         "tags": [
-          "MerlAIn.Api"
+          "Session"
         ],
         "summary": "Closes the current session and discards its conversations.",
         "operationId": "logout",
@@ -121,13 +122,18 @@
           "204": {
             "description": "No Content"
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/books": {
       "get": {
         "tags": [
-          "MerlAIn.Api"
+          "Books"
         ],
         "summary": "Lists the imported books and their import progress.",
         "operationId": "listBooks",
@@ -155,11 +161,16 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       },
       "post": {
         "tags": [
-          "BookEndpoints"
+          "Books"
         ],
         "summary": "Uploads a PDF rulebook and queues its import.",
         "operationId": "uploadBook",
@@ -256,13 +267,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/books/{id}": {
       "get": {
         "tags": [
-          "MerlAIn.Api"
+          "Books"
         ],
         "summary": "Returns one book.",
         "operationId": "getBook",
@@ -308,13 +324,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/books/{id}/metadata": {
       "post": {
         "tags": [
-          "MerlAIn.Api"
+          "Books"
         ],
         "summary": "Confirms the title, game, edition and language of a book.",
         "operationId": "updateBookMetadata",
@@ -380,13 +401,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/books/{id}/logs": {
       "get": {
         "tags": [
-          "MerlAIn.Api"
+          "Books"
         ],
         "summary": "Lists the import events of a book, oldest first.",
         "operationId": "getBookImportLogs",
@@ -435,13 +461,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/books/{id}/retry": {
       "post": {
         "tags": [
-          "MerlAIn.Api"
+          "Books"
         ],
         "summary": "Imports failed pages again, or every page with forced OCR.",
         "operationId": "retryBookImport",
@@ -517,13 +548,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/books/{id}/reindex": {
       "post": {
         "tags": [
-          "MerlAIn.Api"
+          "Books"
         ],
         "summary": "Rebuilds the search index of a book.",
         "operationId": "reindexBook",
@@ -589,13 +625,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/books/{id}/file": {
       "get": {
         "tags": [
-          "MerlAIn.Api"
+          "Books"
         ],
         "summary": "Downloads the original PDF; range requests are supported.",
         "operationId": "getBookFile",
@@ -663,13 +704,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/threads": {
       "get": {
         "tags": [
-          "MerlAIn.Api"
+          "Conversations"
         ],
         "summary": "Lists the conversations of the current session, most recent first.",
         "operationId": "listChatThreads",
@@ -697,11 +743,16 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       },
       "post": {
         "tags": [
-          "MerlAIn.Api"
+          "Conversations"
         ],
         "summary": "Creates an empty conversation, kept until sign-out, session expiry or server restart.",
         "operationId": "createChatThread",
@@ -726,13 +777,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/threads/{id}": {
       "get": {
         "tags": [
-          "MerlAIn.Api"
+          "Conversations"
         ],
         "summary": "Returns the messages of a conversation, oldest first.",
         "operationId": "listChatMessages",
@@ -781,13 +837,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/threads/{id}/messages": {
       "post": {
         "tags": [
-          "MerlAIn.Api"
+          "Conversations"
         ],
         "summary": "Asks a question in a conversation and returns the cited answer.",
         "operationId": "sendChatMessage",
@@ -853,13 +914,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/search": {
       "post": {
         "tags": [
-          "MerlAIn.Api"
+          "Search"
         ],
         "summary": "Searches the imported books and returns cited passages.",
         "operationId": "searchBooks",
@@ -914,13 +980,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/status": {
       "get": {
         "tags": [
-          "MerlAIn.Api"
+          "Status"
         ],
         "summary": "Says which optional capabilities are configured.",
         "operationId": "getStatus",
@@ -945,13 +1016,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/health": {
       "get": {
         "tags": [
-          "MerlAIn.Api"
+          "Status"
         ],
         "summary": "Liveness probe.",
         "operationId": "getHealth",
@@ -1537,14 +1613,53 @@
           }
         }
       }
+    },
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "description": "Session cookie set by `POST /api/v1/auth/login`.",
+        "name": "merlain_session",
+        "in": "cookie"
+      }
     }
   },
   "tags": [
     {
-      "name": "MerlAIn.Api"
+      "name": "Session",
+      "description": "Sign in, sign out and read the current user."
     },
     {
-      "name": "BookEndpoints"
+      "name": "Status",
+      "description": "Optional capabilities and the liveness probe."
+    },
+    {
+      "name": "Books",
+      "description": "Upload PDF rulebooks, follow and retry their import, download them."
+    },
+    {
+      "name": "Search",
+      "description": "Cited passages from the imported books."
+    },
+    {
+      "name": "Conversations",
+      "description": "Questions and cited answers, kept for the current session."
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "MerlAIn Core",
+      "tags": [
+        "Session",
+        "Status"
+      ]
+    },
+    {
+      "name": "MerlAIn Grimoire",
+      "tags": [
+        "Books",
+        "Search",
+        "Conversations"
+      ]
     }
   ]
 }

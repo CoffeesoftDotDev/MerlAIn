@@ -4,7 +4,7 @@ title: "MerlAIn Grimoire : PRD du module livres de règles"
 description: Exigences et critères d'acceptation du module MerlAIn Grimoire, évalués sur le code.
 module: grimoire
 status: draft
-version: 0.1.0
+version: 0.1.2
 owners: ["@Justrebl"]
 reviewers: ["@Justrebl"]
 created_date: 2026-12-31

@@ -19,7 +19,7 @@ public static class ConversationEndpoints
 
     public static void MapConversationEndpoints(this IEndpointRouteBuilder app)
     {
-        var threads = app.MapGroup("/threads");
+        var threads = app.MapGroup("/threads").WithTags(ApiTags.Conversations);
 
         threads.MapGet("", (ClaimsPrincipal user, ConversationStore store) => store.For(user).List().ToArray())
             .WithName("listChatThreads").WithSummary("Lists the conversations of the current session, most recent first.");

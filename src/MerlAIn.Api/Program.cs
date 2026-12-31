@@ -75,13 +75,8 @@ services.AddProblemDetails();
 services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
 services.AddOpenApi("v1", o =>
 {
-    o.AddDocumentTransformer((document, _, _) =>
-    {
-        document.Info.Title = "MerlAIn API";
-        // The server URL depends on the request; without it the committed contract stays stable.
-        document.Servers?.Clear();
-        return Task.CompletedTask;
-    });
+    o.AddDocumentTransformer(OpenApiMetadata.DescribeDocumentAsync);
+    o.AddOperationTransformer(OpenApiMetadata.RequireSessionAsync);
     o.AddSchemaTransformer(SearchEndpoints.DescribeRequestAsync);
 });
 
@@ -204,10 +199,10 @@ api.MapConversationEndpoints();
 api.MapSearchEndpoints();
 api.MapGet("/status", (IOptions<ModelOptions> model, IOcrEngine ocr) =>
         new StatusResponse(model.Value.IsConfigured, model.Value.IsConfigured ? model.Value.Name : null, ocr.IsAvailable))
-    .WithName("getStatus").WithSummary("Says which optional capabilities are configured.");
+    .WithName("getStatus").WithSummary("Says which optional capabilities are configured.").WithTags(ApiTags.Status);
 app.Map("/api/{**rest}", () => Results.NotFound()).ExcludeFromDescription();
 app.MapGet("/health", () => new HealthResponse("ok")).AllowAnonymous()
-    .WithName("getHealth").WithSummary("Liveness probe.");
+    .WithName("getHealth").WithSummary("Liveness probe.").WithTags(ApiTags.Status);
 // Served to signed-in clients only, like every other endpoint.
 app.MapOpenApi();
 app.MapFallbackToFile("index.html").AllowAnonymous().ExcludeFromDescription();

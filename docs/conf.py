@@ -36,6 +36,10 @@ html_logo = "_static/logo.png"
 html_favicon = "_static/favicon.ico"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
+# The OpenAPI contract is published with the site, at openapi/, and rendered by api-reference.html.
+html_extra_path = ["../contracts"]
+templates_path = ["_templates"]
+html_additional_pages = {"api-reference": "api-reference.html"}
 html_theme_options = {
     "navigation_with_keys": True,
     # A literal URL, so tools that read conf.py without running it can see the edit links.

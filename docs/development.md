@@ -75,6 +75,10 @@ variables are set. GitHub Actions runs these checks on pushes and pull requests.
 
   In PowerShell, set `$env:MERLAIN_UPDATE_OPENAPI = '1'` first.
 
+  The documentation site publishes this file and renders it as an API reference, linked from
+  [HTTP API](api.md). Give each new route a resource tag from `ApiTags` (grouped by module in
+  `OpenApiMetadata.cs`), a name and a summary.
+
 - `web/tests/contract.test.ts` checks that the interface only calls routes of the contract.
 - Schema changes need an EF Core migration (`dotnet tool restore`, then
   `dotnet ef migrations add <Name> --project src/MerlAIn.Api`).
@@ -126,7 +130,7 @@ in `docs/_static/` and `web/public/`.
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| [`pages.yml`](../.github/workflows/pages.yml) | Changes to `docs/` or the workflow itself | Builds with `-W`; from `main`, publishes to [GitHub Pages](https://coffeesoftdotdev.github.io/MerlAIn/) |
+| [`pages.yml`](../.github/workflows/pages.yml) | Changes to `docs/`, `contracts/` or the workflow itself | Builds with `-W`; from `main`, publishes to [GitHub Pages](https://coffeesoftdotdev.github.io/MerlAIn/) |
 | [`docs-review.md`](../.github/workflows/docs-review.md) | Pull requests changing documentation | An [agentic workflow](https://github.github.com/gh-aw/) reviews it and comments once |
 
 Publishing requires **Settings → Pages → Source: GitHub Actions**, set once per repository.

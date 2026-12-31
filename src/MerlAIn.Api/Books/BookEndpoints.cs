@@ -38,7 +38,7 @@ public static class BookEndpoints
 
     public static void MapBookEndpoints(this IEndpointRouteBuilder app)
     {
-        var books = app.MapGroup("/books");
+        var books = app.MapGroup("/books").WithTags(ApiTags.Books);
 
         books.MapGet("", async (MerlAInDbContext db, CancellationToken ct) =>
                 (await db.Books.OrderBy(b => b.CreatedAt).ToListAsync(ct)).Select(BookDto.From))

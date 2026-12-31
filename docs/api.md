@@ -7,8 +7,16 @@ description: Routes, authentication, answer streaming, errors and how to change 
 
 The interface has no private channel: a CLI, a script or an MCP server use the same routes.
 
-- Contract: [`merlain-api-v1.json`](../contracts/openapi/merlain-api-v1.json) (OpenAPI 3.1), also
-  served at `/openapi/v1.json` to signed-in clients.
+```{button-link} api-reference.html
+:color: primary
+:outline:
+
+Open the API reference: every call, its parameters, responses and schemas
+```
+
+- Contract: [`merlain-api-v1.json`](../contracts/openapi/merlain-api-v1.json) (OpenAPI 3.1),
+  published with this site for the reference above, and served at `/openapi/v1.json` to signed-in
+  clients of a running instance.
 - Errors are `application/problem+json`.
 - Sign-in sets the `merlain_session` cookie; it is limited to five attempts per minute and requires
   HTTPS, or `localhost` from the same machine when `Auth__AllowHttpLocalhost` is `true` (the Compose

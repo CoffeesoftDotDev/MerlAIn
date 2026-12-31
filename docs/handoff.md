@@ -5,9 +5,10 @@ description: Start here to resume MerlAIn on another machine with only the clone
 
 # Resume MerlAIn from here
 
-**Snapshot: 2026-12-31.** This page is the entry point for resuming the work with only a clone of
-the repository. The conversations, local workflow records and attachments stayed on the
-previous machine; what is needed to continue is carried here and in the linked documents.
+**Snapshot: 2026-12-31**, `main` at `80e7e5c` before this update. This page is the entry point for
+resuming the work with only a clone of the repository. The conversations, local workflow records
+and attachments stayed on the previous machine; what is needed to continue is carried here and in
+the linked documents.
 
 ## Where things stand
 
@@ -18,7 +19,9 @@ previous machine; what is needed to continue is carried here and in the linked d
   [Grimoire PRD](product/prd/merlain-grimoire-prd.md), both drafts.
 - **Application code:** the Jalon 1 rulebook chat is in `src/` and `web/`, merged into `main`
   ([#32](https://github.com/CoffeesoftDotDev/MerlAIn/pull/32),
-  [#33](https://github.com/CoffeesoftDotDev/MerlAIn/pull/33)):
+  [#33](https://github.com/CoffeesoftDotDev/MerlAIn/pull/33), then
+  [#36](https://github.com/CoffeesoftDotDev/MerlAIn/pull/36) to
+  [#40](https://github.com/CoffeesoftDotDev/MerlAIn/pull/40)):
   - Sign-in with one local account; PDF import with S3 storage, background processing, OCR of
     scanned pages and partial-failure reporting.
   - Passages split at heading levels 1 to 3, indexed in Meilisearch with local multilingual
@@ -33,36 +36,48 @@ previous machine; what is needed to continue is carried here and in the linked d
     is logged; message and argument content is opt-in); Compose includes an optional, loopback-only
     Aspire Dashboard (`dashboard` profile) for short-term diagnostics
     ([setup and limitations](../README.md#agent-diagnostics)).
+  - The Grimoire design with a splash screen. `npm run dev:demo` in `web/` adds an opt-in preview
+    of a campaign with invented data; it is not a feature.
+  - Fixes of 2026-12-31 ([#40](https://github.com/CoffeesoftDotDev/MerlAIn/pull/40)): the index is
+    reconciled with the saved pages after each import, forced OCR reads every page again, a failed
+    reindex keeps the previous passages, and sign-in over HTTP is accepted only from the same
+    machine.
   - Conversations live only for the sign-in session.
   - Every capability is an operation under `/api/v1`
-    ([writing a client](api/ecrire-un-client.md)).
-- **Verified on 2026-12-31:** on the development host, `dotnet test` passed 68 tests and skipped 3
-  (two S3 contract tests that need a real service, and the Tesseract test, not configured in the
-  test run); the web tests passed (28). The PDF text tests, including the Tesseract one, passed
-  earlier in a Linux container. GitHub Actions runs queued since 2026-12-30 have since executed;
-  the last CI run on `main` failed on a timing-dependent telemetry export test. A host-run API
-  needs `Import__TesseractPath` (or Tesseract on `PATH`), otherwise every page that needs OCR
-  fails.
+    ([API reference](api.md), [writing a client](api/ecrire-un-client.md)).
+- **Documentation site:** <https://coffeesoftdotdev.github.io/MerlAIn/>, published from `docs/`
+  and the API contract by [`pages.yml`](../.github/workflows/pages.yml). The
+  [docs review workflow](../.github/workflows/docs-review.md) runs on pull requests, but its review
+  step stays skipped until the `DOCS_SKILL_TOKEN` secret is set (skipped on all 7 runs so far).
+- **Verified on 2026-12-31:** on the development host, `dotnet test` passed 78 tests and skipped 3
+  (the Garage and VersityGW storage contract tests, which need a real service, and the Tesseract
+  test, not configured in the test run); the web tests passed (28). The PDF text tests, including
+  the Tesseract one, passed earlier in a Linux container. CI, the site build and CodeQL passed on
+  `80e7e5c`. CI can fail intermittently on the telemetry export test, as on `9482874`: two
+  concurrent stops of the test host race in `TelemetryExport.StopAsync` (reproduced locally, not
+  fixed). A host-run API needs `Import__TesseractPath` (or Tesseract on `PATH`), otherwise every
+  page that needs OCR fails.
 - **Not verified:** a real tablet, the layout at 320, 390, 768 and 1180 px, a deployment on the
-  local network, a real scanned book, and the comparison of retrieval options on real French and
-  English questions.
+  local network, HTTP sign-in to the app container behind Compose networking, a real scanned
+  book, and the comparison of retrieval options on real French and English questions.
 - The [design mock](design/grimoire-tablet-mock.md) (version P20) with invented content remains
   the reference for the cockpit.
 - **Requirements and architecture:** the first milestone is single-user and is tested from the
   tablet over the local network
   ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md), now
   historical: the module PRDs above carry it forward). Eight architecture decision records
-  (ADRs) are accepted, on 2026-12-30 and 2026-12-31; each names its module.
+  (ADRs) are accepted, on 2026-12-30 and 2026-12-31, and ADR 0009 is still proposed; each names
+  its module.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
 - **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14
-  (C3 to C6 are answered).
+  (C3 to C6 and C11 are answered).
   Nothing from it is implemented.
 - **Mock review:** the second review of P20 found one medium and four low findings (below).
 - **Work tracking:** the first milestone is tracked in the GitHub
-  [Jalon 1 milestone](https://github.com/CoffeesoftDotDev/MerlAIn/milestone/1) (#5 and #21 to
-  #26). Each issue carries its current state and evidence. Issues #3, #4 and #6 to #11 stay open
-  outside it. #3, #4 and #6 to #9 are campaign
+  [Jalon 1 milestone](https://github.com/CoffeesoftDotDev/MerlAIn/milestone/1) (#5, #21 to #26
+  and #41; #21 and #23 are closed). Each issue carries its current state and evidence. Issues #3,
+  #4 and #6 to #11 stay open outside it. #3, #4 and #6 to #9 are campaign
   work: review them against the current decisions before starting. The
   [readiness guide](history/implementation-readiness.md) that ordered them is archived. All of
   #3, #4 and #6 to #11 carry the `deferred` label, as do
@@ -136,6 +151,7 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | Campaigns, first milestone | No campaigns or campaign entities; the creature card from the book stays in (E12). |
 | Library and campaigns, later | Books are common to all signed-in users; campaign assets stay in their campaign. Linking books to a campaign limits search there. A GM is a player who created a campaign or was promoted; a campaign has one or more GMs. |
 | Open source | Usable by anyone later: self-hostable, provider-neutral, under the [MIT license](../LICENSE). |
+| Proportionality | A homebrew side project run locally: requirements, security and architecture stay proportionate. No anti-CSRF token and no separate Compose networks ([Core PRD](product/prd/merlain-core-prd.md), DD-MC-004). |
 
 ADRs 0001 to 0005 record choices the GM made in a session; the GM accepted them on 2026-12-30,
 with ADR 0002 lightened for a home setup. ADRs 0006 to 0008, written from the GM's requests, were
@@ -221,8 +237,9 @@ before card extraction).
 - Access for non-browser clients (CLI or targeted MCP servers) needs an ADR before the first one
   ([writing a client](api/ecrire-un-client.md)).
 - Backup is left to the host, with no procedure or restore trial from the project
-  ([ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)). The installation guide still
-  has to list the volumes and the NFS limits before real data
+  ([ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)). The configuration page lists
+  the [persistent volumes](configuration.md#persistent-data), but the NFS limits of ADR 0004 are
+  not on the site yet; the README only warns about Garage's metadata
   ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)). The backup methodology is a
   topic of its own, outside the first milestone
   ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)).
@@ -232,20 +249,27 @@ before card extraction).
   ([#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41)).
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
-- The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is
-  unidentified and does not cover card extraction or occurrence search.
-- That PRD also still blocks activation after a partial OCR failure and requires a Markdown review;
-  amend it for E3 and E5.
-- A banner at the top of that PRD lists where the addendum prevails for the first milestone. Only
-  the access requirements (CON-MVP-004, NFR-MVP-001) were rewritten, in version 0.3.0.
+- The fields and milestone of the other entity cards (characters, places and the like,
+  FR-GRM-016) are not decided.
+- Which module campaigns, chronicles and character sheets belong to is not decided
+  ([Core PRD](product/prd/merlain-core-prd.md)).
+- Occurrence search (C12) is in neither module PRD.
+- ADR 0009 is still proposed, and the ADR schema check rejects its `operability` evidence kind.
+- Wording in accepted or proposed records that no longer matches the code: ADR 0006 says message
+  capture is disabled (it is opt-in, off by default); ADR 0009 lists book removal among the search
+  spans (they cover indexing, replacing and searching sections); ADR 0002 limits HTTP sign-in to
+  development (it is allowed from the same machine when enabled, the Compose default). The
+  [vision PRD v0.1](product/prd/merlain-prd-v0.1.md) still describes a personal library and
+  leaves the rules for the last GM to be approved.
+- The telemetry export race can make CI fail (see above).
 
 ## Wanted but not planned
 
 - **Browse the whole rulebook** linked to what is shown, with the cited page preselected. Said
   in answer to RV-001: « Je veux avoir la possibilité de parcourir l'ensemble du livre de règle
-  associé à ce qui est présenté, mais la page doit être préselectionnée ». To scope: the eight
-  simulated pages or a larger invented book; page turning, chapter list, or both; in-game only or
-  also in Préparation. The mock cannot turn pages.
+  associé à ce qui est présenté, mais la page doit être préselectionnée ». **Partly built:** the
+  source panel opens on the cited page and offers previous and next pages, a page number, zoom and
+  full screen. Not built: a chapter list, and browsing from Préparation.
 - **Voice:** a microphone button in the chat to speak in natural language, with no activation
   word. To scope: simulated or browser dictation without an external call; which mode; spoken or
   displayed reply.
@@ -262,7 +286,8 @@ before card extraction).
    ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)); that also covers the unchecked
    screen sizes of [#25](https://github.com/CoffeesoftDotDev/MerlAIn/issues/25).
 3. Define the creature card fields, so that its criteria in #24 and #25 can be built.
-4. Cockpit direction, later: RV-001 placement, book browsing, and the remaining choices of C1 to
+4. Remove a book from the library ([#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41)).
+5. Cockpit direction, later: RV-001 placement, book browsing, and the remaining choices of C1 to
    C14, starting with C1, C2 and C9. Then align the PRDs with the direction.
 
 ## Notes from the paused build session
@@ -291,6 +316,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | Document | Content |
 | --- | --- |
 | [README](../README.md) | How to run, configure and test the application |
+| [API reference](api.md) | Every call, generated from the OpenAPI contract |
 | [Writing a client](api/ecrire-un-client.md) | API contract, sign-in and rules, in French |
 | [ADRs](planning/adrs/) | Architecture decisions 0001 to 0009, in French |
 | [Decision record](decisions/rulebook-chat-first.md) | Direction change and what it departs from |

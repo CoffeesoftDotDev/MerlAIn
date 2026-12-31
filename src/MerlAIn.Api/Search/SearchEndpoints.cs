@@ -66,6 +66,7 @@ public static class SearchEndpoints
             }
         })
             .WithName("searchBooks").WithSummary("Searches the imported books and returns cited passages.")
+            .WithTags(ApiTags.Search)
             .Produces<SearchResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);

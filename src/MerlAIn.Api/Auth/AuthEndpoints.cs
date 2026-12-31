@@ -15,7 +15,7 @@ public static class AuthEndpoints
 
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
-        var auth = app.MapGroup("/auth");
+        var auth = app.MapGroup("/auth").WithTags(ApiTags.Session);
 
         auth.MapGet("/me", async (HttpContext http, AccountService accounts, CancellationToken ct) =>
         {

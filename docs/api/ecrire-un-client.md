@@ -13,6 +13,8 @@ conversations, de [MerlAIn Grimoire](../product/prd/merlain-grimoire-prd.md).
 - Fichier versionné : [`contracts/openapi/merlain-api-v1.json`](../../contracts/openapi/merlain-api-v1.json)
   (OpenAPI 3.1). Un test échoue si le code s'en écarte.
 - Une instance sert le même document sur `/openapi/v1.json`, avec une session ouverte.
+- Chaque appel, ses paramètres et ses réponses sont lisibles dans la référence de l'API de la
+  documentation publique, ouverte depuis la page [HTTP API](../api.md).
 - Les erreurs sont en `application/problem+json`.
 
 ## S'authentifier
