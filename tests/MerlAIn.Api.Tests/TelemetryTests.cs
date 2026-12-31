@@ -59,6 +59,24 @@ public class TelemetryTests
     }
 
     [Fact]
+    public async Task Stopping_the_export_several_times_at_once_is_harmless()
+    {
+        await using var receiver = await OtlpReceiver.StartAsync();
+        var export = new TelemetryExport(Configure(receiver));
+        await export.StartAsync(CancellationToken.None);
+
+        // The generic host can stop a service twice at the same time: WebApplicationFactory does, because the
+        // entry point's RunAsync stops the host as well.
+        using var go = new ManualResetEventSlim();
+        var stops = Enumerable.Range(0, 4)
+            .Select(_ => Task.Run(() => { go.Wait(); return export.StopAsync(CancellationToken.None); }))
+            .ToArray();
+        go.Set();
+
+        await Task.WhenAll(stops);
+    }
+
+    [Fact]
     public async Task A_search_span_carries_counts_and_the_mode_but_never_the_query()
     {
         var spans = ListenTo(TelemetryServices.ApiSearch);
@@ -107,16 +125,17 @@ public class TelemetryTests
         .Concat(span.TagObjects.Select(t => t.Value?.ToString()))
         .Concat(span.Events.SelectMany(e => e.Tags.Select(t => t.Value?.ToString()))));
 
+    private static IConfiguration Configure(OtlpReceiver receiver) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["OTEL_EXPORTER_OTLP_ENDPOINT"] = receiver.Endpoint,
+        ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "http/protobuf",
+    }).Build();
+
     /// <summary>Starts the export, emits one span per service and one metric, stops, and returns the instance id by service.</summary>
     private static async Task<Dictionary<string, string>> ExportAsync(OtlpReceiver receiver)
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["OTEL_EXPORTER_OTLP_ENDPOINT"] = receiver.Endpoint,
-            ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "http/protobuf",
-        }).Build();
         var first = receiver.Bodies.Count;
-        var export = new TelemetryExport(configuration);
+        var export = new TelemetryExport(Configure(receiver));
 
         await export.StartAsync(CancellationToken.None);
         foreach (var service in Services)

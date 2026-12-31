@@ -26,6 +26,7 @@ internal sealed class TelemetryExport(IConfiguration configuration) : IHostedSer
         new(TelemetryServices.ApiSearch),
     ];
 
+    private readonly object _stopping = new();
     private readonly List<TracerProvider> _tracers = [];
     private readonly List<MeterProvider> _meters = [];
 
@@ -54,23 +55,32 @@ internal sealed class TelemetryExport(IConfiguration configuration) : IHostedSer
         return Task.CompletedTask;
     }
 
-    /// <summary>Sends what is still buffered, within a short delay, before the process ends.</summary>
+    /// <summary>
+    /// Sends what is still buffered, within a short delay, before the process ends. The host may call this more
+    /// than once, at the same time (the entry point's <c>RunAsync</c> stops it too, which shows in
+    /// <c>WebApplicationFactory</c> tests): the calls wait for one another and only the first has anything to stop,
+    /// because the SDK providers are not safe to dispose from two threads.
+    /// </summary>
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        foreach (var tracer in _tracers)
+        lock (_stopping)
         {
-            tracer.ForceFlush(FlushTimeoutMilliseconds);
-            tracer.Dispose();
+            foreach (var tracer in _tracers)
+            {
+                tracer.ForceFlush(FlushTimeoutMilliseconds);
+                tracer.Dispose();
+            }
+
+            foreach (var meter in _meters)
+            {
+                meter.ForceFlush(FlushTimeoutMilliseconds);
+                meter.Dispose();
+            }
+
+            _tracers.Clear();
+            _meters.Clear();
         }
 
-        foreach (var meter in _meters)
-        {
-            meter.ForceFlush(FlushTimeoutMilliseconds);
-            meter.Dispose();
-        }
-
-        _tracers.Clear();
-        _meters.Clear();
         return Task.CompletedTask;
     }
 }
