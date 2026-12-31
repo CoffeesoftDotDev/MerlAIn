@@ -1,3 +1,8 @@
+---
+title: Contributing
+description: Where to help, how to make a change, project principles and licence.
+---
+
 # Contributing
 
 MerlAIn is a side project, built to be usable by anyone on their own machine. Bug reports, fixes,
@@ -19,7 +24,9 @@ documentation and ideas are welcome.
 3. Keep the change focused and add a test when behaviour changes.
 4. Run the [checks](development.md#tests-and-checks), and update the documentation the change
    affects.
-5. Open a pull request that says what changes, why, and how you verified it.
+5. Open a pull request that says what changes, why, and how you verified it. When it touches the
+   documentation, an [automated review](development.md#documentation-workflows) comments on it
+   where it is configured.
 
 ## Principles
 

@@ -1,3 +1,8 @@
+---
+title: Development
+description: Toolchain, running and testing MerlAIn, conventions, and building and publishing this site.
+---
+
 # Development
 
 ## Toolchain
@@ -107,3 +112,29 @@ sphinx-build -W --keep-going -b html docs docs/_build/html
 
 `-W` turns warnings into errors, as in the publishing workflow. Links that leave `docs/` are
 rewritten to GitHub at build time, so write them as normal relative links.
+
+Brand images live in `docs/assets/logo/`; the files the site and the app actually serve are copies
+in `docs/_static/` and `web/public/`.
+
+## Documentation workflows
+
+| Workflow | Runs on | Does |
+|---|---|---|
+| [`pages.yml`](../.github/workflows/pages.yml) | Changes to `docs/` or the workflow itself | Builds with `-W`; from `main`, publishes to [GitHub Pages](https://coffeesoftdotdev.github.io/MerlAIn/) |
+| [`docs-review.md`](../.github/workflows/docs-review.md) | Pull requests changing documentation | An [agentic workflow](https://github.github.com/gh-aw/) reviews it and comments once |
+
+Publishing requires **Settings → Pages → Source: GitHub Actions**, set once per repository.
+
+The review follows the `dev-docs-site` skill, kept in a private marketplace. It runs only when the
+`DOCS_SKILL_TOKEN` repository secret (a fine-grained token with read access to that repository's
+contents) is set, and is skipped otherwise, for instance on forks.
+
+```{warning}
+Agentic workflow runs publish the agent session as artifacts. In a public repository, adding the
+secret therefore makes the content of the private skill readable by any signed-in GitHub user.
+```
+
+The review authenticates to Copilot with the `copilot-requests` permission, which needs
+organisation Copilot billing. Without it, remove that permission from `docs-review.md` and set the
+`COPILOT_GITHUB_TOKEN` secret. After editing `docs-review.md`, recompile it with
+`gh aw compile docs-review` and commit the generated `.lock.yml`.

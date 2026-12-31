@@ -1,3 +1,8 @@
+---
+title: Observability
+description: What MerlAIn exports with OpenTelemetry, message content capture and other backends.
+---
+
 # Observability
 
 Compose includes a standalone Aspire Dashboard at <http://localhost:18888> (change it with

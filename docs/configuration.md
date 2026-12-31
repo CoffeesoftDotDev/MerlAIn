@@ -1,3 +1,8 @@
+---
+title: Configuration
+description: Compose variables, remote model, application settings, storage, reverse proxy and data.
+---
+
 # Configuration
 
 Compose reads `.env`. Changing it requires recreating the containers: `docker compose up -d`.

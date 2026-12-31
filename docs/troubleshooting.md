@@ -1,3 +1,8 @@
+---
+title: Troubleshooting
+description: Symptoms, causes and fixes for startup, sign-in, import, search and answers.
+---
+
 # Troubleshooting
 
 Start with the service state and the app logs:
@@ -54,3 +59,9 @@ not search or cited no passage. The notice above the passages says which. For mo
 
 Check `OTEL_EXPORTER_OTLP_ENDPOINT` and the dashboard logs. Telemetry sent before the dashboard was
 ready may be lost.
+
+## Still blocked
+
+Open an [issue](https://github.com/CoffeesoftDotDev/MerlAIn/issues) with the steps, what you
+expected, your operating system, Docker or Podman version and the relevant log lines. Remove
+secrets, book content and personal data first.

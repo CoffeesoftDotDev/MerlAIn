@@ -1,3 +1,8 @@
+---
+title: Architecture
+description: Services, project layout, import and question flows, and where to change things.
+---
+
 # Architecture
 
 MerlAIn is one .NET 10 application that serves both the HTTP API and the built React interface,

@@ -1,3 +1,8 @@
+---
+title: HTTP API
+description: Routes, authentication, answer streaming, errors and how to change the contract.
+---
+
 # HTTP API
 
 The interface has no private channel: a CLI, a script or an MCP server use the same routes.

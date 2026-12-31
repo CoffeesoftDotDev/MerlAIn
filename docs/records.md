@@ -1,3 +1,8 @@
+---
+title: Project records
+description: Architecture decisions, product drafts, design notes and history kept with the code.
+---
+
 # Project records
 
 Decisions, product drafts and design notes kept with the code. Most are written in French. Only
