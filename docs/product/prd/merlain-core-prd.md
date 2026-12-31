@@ -28,7 +28,7 @@ requirement_id_prefixes:
 
 # MerlAIn Core : PRD du socle obligatoire
 
-**Module : MerlAIn Core** (obligatoire) · **Statut :** brouillon, non approuvé · **Version :** 0.1.0
+**Module : MerlAIn Core** (obligatoire) · **Statut :** brouillon, non approuvé · **Version :** 0.1.1
 · **État du code évalué :** 2026-12-31, commit `9482874` et les corrections de la
 [PR #40](https://github.com/CoffeesoftDotDev/MerlAIn/pull/40)
 
@@ -85,8 +85,9 @@ flowchart TB
 - **DD-MC-001** (2026-12-31, demande du propriétaire) : MerlAIn est modulaire. Le développement
   réalisé à ce jour relève du module Grimoire ; le socle commun forme MerlAIn Core, module
   obligatoire.
-- **DD-MC-002** (2026-12-31, proposée) : appartient au Core ce dont toute installation a besoin,
-  quels que soient ses modules ; appartient au Grimoire tout ce qui manipule des livres.
+- **DD-MC-002** (2026-12-31, validée par le propriétaire) : appartient au Core ce dont toute
+  installation a besoin, quels que soient ses modules ; appartient au Grimoire tout ce qui manipule
+  des livres.
 - **DD-MC-003** : les noms de services d'observabilité actuels sont conservés
   ([ADR 0009](../../planning/adrs/0009-noms-stables-des-services-observabilite.md), proposé).
 - **DD-MC-004** (décision du propriétaire) : ni jeton anti-CSRF ni réseaux Compose séparés ; la

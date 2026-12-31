@@ -30,7 +30,7 @@ requirement_id_prefixes:
 # MerlAIn Grimoire : PRD du module livres de règles
 
 **Module : MerlAIn Grimoire** (s'appuie sur [MerlAIn Core](merlain-core-prd.md)) · **Statut :**
-brouillon, non approuvé · **Version :** 0.1.1 · **État du code évalué :** 2026-12-31, commit
+brouillon, non approuvé · **Version :** 0.1.2 · **État du code évalué :** 2026-12-31, commit
 `9482874` et les corrections de la [PR #40](https://github.com/CoffeesoftDotDev/MerlAIn/pull/40)
 
 > [!NOTE]
@@ -51,8 +51,9 @@ La priorité **P1 (comprendre son livre)** est en grande partie réalisée et co
 avec des services simulés. Restent à vérifier en réel : la qualité des réponses sur les questions
 du MJ, la recherche entre français et anglais, un livre scanné et la tablette. Ne sont pas
 commencés : le retrait d'un livre ([#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41),
-planifié au premier jalon), le choix des livres interrogés et la fiche de créature. La priorité
-**P2 (préparer personnages et créatures)** est reportée.
+planifié au premier jalon), le choix des livres interrogés et la fiche de créature. Sont
+reportées la priorité **P2 (préparer personnages, créatures et lieux)** et les fiches des autres
+entités des livres (personnages, lieux…).
 
 Horizon : premier jalon (mono-utilisateur), sans date engagée.
 
@@ -96,6 +97,9 @@ Les joueurs ne sont pas des utilisateurs de ce jalon.
   ([ADR 0006](../../planning/adrs/0006-conversations-limitees-a-la-session.md)).
 - **DD-GRM-005** : la génération (P2) vient après P1 ; sa place par rapport au cockpit reste
   ouverte.
+- **DD-GRM-006** (2026-12-31, propriétaire) : au-delà des créatures, les personnages, les lieux et
+  les autres entités comptent aussi. Le périmètre du premier jalon ne change pas : seule la fiche de
+  créature ([Handoff](../../handoff.md), E12).
 
 ## 5. Objectifs
 
@@ -103,7 +107,7 @@ Les joueurs ne sont pas des utilisateurs de ce jalon.
 | --- | --- | --- | --- |
 | GOAL-GRM-001 | Obtenir de ses livres des réponses vérifiables | Sur les questions de recette, chaque règle affirmée est soutenue par sa citation, ou l'absence de preuve est dite | Must (P1) |
 | GOAL-GRM-002 | Importer ses propres livres, même scannés, sans fournisseur de modèles | Chaque page est lisible et cherchable, ou signalée en échec | Must (P1) |
-| GOAL-GRM-003 | Préparer personnages, PNJ et monstres à partir du livre | Un brouillon de chaque type, corrigeable, avec sources et image | Should (P2, reporté) |
+| GOAL-GRM-003 | Préparer personnages, PNJ, monstres et lieux à partir du livre | Un brouillon de chaque type, corrigeable, avec sources et image | Should (P2, reporté) |
 
 L'évaluation SMART est **différée** : aucune échéance n'est engagée.
 
@@ -129,7 +133,8 @@ Partiel (incomplet, ou comportement central non vérifié) ; Non commencé ; Rep
 | FR-GRM-012 | Choisir les livres interrogés | MJ, avant une question | Recherche limitée aux livres choisis | GOAL-GRM-001 | Non commencé |
 | FR-GRM-013 | Retirer ou remplacer un livre | MJ, quand un livre n'est plus voulu | Le livre n'est plus cherché ni cité comme actuel | GOAL-GRM-002 | Non commencé (retrait : [#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41)) |
 | FR-GRM-014 | Afficher la fiche d'une créature du livre | MJ, quand il nomme une créature | Toutes les informations de la créature et sa page ([#24](https://github.com/CoffeesoftDotDev/MerlAIn/issues/24)) | GOAL-GRM-001 | Non commencé |
-| FR-GRM-015 | Préparer personnages, PNJ et monstres | MJ, pour préparer sa partie | Brouillon sourcé et corrigeable, avec image | GOAL-GRM-003 | Reporté |
+| FR-GRM-015 | Préparer personnages, PNJ, monstres et lieux | MJ, pour préparer sa partie | Brouillon sourcé et corrigeable, avec image | GOAL-GRM-003 | Reporté |
+| FR-GRM-016 | Afficher la fiche d'un personnage, d'un lieu ou d'une autre entité du livre | MJ, quand il la nomme | Ce que le livre en dit, avec sa page | GOAL-GRM-001 | Reporté |
 
 ## 7. Critères d'acceptation
 
@@ -178,7 +183,8 @@ Partiel (incomplet, ou comportement central non vérifié) ; Non commencé ; Rep
 | AC-GRM-035 | FR-GRM-012 | Quand le MJ choisit des livres, alors les réponses suivantes ne s'appuient que sur eux et le choix reste visible | Non commencé | — |
 | AC-GRM-036 | FR-GRM-013 | Quand un livre est retiré ou remplacé, alors il n'est plus cherché et les anciennes citations sont marquées indisponibles | Non commencé | — |
 | AC-GRM-037 | FR-GRM-014 | Quand le MJ nomme une créature du livre, alors sa fiche affiche toutes ses informations et sa page, qui tiennent lieu de citation ; une valeur introuvable est signalée « non trouvée » (proposé, [#24](https://github.com/CoffeesoftDotDev/MerlAIn/issues/24)) | Non commencé | — |
-| AC-GRM-038 | FR-GRM-015 | Quand le MJ demande un personnage, un PNJ ou un monstre, alors un brouillon corrigeable distingue règles sourcées et inventions, avec une image | Reporté | — |
+| AC-GRM-038 | FR-GRM-015 | Quand le MJ demande un personnage, un PNJ, un monstre ou un lieu, alors un brouillon corrigeable distingue règles sourcées et inventions, avec une image | Reporté | — |
+| AC-GRM-042 | FR-GRM-016 | Quand le MJ nomme un personnage, un lieu ou une autre entité du livre, alors sa fiche affiche ce que le livre en dit et sa page ; une information introuvable est signalée « non trouvée » | Reporté | — |
 
 ## 8. Exigences non fonctionnelles
 
@@ -209,7 +215,7 @@ est propre au Grimoire.
 
 ## 10. Traçabilité
 
-Couverture FR → AC : 15 sur 15 (100 %). Couverture FR → objectif : 15 sur 15 (100 %).
+Couverture FR → AC : 16 sur 16 (100 %). Couverture FR → objectif : 16 sur 16 (100 %).
 
 | FR | AC | Objectifs | Sources précédentes |
 | --- | --- | --- | --- |
@@ -228,6 +234,7 @@ Couverture FR → AC : 15 sur 15 (100 %). Couverture FR → objectif : 15 sur 15
 | FR-GRM-013 | AC-GRM-036 | GOAL-GRM-002 | AC-MVP-012 |
 | FR-GRM-014 | AC-GRM-037 | GOAL-GRM-001 | Addendum, E12 ([#24](https://github.com/CoffeesoftDotDev/MerlAIn/issues/24)) |
 | FR-GRM-015 | AC-GRM-038 | GOAL-GRM-003 | FR-MVP-007 à FR-MVP-009 |
+| FR-GRM-016 | AC-GRM-042 | GOAL-GRM-001 | [Handoff](../../handoff.md), C11 |
 
 ## 11. Évolutions depuis le PRD livre de règles
 
@@ -262,7 +269,7 @@ recettes restantes ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22)
 **Non commencé, hors des tickets du jalon 1, à planifier :** FR-GRM-012 et le remplacement d'un
 livre en place (FR-GRM-013).
 
-**Reporté :** FR-GRM-015 ; recherche d'images ; correction manuelle durable du texte OCR ;
+**Reporté :** FR-GRM-015 et 016 ; recherche d'images ; correction manuelle durable du texte OCR ;
 bibliothèque commune à plusieurs utilisateurs.
 
 L'aperçu de campagne fictif de l'interface, désactivé par défaut, illustre un futur module ; ce
@@ -285,6 +292,7 @@ n'est pas une fonctionnalité du Grimoire.
 | Risque | Les tableaux, sans traitement dédié, donnent des passages confus | Moyenne / moyen | Vérifier sur le livre réel |
 | Hypothèse | Le premier livre a du texte sélectionnable (confirmé) | — | Prévoir un document scanné de test |
 | Question ouverte | Édition, langue et champs de la fiche de créature | — | Au propriétaire, avant FR-GRM-014 |
+| Question ouverte | Champs et jalon des fiches de personnage, de lieu et d'autres entités | — | Au propriétaire, avant FR-GRM-016 |
 | Question ouverte | Moteur de recherche définitif et ADR associé | — | Après la comparaison de [#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22) |
 | Question ouverte | Temps d'un tour (médiane, 95e centile), durée de conversion et d'indexation, capacité en livres | — | Mesurer pendant la recette du jalon (NFR-GRM-001, 005) |
 
