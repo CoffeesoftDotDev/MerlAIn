@@ -53,9 +53,10 @@ the linked documents.
   (the Garage and VersityGW storage contract tests, which need a real service, and the Tesseract
   test, not configured in the test run); the web tests passed (28). The PDF text tests, including
   the Tesseract one, passed earlier in a Linux container. CI, the site build and CodeQL passed on
-  `80e7e5c`. The previous CI run on `main` (`9482874`) failed on an intermittent
-  `NullReferenceException` in `TelemetryExport.StopAsync`, not investigated. A host-run API needs
-  `Import__TesseractPath` (or Tesseract on `PATH`), otherwise every page that needs OCR fails.
+  `80e7e5c`. CI can fail intermittently on the telemetry export test, as on `9482874`: two
+  concurrent stops of the test host race in `TelemetryExport.StopAsync` (reproduced locally, not
+  fixed). A host-run API needs `Import__TesseractPath` (or Tesseract on `PATH`), otherwise every
+  page that needs OCR fails.
 - **Not verified:** a real tablet, the layout at 320, 390, 768 and 1180 px, a deployment on the
   local network, HTTP sign-in to the app container behind Compose networking, a real scanned
   book, and the comparison of retrieval options on real French and English questions.
@@ -260,7 +261,7 @@ before card extraction).
   development (it is allowed from the same machine when enabled, the Compose default). The
   [vision PRD v0.1](product/prd/merlain-prd-v0.1.md) still describes a personal library and
   leaves the rules for the last GM to be approved.
-- The telemetry export test can fail intermittently in CI (see above).
+- The telemetry export race can make CI fail (see above).
 
 ## Wanted but not planned
 
