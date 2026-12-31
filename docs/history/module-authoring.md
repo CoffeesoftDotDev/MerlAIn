@@ -1,5 +1,9 @@
 # Adding a MerlAIn module (historical)
 
+**Unrelated to today's modules.** The [MerlAIn Core](../product/prd/merlain-core-prd.md) and
+[MerlAIn Grimoire](../product/prd/merlain-grimoire-prd.md) split is a product boundary; the code
+is not split by module and there is no module API.
+
 > **Archived, not a V1 module contract.** Preserved from
 > [the former module README at commit 5025421](https://github.com/CoffeesoftDotDev/MerlAIn/blob/5025421320d06162bcde319da9f9b32d1a0e1224/apps/web/src/modules/README.md).
 > The referenced shell, SDK, API and build files have been removed from this branch.

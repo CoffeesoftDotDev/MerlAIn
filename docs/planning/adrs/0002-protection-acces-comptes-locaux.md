@@ -15,6 +15,7 @@ affected_components:
   - PRD livre de règles (CON-MVP-004, NFR-MVP-001)
 effort: M
 tags:
+  - module-core
   - authentification
   - securite
 asr_triggers:
@@ -47,6 +48,8 @@ related:
 ---
 
 # Protection de l'accès au premier jalon
+
+**Module :** [MerlAIn Core](../../product/prd/merlain-core-prd.md).
 
 ## Context
 

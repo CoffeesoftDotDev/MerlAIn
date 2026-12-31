@@ -1,6 +1,9 @@
 <!-- markdownlint-disable-file -->
 # UX Artifact: Cockpit et chat règles
 
+**Module :** le chat règles relève de
+[MerlAIn Grimoire](../../product/prd/merlain-grimoire-prd.md) ; le cockpit, de modules envisagés.
+
 > [!NOTE]
 > Copié le 2026-12-29 depuis une session UX : structure proposée, rien n'est implémenté. La
 > maquette a changé depuis (version P20) ; voir les

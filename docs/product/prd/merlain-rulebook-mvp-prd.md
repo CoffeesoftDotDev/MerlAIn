@@ -1,7 +1,9 @@
 ---
 prd_id: merlain-rulebook-mvp
-title: "MerlAIn - MVP livre de regles : consulter et creer"
-status: draft
+title: "MerlAIn - MVP livre de regles : consulter et creer (historique)"
+module: grimoire
+status: superseded
+superseded_by: [merlain-grimoire, merlain-core-module]
 version: 0.3.0
 created_date: 2026-11-12
 last_updated: 2026-12-30
@@ -23,7 +25,14 @@ requirement_id_prefixes:
   goal: GOAL-MVP
 ---
 
-# MerlAIn - MVP livre de regles : consulter et creer
+# MerlAIn - MVP livre de regles : consulter et creer (historique)
+
+> [!IMPORTANT]
+> **Historique (2026-12-31).** Ce PRD est remplacé par le
+> [PRD Grimoire](merlain-grimoire-prd.md) et, pour le socle, par le
+> [PRD Core](merlain-core-prd.md). Il est conservé tel quel pour la traçabilité.
+
+<!-- -->
 
 > [!NOTE]
 > Snapshot restored on 2026-12-29 from the `feat/scaffolding` branch (commit `95e810c`,

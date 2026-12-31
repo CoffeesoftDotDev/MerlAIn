@@ -11,6 +11,11 @@ previous machine; what is needed to continue is carried here and in the linked d
 
 ## Where things stand
 
+- **Modules:** MerlAIn is modular. Everything built so far is the **MerlAIn Grimoire** module
+  (books, import, search, chat) on top of the mandatory **MerlAIn Core** module (sign-in, API,
+  storage, deployment, observability). The code is not split by module. Requirements:
+  [Core PRD](product/prd/merlain-core-prd.md) and
+  [Grimoire PRD](product/prd/merlain-grimoire-prd.md), both drafts.
 - **Application code:** the Jalon 1 rulebook chat is in `src/` and `web/`, merged into `main`
   ([#32](https://github.com/CoffeesoftDotDev/MerlAIn/pull/32),
   [#33](https://github.com/CoffeesoftDotDev/MerlAIn/pull/33)):
@@ -34,9 +39,10 @@ previous machine; what is needed to continue is carried here and in the linked d
 - **Verified on 2026-12-31:** on the development host, `dotnet test` passed 68 tests and skipped 3
   (two S3 contract tests that need a real service, and the Tesseract test, not configured in the
   test run); the web tests passed (28). The PDF text tests, including the Tesseract one, passed
-  earlier in a Linux container. GitHub Actions runs queued since 2026-12-30 had not run, so CI has
-  not confirmed this code. A host-run API needs `Import__TesseractPath` (or Tesseract on `PATH`),
-  otherwise every page that needs OCR fails.
+  earlier in a Linux container. GitHub Actions runs queued since 2026-12-30 have since executed;
+  the last CI run on `main` failed on a timing-dependent telemetry export test. A host-run API
+  needs `Import__TesseractPath` (or Tesseract on `PATH`), otherwise every page that needs OCR
+  fails.
 - **Not verified:** a real tablet, the layout at 320, 390, 768 and 1180 px, a deployment on the
   local network, a real scanned book, and the comparison of retrieval options on real French and
   English questions.
@@ -44,8 +50,9 @@ previous machine; what is needed to continue is carried here and in the linked d
   the reference for the cockpit.
 - **Requirements and architecture:** the first milestone is single-user and is tested from the
   tablet over the local network
-  ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md)). Eight
-  architecture decision records (ADRs) are accepted, on 2026-12-30 and 2026-12-31.
+  ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md), now
+  historical: the module PRDs above carry it forward). Eight architecture decision records
+  (ADRs) are accepted, on 2026-12-30 and 2026-12-31; each names its module.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
 - **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14
@@ -220,6 +227,12 @@ before card extraction).
   ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)).
 - The first book has selectable text. OCR runs only on its artwork pages; no fully scanned book
   has been tried and the quality of recognised text has not been assessed.
+- Gaps found while writing the module PRDs (2026-12-31, from the code, not reproduced by a run):
+  a page saved just before a stop is not indexed on resume; a retry with forced OCR can leave old
+  passages in the index; reindex drops the book's index before rebuilding it. The Compose file
+  publishes the dashboard port besides the app port, while ADR 0002 and #26 allow one. Details in
+  the [Grimoire](product/prd/merlain-grimoire-prd.md) and [Core](product/prd/merlain-core-prd.md)
+  PRDs.
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is
@@ -288,13 +301,15 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [Design thinking notes](design/discovery-notes.md) | Problem, questions, wishes, concepts, evidence gaps |
 | [UX plan](design/ux/ux-studio-console-plan.md), [needs](design/ux/rulebook-consultation-needs.md), [screen structure](design/ux/cockpit-and-rules-chat-structure.md) | Proposed, in French |
 | [Product blueprint](product/RPG_GM_Assistant_Product_UX_Blueprint.md) | The user's product and UX intent |
-| [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Unapproved draft behind the first milestone |
-| [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | First single-user milestone, gaps with the PRD and architecture subjects; unapproved draft, in French |
+| [Core PRD](product/prd/merlain-core-prd.md) | Mandatory module: account, web shell, API, storage, deployment, observability; draft, in French |
+| [Grimoire PRD](product/prd/merlain-grimoire-prd.md) | Rulebook module as built and what remains; draft, in French |
+| [Rulebook MVP PRD](product/prd/merlain-rulebook-mvp-prd.md) | Historical draft behind the first milestone, superseded by the module PRDs |
+| [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | Historical: first single-user milestone, gaps with the PRD and architecture subjects; in French |
 | ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md), [0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | S3 storage, access protection, Dapr, backup; accepted, in French |
 | ADR [0005](planning/adrs/0005-api-first.md) | API first: every capability is an HTTP API operation described by an OpenAPI contract; accepted, in French |
 | ADRs [0006](planning/adrs/0006-conversations-limitees-a-la-session.md), [0007](planning/adrs/0007-retrieval-agentique-multi-intention.md), [0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md) | Session-only conversations, agentic retrieval, PDF import and chunking; accepted, in French |
 | ADR [0009](planning/adrs/0009-noms-stables-des-services-observabilite.md) | Stable service names in observability (`MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`, ...); proposed, in French |
-| [Core PRD](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later |
+| [Vision PRD v0.1](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later modules |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product
 owner must review it.

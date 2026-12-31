@@ -15,19 +15,21 @@ The interface has no private channel: a CLI, a script or an MCP server use the s
 
 ## Routes
 
-| Route | Purpose |
-| --- | --- |
-| `GET /api/v1/auth/me`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` | Session |
-| `GET /api/v1/books`, `POST /api/v1/books` | List or upload books |
-| `GET /api/v1/books/{id}`, `POST /api/v1/books/{id}/metadata` | Read or correct one book |
-| `GET /api/v1/books/{id}/logs` | Import log |
-| `POST /api/v1/books/{id}/retry`, `POST /api/v1/books/{id}/reindex` | Retry an import or re-split stored text |
-| `GET /api/v1/books/{id}/file` | Download the PDF |
-| `POST /api/v1/search` | Cited passages |
-| `GET /api/v1/threads`, `POST /api/v1/threads` | List or start conversations |
-| `GET /api/v1/threads/{id}`, `POST /api/v1/threads/{id}/messages` | Read or ask a question |
-| `GET /api/v1/status` | Optional capabilities (model, OCR) |
-| `GET /health` | Liveness, no sign-in |
+Routes belong to [MerlAIn Core](core/index.md) or [MerlAIn Grimoire](grimoire/index.md).
+
+| Route | Module | Purpose |
+| --- | --- | --- |
+| `GET /api/v1/auth/me`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` | Core | Session |
+| `GET /api/v1/books`, `POST /api/v1/books` | Grimoire | List or upload books |
+| `GET /api/v1/books/{id}`, `POST /api/v1/books/{id}/metadata` | Grimoire | Read or correct one book |
+| `GET /api/v1/books/{id}/logs` | Grimoire | Import log |
+| `POST /api/v1/books/{id}/retry`, `POST /api/v1/books/{id}/reindex` | Grimoire | Retry an import or re-split stored text |
+| `GET /api/v1/books/{id}/file` | Grimoire | Download the PDF |
+| `POST /api/v1/search` | Grimoire | Cited passages |
+| `GET /api/v1/threads`, `POST /api/v1/threads` | Grimoire | List or start conversations |
+| `GET /api/v1/threads/{id}`, `POST /api/v1/threads/{id}/messages` | Grimoire | Read or ask a question |
+| `GET /api/v1/status` | Core | Optional capabilities (model, OCR) |
+| `GET /health` | Core | Liveness, no sign-in |
 
 ## Search from the command line
 

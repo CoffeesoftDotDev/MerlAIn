@@ -1,5 +1,8 @@
 # First campaign: identity, membership, and publication policies
 
+**Module:** a future campaign module, not started. Account identity belongs to
+[MerlAIn Core](../product/prd/merlain-core-prd.md).
+
 **Status:** The policy decisions in this record were reviewed and accepted by decision-maker @Justrebl on 2026-11-13 for issue [#3](https://github.com/CoffeesoftDotDev/MerlAIn/issues/3), including campaign creation and campaign-specific GM/Player role eligibility. The issue remains open until its acceptance criteria are completed; this acceptance does not approve unrelated PRD recommendations.
 
 **Decision-maker:** @Justrebl (the user confirmed this role in this session).
@@ -8,7 +11,7 @@
 
 ## Evidence and confirmed boundaries
 
-The [core PRD](../product/prd/merlain-prd-v0.1.md) distinguishes user-confirmed scope from proposed target behavior. In its status key, **CONFIRME** is confirmed scope, **CIBLE SPECIFIEE** is testable behavior still subject to review, and **RECOMMANDATION A VALIDER** is not a user decision. In particular:
+The [main V1 PRD](../product/prd/merlain-prd-v0.1.md) (now the long-term vision) distinguishes user-confirmed scope from proposed target behavior. In its status key, **CONFIRME** is confirmed scope, **CIBLE SPECIFIEE** is testable behavior still subject to review, and **RECOMMANDATION A VALIDER** is not a user decision. In particular:
 
 - The first slice supports local username/email and password or configured OIDC login (FR-CORE-002); it remains usable manually without optional AI (FR-CORE-029).
 - Installation capabilities and a person's permissions are separate (FR-CORE-001). Campaign access is scoped to an explicit campaign membership; a module or link alone does not grant access (FR-CORE-004).

@@ -4,6 +4,10 @@ Toute capacité de MerlAIn est une opération de l'API HTTP
 ([ADR 0005](../planning/adrs/0005-api-first.md)). L'interface web n'est qu'un client parmi
 d'autres : une CLI ou un serveur MCP ciblé passent par les mêmes routes.
 
+**Modules :** la connexion et le contrat relèvent de
+[MerlAIn Core](../product/prd/merlain-core-prd.md) ; les livres, la recherche et les
+conversations, de [MerlAIn Grimoire](../product/prd/merlain-grimoire-prd.md).
+
 ## Le contrat
 
 - Fichier versionné : [`contracts/openapi/merlain-api-v1.json`](../../contracts/openapi/merlain-api-v1.json)

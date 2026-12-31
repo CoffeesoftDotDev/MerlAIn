@@ -1,5 +1,7 @@
 # Resume the rulebook chat as the first milestone
 
+**Module:** [MerlAIn Grimoire](../product/prd/merlain-grimoire-prd.md), which is this rulebook chat.
+
 **Status:** Recorded on 2026-12-29 from the GM's direction (@Justrebl), updated the same day and on 2026-12-30. It is a product-direction record, not an approved PRD, and it does not change any GitHub issue. The rulebook specification it resumes is a draft awaiting review.
 
 **Decision-maker:** @Justrebl, who is also the first user. Players come later.

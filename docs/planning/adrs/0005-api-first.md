@@ -15,6 +15,7 @@ affected_components:
   - Documentation d'installation et d'utilisation
 effort: L
 tags:
+  - module-core
   - architecture
   - api
   - openapi
@@ -64,6 +65,8 @@ related:
 ---
 
 # API first : toute capacité est une opération de l'API HTTP
+
+**Module :** [MerlAIn Core](../../product/prd/merlain-core-prd.md) (s'applique à tous les modules).
 
 ## Context
 

@@ -2,7 +2,9 @@
 
 > [!NOTE]
 > **Archived on 2026-12-29.** This guide ordered work around the campaign-first slice
-> (issues #3 to #11). The rulebook chat is now the first milestone; see the
+> (issues #3 to #11), now a future module beside the current
+> [MerlAIn Core](../product/prd/merlain-core-prd.md) and
+> [MerlAIn Grimoire](../product/prd/merlain-grimoire-prd.md) modules. The rulebook chat is now the first milestone; see the
 > [decision record](../decisions/rulebook-chat-first.md) and the [handoff](../handoff.md).
 > Do not follow its work order. Its policy, contract and ownership gates may help when the
 > cockpit work starts.
@@ -13,7 +15,7 @@
 
 This guide separates work the team can start now from decisions and evidence needed
 before implementation or activation. It does not approve policies, choose a new stack,
-or replace the [core PRD](../product/prd/merlain-prd-v0.1.md)
+or replace the [main V1 PRD](../product/prd/merlain-prd-v0.1.md)
 and [session-memory addendum](../product/prd/merlain-session-memory-prd.md).
 
 ## What changed in this branch
@@ -90,7 +92,7 @@ another is still removing it.
 
 ## Decisions still needed before coding
 
-The core PRD section 11 is the decision register. Its R01-R12 entries are
+The main V1 PRD section 11 is the decision register. Its R01-R12 entries are
 recommendations, not approvals; completing or merging a document does not adopt them.
 
 | Gate | Decision or evidence needed | Scope |

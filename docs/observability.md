@@ -5,6 +5,9 @@ description: What MerlAIn exports with OpenTelemetry, the names of its services,
 
 # Observability
 
+Observability is part of [MerlAIn Core](core/index.md); the search and chat services below come
+from [MerlAIn Grimoire](grimoire/index.md).
+
 Compose includes a standalone Aspire Dashboard at <http://localhost:18888> (change it with
 `ASPIRE_DASHBOARD_PORT`). Get its sign-in URL from the logs:
 

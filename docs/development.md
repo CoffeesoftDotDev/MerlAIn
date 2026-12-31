@@ -61,7 +61,11 @@ variables are set. GitHub Actions runs these checks on pushes and pull requests.
 
 ## Conventions
 
-- Every capability is an operation under `/api/v1`; a breaking change goes to `/api/v2`.
+- A feature is an operation under `/api/v1`; a host command needs an exception in
+  [ADR 0005](planning/adrs/0005-api-first.md). A breaking change goes to `/api/v2`.
+- Say whether a change belongs to MerlAIn Core or to a module such as MerlAIn Grimoire, and update
+  that module's pages and records. Today this is a product boundary: there is no module system in
+  the code.
 - The API contract is versioned in `contracts/openapi/merlain-api-v1.json`. A test fails when the
   code drifts from it. After an intended change, regenerate it and review the diff:
 
@@ -74,7 +78,9 @@ variables are set. GitHub Actions runs these checks on pushes and pull requests.
 - `web/tests/contract.test.ts` checks that the interface only calls routes of the contract.
 - Schema changes need an EF Core migration (`dotnet tool restore`, then
   `dotnet ef migrations add <Name> --project src/MerlAIn.Api`).
-- Record lasting architecture choices as an [ADR](records.md).
+- Record lasting architecture choices as an ADR tagged `module-core` or `module-grimoire`, with a
+  **Module** line under its title, and list it in the [Core](core/records.md) or
+  [Grimoire](grimoire/records.md) records.
 - Never commit secrets, rulebook content or personal data.
 
 ## Measure retrieval

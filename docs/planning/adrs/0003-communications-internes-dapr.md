@@ -13,6 +13,7 @@ affected_components:
   - Fondations Compose et Dapr du parcours campagne
 effort: M
 tags:
+  - module-core
   - architecture
   - dapr
 asr_triggers:
@@ -45,6 +46,8 @@ related:
 ---
 
 # Communications internes : Dapr après le premier jalon
+
+**Module :** [MerlAIn Core](../../product/prd/merlain-core-prd.md).
 
 ## Context
 

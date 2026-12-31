@@ -1,6 +1,7 @@
 ---
 prd_id: merlain-session-memory
 title: "MerlAIn — Addendum autonome : mémoire de session"
+module: future
 status: draft
 version: 0.1.1
 created_date: 2026-09-28
@@ -18,6 +19,13 @@ requirement_id_prefixes:
 <!-- markdownlint-disable MD013 -->
 
 # MerlAIn — Addendum autonome : mémoire de session
+
+> [!IMPORTANT]
+> **Module envisagé, non commencé (2026-12-31).** La mémoire de séance ne fait partie ni de
+> [MerlAIn Core](merlain-core-prd.md) ni de [MerlAIn Grimoire](merlain-grimoire-prd.md). Rien
+> n'en est implémenté.
+
+<!-- -->
 
 > [!NOTE]
 > Snapshot restored on 2026-12-29 from `main` history (commit `5b48467`). Content is

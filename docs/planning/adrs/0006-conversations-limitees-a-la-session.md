@@ -13,6 +13,7 @@ affected_components:
   - Interface web
 effort: S
 tags:
+  - module-grimoire
   - architecture
   - donnees
   - confidentialite
@@ -42,6 +43,8 @@ related:
 ---
 
 # Conversations limitées à la session de connexion
+
+**Module :** [MerlAIn Grimoire](../../product/prd/merlain-grimoire-prd.md).
 
 ## Context
 

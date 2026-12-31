@@ -1,6 +1,6 @@
 ---
 title: MerlAIn
-description: Self-hostable assistant for tabletop rulebooks, with quoted answers and the cited page.
+description: Self-hostable, modular assistant for tabletop role-playing, starting with your rulebooks.
 ---
 
 # MerlAIn
@@ -10,12 +10,32 @@ description: Self-hostable assistant for tabletop rulebooks, with quoted answers
 :width: 100%
 ```
 
-MerlAIn is a self-hostable assistant for tabletop rulebooks. You import your own PDFs, ask a rules
-question from a tablet, and get an answer quoted from the book, with the cited page open beside the
-conversation. It runs on your machine with Docker or Podman; the chat model is optional and
+MerlAIn is a self-hostable, modular assistant for tabletop role-playing. It runs on your machine
+with Docker or Podman and grows module by module. Today it answers rules questions from your own
+rulebooks, with the cited page open beside the conversation; the chat model is optional and
 configurable.
 
 These pages are for people who run MerlAIn, extend it, or want to contribute.
+
+## Modules
+
+::::{grid} 1 1 2 2
+:gutter: 3
+
+:::{grid-item-card} 🧱 MerlAIn Core (mandatory)
+:link: core/index
+:link-type: doc
+
+Sign-in, web application, HTTP API, storage, deployment and diagnostics.
+:::
+
+:::{grid-item-card} 📖 MerlAIn Grimoire
+:link: grimoire/index
+:link-type: doc
+
+Import your rulebooks, ask, and get answers quoted from the page.
+:::
+::::
 
 ## Where to start
 
@@ -36,11 +56,11 @@ Run the stack, create your account and import a first book.
 Environment variables, the remote model, storage and reverse proxy.
 :::
 
-:::{grid-item-card} 🏗️ Architecture
-:link: architecture
+:::{grid-item-card} 🔭 Observability
+:link: observability
 :link-type: doc
 
-How import, search and the Grimoire agent fit together.
+Traces, metrics and logs, and what they contain.
 :::
 
 :::{grid-item-card} 🛠️ Development
@@ -65,30 +85,6 @@ Pick an issue and open a pull request.
 :::
 ::::
 
-## What it does
-
-::::{grid} 1 1 2 2
-:gutter: 3
-
-:::{grid-item-card} Answers from your books
-An answer shows the passage it relies on, its book and its page. Quotes come from the retrieved
-text, never from the model.
-:::
-
-:::{grid-item-card} Works without a model
-With no model configured, or when it fails, MerlAIn still shows the matching passages and the PDF.
-:::
-
-:::{grid-item-card} Local OCR
-Scanned pages are read on your machine with Tesseract (French and English).
-:::
-
-:::{grid-item-card} Conversations are not saved
-They stay in server memory and disappear at sign-out, session expiry or restart. A configured
-remote model still receives your questions.
-:::
-::::
-
 ```{toctree}
 :hidden:
 :caption: Guides
@@ -101,9 +97,26 @@ troubleshooting
 
 ```{toctree}
 :hidden:
+:caption: MerlAIn Core
+
+Core overview <core/index>
+core/architecture
+core/records
+```
+
+```{toctree}
+:hidden:
+:caption: MerlAIn Grimoire
+
+Grimoire overview <grimoire/index>
+grimoire/architecture
+grimoire/records
+```
+
+```{toctree}
+:hidden:
 :caption: Developers
 
-architecture
 development
 api
 contributing
@@ -111,7 +124,7 @@ contributing
 
 ```{toctree}
 :hidden:
-:caption: Records
+:caption: Project
 
 records
 ```

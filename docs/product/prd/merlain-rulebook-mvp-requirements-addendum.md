@@ -1,7 +1,9 @@
 ---
 title: "MerlAIn - Addendum d'exigences : premier jalon mono-utilisateur"
-description: Exigences exprimées le 2026-12-29, en complément du PRD livre de règles. Brouillon non approuvé.
-status: draft
+description: Exigences exprimées le 2026-12-29, en complément du PRD livre de règles. Historique, remplacé par les PRD Grimoire et Core.
+module: grimoire
+status: superseded
+superseded_by: [merlain-grimoire, merlain-core-module]
 version: 0.5.7
 parent_prd: merlain-rulebook-mvp
 created_date: 2026-12-29
@@ -9,7 +11,14 @@ review_status: pending
 approval_status: not-approved
 ---
 
-# Addendum : exigences du premier jalon
+# Addendum : exigences du premier jalon (historique)
+
+> [!IMPORTANT]
+> **Historique (2026-12-31).** Ces exigences sont reprises dans le
+> [PRD Grimoire](merlain-grimoire-prd.md) et, pour le socle, dans le
+> [PRD Core](merlain-core-prd.md). Le document est conservé tel quel pour la traçabilité.
+
+<!-- -->
 
 > [!NOTE]
 > Brouillon non approuvé. Il consigne les exigences exprimées par le propriétaire du produit

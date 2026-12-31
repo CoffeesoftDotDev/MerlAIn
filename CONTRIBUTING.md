@@ -4,6 +4,9 @@ Thanks for your interest. The full guide is in
 [docs/contributing.md](docs/contributing.md) and on the
 [documentation site](https://coffeesoftdotdev.github.io/MerlAIn/contributing.html).
 
+MerlAIn is modular: say whether your change concerns **MerlAIn Core** (the mandatory base) or
+**MerlAIn Grimoire** (the rulebook module), and update that module's documentation.
+
 ## Quick start
 
 ```sh

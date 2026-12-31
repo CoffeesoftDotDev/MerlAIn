@@ -13,6 +13,7 @@ affected_components:
   - Service de recherche partagé
 effort: M
 tags:
+  - module-grimoire
   - architecture
   - agent
   - recherche
@@ -39,6 +40,8 @@ related:
 ---
 
 # Retrieval agentique multi-intention dans l'application
+
+**Module :** [MerlAIn Grimoire](../../product/prd/merlain-grimoire-prd.md).
 
 ## Context
 

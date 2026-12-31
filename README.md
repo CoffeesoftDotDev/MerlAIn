@@ -1,7 +1,15 @@
 # MerlAIn
 
-MerlAIn is a self-hostable tabletop rulebook assistant. The first milestone is a tablet-friendly
-chat that answers from imported PDFs and opens the cited page beside the conversation.
+MerlAIn is a self-hostable, modular assistant for tabletop role-playing:
+
+| Module | Role | Documentation |
+| --- | --- | --- |
+| **MerlAIn Core** (mandatory) | Sign-in, web application, HTTP API, storage, deployment and diagnostics | [Core](https://coffeesoftdotdev.github.io/MerlAIn/core/index.html) |
+| **MerlAIn Grimoire** | Rulebooks: import your PDFs, ask, and get answers quoted from the page | [Grimoire](https://coffeesoftdotdev.github.io/MerlAIn/grimoire/index.html) |
+
+Grimoire is the only feature module so far. Its first milestone is a tablet-friendly chat that
+answers from imported PDFs and opens the cited page beside the conversation. The split is a product
+boundary: the code ships as one application.
 
 **Documentation:** <https://coffeesoftdotdev.github.io/MerlAIn/> ·
 [Contributing](CONTRIBUTING.md)
@@ -217,11 +225,14 @@ available in the default Compose stack but is not used by the app with that conf
 ## Project references
 
 - [Writing a client](docs/api/ecrire-un-client.md) (in French): API contract, sign-in and rules
+- [Core PRD](docs/product/prd/merlain-core-prd.md) and
+  [Grimoire PRD](docs/product/prd/merlain-grimoire-prd.md) (in French, drafts)
 - [Handoff](docs/handoff.md)
 - [Rulebook-chat-first decision](docs/decisions/rulebook-chat-first.md)
 - [Tablet mock notes](docs/design/grimoire-tablet-mock.md)
 - [Rulebook MVP requirements addendum](docs/product/prd/merlain-rulebook-mvp-requirements-addendum.md)
-- [Accepted architecture decisions](docs/planning/adrs/)
+  (historical)
+- [Architecture decisions](docs/planning/adrs/), each tagged with its module
 
 The product PRDs and requirements addendum are drafts, not additional approved delivery scope.
 

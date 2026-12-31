@@ -7,6 +7,7 @@
 > including authentication, persistence and agent orchestration. The licensing claims
 > below are not a verified rights assessment. The modular-monolith design is superseded
 > by the product's local Compose / polyglot Dapr target.
+> It predates the current MerlAIn Core and MerlAIn Grimoire modules.
 > Use the [current README](../../README.md) and its linked PRDs as the starting point.
 > The historical text is retained for provenance; source links are pinned to that commit
 > and the decorative remote GIF has been omitted.

@@ -1,6 +1,10 @@
 <!-- markdownlint-disable-file -->
 # RPI Plan: chat règles, puis Campaign Studio et Live GM Console
 
+**Module :** le chat règles relève de
+[MerlAIn Grimoire](../../product/prd/merlain-grimoire-prd.md) ; le Campaign Studio et la Live GM
+Console, de modules envisagés.
+
 > [!IMPORTANT]
 > **Proposition, pas une décision.** Plan copié le 2026-12-29 depuis l'espace de travail d'une
 > session UX. Rien n'est implémenté. C3 à C6 ont reçu une réponse le 2026-12-29 (DevUI sur
