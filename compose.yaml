@@ -61,6 +61,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://aspire-dashboard:18890}
       OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
       OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: ${OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT:-false}
       ConnectionStrings__MerlAIn: Host=postgres;Port=5432;Database=${POSTGRES_DB:-merlain};Username=${POSTGRES_USER:-merlain};Password=${POSTGRES_PASSWORD}
       Auth__AllowHttpLocalhost: "true"
       Auth__TrustedProxies: ${MERLAIN_TRUSTED_PROXIES:-}

@@ -10,6 +10,7 @@ public sealed class MerlAInDbContext(DbContextOptions<MerlAInDbContext> options)
     public DbSet<LoginSession> Sessions => Set<LoginSession>();
     public DbSet<Book> Books => Set<Book>();
     public DbSet<BookPage> BookPages => Set<BookPage>();
+    public DbSet<ImportLog> ImportLogs => Set<ImportLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -21,6 +22,8 @@ public sealed class MerlAInDbContext(DbContextOptions<MerlAInDbContext> options)
         modelBuilder.Entity<Book>().Property(b => b.Status).HasConversion<string>();
         modelBuilder.Entity<BookPage>().HasKey(p => new { p.BookId, p.PageNumber });
         modelBuilder.Entity<BookPage>().HasOne<Book>().WithMany().HasForeignKey(p => p.BookId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ImportLog>().HasOne<Book>().WithMany().HasForeignKey(l => l.BookId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ImportLog>().Property(l => l.Level).HasConversion<string>();
     }
 }
 

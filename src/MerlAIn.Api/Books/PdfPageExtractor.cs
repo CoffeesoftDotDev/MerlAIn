@@ -2,8 +2,11 @@ using UglyToad.PdfPig.Content;
 
 namespace MerlAIn.Api.Books;
 
-/// <summary>One page to extract. <see cref="SinglePagePdf"/> builds a one-page PDF on demand.</summary>
-public sealed record PageInput(int PageNumber, Page Page, Func<byte[]> SinglePagePdf, PdfOutline? Outline = null);
+/// <summary>
+/// One page to extract. <see cref="SinglePagePdf"/> builds a one-page PDF on demand;
+/// <see cref="OcrUsed"/> is called when the returned text comes from OCR.
+/// </summary>
+public sealed record PageInput(int PageNumber, Page Page, Func<byte[]> SinglePagePdf, PdfOutline? Outline = null, Action? OcrUsed = null);
 
 /// <summary>Turns one PDF page into Markdown or plain text.</summary>
 public interface IPageTextExtractor
@@ -41,6 +44,7 @@ public sealed class PdfPageExtractor(IOcrEngine ocr) : IPageTextExtractor
             return text;
         }
 
+        page.OcrUsed?.Invoke();
         return recognized;
     }
 }

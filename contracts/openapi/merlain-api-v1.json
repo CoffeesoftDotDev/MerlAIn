@@ -383,6 +383,61 @@
         }
       }
     },
+    "/api/v1/books/{id}/logs": {
+      "get": {
+        "tags": [
+          "MerlAIn.Api"
+        ],
+        "summary": "Lists the import events of a book, oldest first.",
+        "operationId": "getBookImportLogs",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportLogDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/books/{id}/retry": {
       "post": {
         "tags": [
@@ -1162,6 +1217,41 @@
             "type": "string"
           }
         }
+      },
+      "ImportLogDto": {
+        "required": [
+          "at",
+          "level",
+          "pageNumber",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "level": {
+            "$ref": "#/components/schemas/ImportLogLevel"
+          },
+          "pageNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ImportLogLevel": {
+        "enum": [
+          "Info",
+          "Warning",
+          "Error"
+        ]
       },
       "LoginRequest": {
         "required": [

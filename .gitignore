@@ -16,6 +16,10 @@ obj/
 # Local data volumes
 .data/
 
+# Documentation build
+docs/_build/
+__pycache__/
+
 # Copilot workflow records
 .copilot-tracking/
 

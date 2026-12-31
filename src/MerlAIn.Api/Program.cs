@@ -15,7 +15,9 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
+using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -24,6 +26,14 @@ var command = args.FirstOrDefault() is AdminCommands.Setup or AdminCommands.Rese
 var builder = WebApplication.CreateBuilder(command is null ? args : []);
 var configuration = builder.Configuration;
 var services = builder.Services;
+// Captured tool arguments and results only go to OTLP: the console is persisted, conversations are not.
+builder.Logging.AddFilter<ConsoleLoggerProvider>(RulesAgent.ToolContentLogCategory, LogLevel.None);
+// Routine HTTP client and database command logs would bury the tool calls in the exported logs.
+builder.Logging.AddFilter<OpenTelemetryLoggerProvider>("System.Net.Http.HttpClient", LogLevel.Warning);
+builder.Logging.AddFilter<OpenTelemetryLoggerProvider>("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
+// Standard GenAI switch: messages, tool arguments and results are only exported when it is "true".
+bool CaptureContent() =>
+    bool.TryParse(configuration["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"], out var capture) && capture;
 
 if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
 {
@@ -36,7 +46,18 @@ if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
             .AddOtlpExporter())
         .WithMetrics(metrics => metrics
             .AddMeter(RulesAgent.TelemetrySourceName)
-            .AddOtlpExporter());
+            .AddOtlpExporter())
+        .WithLogging(
+            logging =>
+            {
+                if (!CaptureContent())
+                {
+                    logging.AddProcessor(new AgentLogProcessor());
+                }
+
+                logging.AddOtlpExporter();
+            },
+            options => options.IncludeFormattedMessage = true);
 }
 
 services.Configure<AuthOptions>(configuration.GetSection("Auth"));
@@ -117,7 +138,9 @@ services.AddSingleton<ConversationStore>();
 services.AddSingleton<RulesToolGateway>();
 services.AddSingleton(provider => RulesAgent.Create(
     provider.GetRequiredService<IChatClient>(),
-    provider.GetRequiredService<RulesToolGateway>()));
+    provider.GetRequiredService<RulesToolGateway>(),
+    provider.GetRequiredService<ILoggerFactory>(),
+    CaptureContent()));
 
 var app = builder.Build();
 

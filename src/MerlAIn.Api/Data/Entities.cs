@@ -53,6 +53,25 @@ public sealed class Book
     public DateTime CreatedAt { get; set; }
 }
 
+/// <summary>Severity of an import log entry.</summary>
+public enum ImportLogLevel
+{
+    Info,
+    Warning,
+    Error,
+}
+
+/// <summary>One event of a book import, kept for the user to read.</summary>
+public sealed class ImportLog
+{
+    public long Id { get; set; }
+    public Guid BookId { get; set; }
+    public DateTime At { get; set; }
+    public ImportLogLevel Level { get; set; }
+    public int? PageNumber { get; set; }
+    public required string Message { get; set; }
+}
+
 /// <summary>Result of processing one page; acts as the import checkpoint.</summary>
 public sealed class BookPage
 {

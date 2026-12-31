@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry;
+using OpenTelemetry.Logs;
 using OpenTelemetry.Trace;
 
 namespace MerlAIn.Api.Tests;
@@ -82,6 +83,90 @@ public class AgentTests
         Assert.Contains(activities, activity => activity.Status == ActivityStatusCode.Error);
         var telemetry = Snapshot(activities);
         Assert.DoesNotContain(secret, telemetry);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Tool_calls_are_logged_with_content_only_when_capture_is_enabled(bool capture)
+    {
+        var activities = new ConcurrentBag<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == RulesAgent.TelemetrySourceName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activities.Add,
+        };
+        ActivitySource.AddActivityListener(listener);
+        var logs = new LogCollector();
+        var api = new ApiFactory { Services_ = s => s.AddSingleton<ILoggerProvider>(logs) }.WithModel();
+        api.Settings["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"] = capture ? "true" : "false";
+        using var factory = await SeededAsync(api);
+        const string query = "sneak attack zebra";
+        factory.Chat.Reply = FakeModel.SearchThen(query, _ => FakeModel.Json(new { supported = false }));
+
+        await AskAsync(factory, "sneak attack");
+
+        var tool = logs.Entries.Where(e => e.Category == RulesAgent.ToolLogCategory).Select(e => e.Message).ToList();
+        Assert.Contains(tool, m => m.Contains("search_rules") && m.Contains("1 queries") && m.Contains(") ok in "));
+        Assert.DoesNotContain(tool, m => m.Contains(query) || m.Contains("extra dice"));
+        var content = logs.Entries.Where(e => e.Category == RulesAgent.ToolContentLogCategory)
+            .Select(e => e.Message).ToList();
+        Assert.Equal(capture, content.Any(m => m.Contains(query)));
+        Assert.Equal(capture, content.Any(m => m.Contains("extra dice")));
+        Assert.Equal(capture, Snapshot(activities).Contains(query));
+    }
+
+    [Fact]
+    public void Exported_conversation_logs_keep_the_exception_type_only()
+    {
+        var records = new RecordCollector();
+        using var loggers = LoggerFactory.Create(logging => logging.AddOpenTelemetry(options =>
+        {
+            options.AddProcessor(new AgentLogProcessor());
+            options.AddProcessor(records);
+        }));
+
+        loggers.CreateLogger("MerlAIn.Api.Answers.AnswerService")
+            .LogWarning(new HttpRequestException("secret"), "Provider failed.");
+        loggers.CreateLogger("MerlAIn.Api.Books.BookImport")
+            .LogWarning(new InvalidOperationException("disk"), "Import failed.");
+
+        Assert.Null(records.Records[0].Exception);
+        Assert.Equal(typeof(HttpRequestException).FullName, records.Records[0].ExceptionType);
+        Assert.Equal("disk", records.Records[1].Exception?.Message);
+    }
+
+    private sealed class LogCollector : ILoggerProvider, ILogger
+    {
+        private readonly string _category;
+
+        public LogCollector() : this("", new ConcurrentQueue<(string, string)>()) { }
+
+        private LogCollector(string category, ConcurrentQueue<(string Category, string Message)> entries) =>
+            (_category, Entries) = (category, entries);
+
+        public ConcurrentQueue<(string Category, string Message)> Entries { get; }
+
+        public ILogger CreateLogger(string categoryName) => new LogCollector(categoryName, Entries);
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) => Entries.Enqueue((_category, formatter(state, exception)));
+
+        public void Dispose() { }
+    }
+
+    private sealed class RecordCollector : BaseProcessor<LogRecord>
+    {
+        public List<(Exception? Exception, string? ExceptionType)> Records { get; } = [];
+
+        // LogRecord instances are pooled: copy what the assertions need.
+        public override void OnEnd(LogRecord record) => Records.Add((record.Exception,
+            record.Attributes?.FirstOrDefault(a => a.Key == "exception.type").Value as string));
     }
 
     private static string Snapshot(IEnumerable<Activity> activities) => string.Join(" ", activities.SelectMany(a =>

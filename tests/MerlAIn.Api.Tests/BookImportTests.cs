@@ -102,6 +102,34 @@ public class BookImportTests
     }
 
     [Fact]
+    public async Task Import_logs_report_ocr_pages_and_failures()
+    {
+        using var factory = new ApiFactory();
+        factory.Ocr.Read = () => throw new InvalidOperationException("Tesseract n'est pas installé.");
+        var client = await factory.SignedInClientAsync();
+        var id = await UploadAsync(client, Pdfs.Make(PageOne, ""));
+        await WaitForAsync(client, id, "Partial");
+
+        factory.Ocr.Read = () => "Texte reconnu sur la page numérisée.";
+        (await client.PostAsJsonAsync($"/api/v1/books/{id}/retry", new { forceOcr = false })).EnsureSuccessStatusCode();
+        await WaitForAsync(client, id, "Ready");
+
+        var logs = (await client.GetFromJsonAsync<JsonElement>($"/api/v1/books/{id}/logs")).EnumerateArray()
+            .Select(e => (
+                Level: e.GetProperty("level").GetString(),
+                Page: e.GetProperty("pageNumber").ValueKind == JsonValueKind.Null ? (int?)null : e.GetProperty("pageNumber").GetInt32(),
+                Message: e.GetProperty("message").GetString()!))
+            .ToList();
+        Assert.Contains(logs, l => l is { Level: "Error", Page: 2 } && l.Message.Contains("Tesseract"));
+        Assert.Contains(logs, l => l.Message.StartsWith("Nouvel essai demandé", StringComparison.Ordinal));
+        Assert.Contains(logs, l => l is { Level: "Info", Page: 2, Message: "Page lue par OCR." });
+        Assert.DoesNotContain(logs, l => l is { Page: 1 });
+
+        var missing = await client.GetAsync($"/api/v1/books/{Guid.NewGuid()}/logs");
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
     public async Task Failed_pages_can_be_retried_without_redoing_the_others()
     {
         var extractor = new ScriptedExtractor { FailPage = 2 };

@@ -18,20 +18,25 @@ previous machine; what is needed to continue is carried here and in the linked d
     scanned pages and partial-failure reporting.
   - Passages split at heading levels 1 to 3, indexed in Meilisearch with local multilingual
     embeddings, with a manual reindex.
+  - A « Journal des imports » page next to **+** in the library lists each book's import events
+    (OCRed pages, failures with their reason, retries), also served by
+    `GET /api/v1/books/{id}/logs`.
   - Chat through Microsoft Agent Framework and an MCP `search_rules` tool over the imported
     books. The agent splits a question into up to four queries, and the answer lists them.
     Without a model, the retrieved passages are shown.
-  - OpenTelemetry traces and metrics for the agent, model calls and tool; Compose includes a
-    loopback-only Aspire Dashboard for short-term diagnostics
+  - OpenTelemetry traces, metrics and logs for the agent, model calls and tool (each tool call
+    is logged; message and argument content is opt-in); Compose includes a loopback-only Aspire
+    Dashboard for short-term diagnostics
     ([setup and limitations](../README.md#agent-diagnostics)).
   - Conversations live only for the sign-in session.
   - Every capability is an operation under `/api/v1`
     ([writing a client](api/ecrire-un-client.md)).
-- **Verified on 2026-12-31:** on the development host, `dotnet test` passed 58 tests and skipped 3
-  (two S3 contract tests that need a real service, and the Tesseract test, since the host has no
-  Tesseract); the web tests passed (12). The PDF text tests, including the Tesseract one, passed
-  in a Linux container. GitHub Actions runs queued since 2026-12-30 had not run, so CI has not
-  confirmed this code.
+- **Verified on 2026-12-31:** on the development host, `dotnet test` passed 64 tests and skipped 3
+  (two S3 contract tests that need a real service, and the Tesseract test, not configured in the
+  test run); the web tests passed (28). The PDF text tests, including the Tesseract one, passed
+  earlier in a Linux container. GitHub Actions runs queued since 2026-12-30 had not run, so CI has
+  not confirmed this code. A host-run API needs `Import__TesseractPath` (or Tesseract on `PATH`),
+  otherwise every page that needs OCR fails.
 - **Not verified:** a real tablet, the layout at 320, 390, 768 and 1180 px, a deployment on the
   local network, a real scanned book, and the comparison of retrieval options on real French and
   English questions.
@@ -111,7 +116,7 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | Service communication | Dapr is the target, introduced after the first milestone ([ADR 0003](planning/adrs/0003-communications-internes-dapr.md)). |
 | Language and interface | .NET for the agent and backend; React and Vite for the web interface. |
 | Models | Embeddings run locally by default; the remote LLM is configurable. |
-| Agent diagnostics | Aspire Dashboard locally for short-term traces and metrics; OTLP can target another backend through environment variables. Application logs are not exported. |
+| Agent diagnostics | Aspire Dashboard locally for short-term traces, metrics and logs; OTLP can target another backend through environment variables. Conversation content is only captured when `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`. |
 | OCR and images | OCR is part of the first milestone. Image search (by visual description, similar images) comes later. |
 | PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, Tesseract for OCR. As built, OCR runs the Tesseract command-line tool installed in the app image (`fra` and `eng`) rather than the TesseractOCR package first named. Docling is the fallback if tests on the real book or the scanned test document fail. |
 | Passage blocks | Split at heading levels 1 to 3, keeping `h1`, `h2` and `h3` on each indexed passage. Font size stays the fallback when a book has no bookmarks ([ADR 0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)). |
@@ -213,8 +218,8 @@ before card extraction).
   ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)). The backup methodology is a
   topic of its own, outside the first milestone
   ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)).
-- The first book has selectable text. OCR is tested on a generated scanned page, not on a real
-  scanned book.
+- The first book has selectable text. OCR runs only on its artwork pages; no fully scanned book
+  has been tried and the quality of recognised text has not been assessed.
 - The first milestone has no ready-made HTTPS: the tablet needs to trust the certificate of
   the operator's proxy.
 - The [rulebook PRD](product/prd/merlain-rulebook-mvp-prd.md) still says the book is

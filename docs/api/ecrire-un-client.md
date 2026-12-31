@@ -34,6 +34,19 @@ curl -b cookies.txt -H 'Content-Type: application/json' \
 
 `cookies.txt` contient une session valide : ne le partagez pas et supprimez-le après usage.
 
+## Livres et journal d'import
+
+`GET /api/v1/books` donne l'état de chaque livre ; `processedPages` compte les pages traitées, pas
+les pages passées par l'OCR. `POST /api/v1/books/{id}/retry` avec `{"forceOcr": false}` relance les
+seules pages en échec, `true` relit toutes les pages avec l'OCR.
+
+`GET /api/v1/books/{id}/logs` renvoie les événements d'import, du plus ancien au plus récent : `at`
+(UTC), `level` (`Info`, `Warning` ou `Error`), `pageNumber` (`null` quand l'entrée concerne le
+livre) et `message`, en français et destiné à l'affichage : ne l'analysez pas. Sont journalisés le
+démarrage ou la reprise, les pages lues par OCR, les pages en échec avec leur raison, les problèmes
+d'indexation, les nouveaux essais, la réindexation et le bilan. La liste est vide pour un livre
+importé avant l'ajout du journal.
+
 ## Conversations
 
 Elles ne sont pas enregistrées : elles restent dans la mémoire du serveur, liées à la session qui

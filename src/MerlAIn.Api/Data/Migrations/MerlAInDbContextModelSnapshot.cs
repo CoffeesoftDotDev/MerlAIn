@@ -144,6 +144,38 @@ namespace MerlAIn.Api.Data.Migrations
                     b.ToTable("BookPages");
                 });
 
+            modelBuilder.Entity("MerlAIn.Api.Data.ImportLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("PageNumber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.ToTable("ImportLogs");
+                });
+
             modelBuilder.Entity("MerlAIn.Api.Data.LoginSession", b =>
                 {
                     b.Property<string>("TokenHash")
@@ -166,6 +198,15 @@ namespace MerlAIn.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("MerlAIn.Api.Data.BookPage", b =>
+                {
+                    b.HasOne("MerlAIn.Api.Data.Book", null)
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MerlAIn.Api.Data.ImportLog", b =>
                 {
                     b.HasOne("MerlAIn.Api.Data.Book", null)
                         .WithMany()

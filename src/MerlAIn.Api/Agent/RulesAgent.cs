@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
@@ -35,8 +37,20 @@ public static class RulesAgent
         text : une interprétation courte, dans la langue de la question.
         """;
 
-    public static AIAgent Create(IChatClient chatClient, RulesToolGateway gateway)
+    /// <summary>Log category of the tool calls made by the agent.</summary>
+    public const string ToolLogCategory = "MerlAIn.Api.Agent.ToolCalls";
+
+    /// <summary>Log category of tool arguments and results: exported when captured, never written to the console.</summary>
+    public const string ToolContentLogCategory = "MerlAIn.Api.Agent.ToolContent";
+
+    /// <param name="captureContent">
+    /// Adds messages, tool arguments and results to spans and logs. Off by default: they come from the conversation.
+    /// </param>
+    public static AIAgent Create(
+        IChatClient chatClient, RulesToolGateway gateway, ILoggerFactory loggers, bool captureContent = false)
     {
+        var toolLogger = loggers.CreateLogger(ToolLogCategory);
+        var contentLogger = captureContent ? loggers.CreateLogger(ToolContentLogCategory) : null;
         var search = AIFunctionFactory.Create(
             ([Description("Une requête courte par intention, dans la langue du livre (4 au maximum).")] string[] queries,
                 CancellationToken ct) => gateway.SearchAsync(queries, ct),
@@ -44,7 +58,7 @@ public static class RulesAgent
             RulesToolGateway.ToolDescription);
         // Failing calls count as rounds: the loop ends at the limit instead of throwing after a few errors.
         var instrumentedClient = chatClient.AsBuilder()
-            .UseOpenTelemetry(sourceName: TelemetrySourceName, configure: telemetry => telemetry.EnableSensitiveData = false)
+            .UseOpenTelemetry(sourceName: TelemetrySourceName, configure: telemetry => telemetry.EnableSensitiveData = captureContent)
             .Build();
         var loop = new FunctionInvokingChatClient(instrumentedClient)
         {
@@ -53,7 +67,49 @@ public static class RulesAgent
         };
         return new ChatClientAgent(loop, instructions: Instructions, name: "grimoire", tools: [search])
             .AsBuilder()
-            .UseOpenTelemetry(sourceName: TelemetrySourceName, configure: telemetry => telemetry.EnableSensitiveData = false)
+            .UseOpenTelemetry(sourceName: TelemetrySourceName, configure: telemetry => telemetry.EnableSensitiveData = captureContent)
+            .Use((_, context, next, ct) => LogToolCallAsync(toolLogger, contentLogger, context, next, ct))
             .Build();
+    }
+
+    private static async ValueTask<object?> LogToolCallAsync(
+        ILogger logger,
+        ILogger? contentLogger,
+        FunctionInvocationContext context,
+        Func<FunctionInvocationContext, CancellationToken, ValueTask<object?>> next,
+        CancellationToken ct)
+    {
+        var tool = context.Function.Name;
+        var callId = context.CallContent.CallId;
+        var round = context.Iteration + 1;
+        var queries = context.Arguments.TryGetValue("queries", out var value) ? value switch
+        {
+            JsonElement { ValueKind: JsonValueKind.Array } array => array.GetArrayLength(),
+            ICollection<string> list => list.Count,
+            _ => 0,
+        } : 0;
+        contentLogger?.LogInformation("Tool {ToolName} (call {CallId}) arguments: {Arguments}",
+            tool, callId, JsonSerializer.Serialize(context.Arguments.ToDictionary(), AIJsonUtilities.DefaultOptions));
+
+        var started = Stopwatch.GetTimestamp();
+        try
+        {
+            var result = await next(context, ct);
+            var text = result?.ToString() ?? "";
+            var outcome = text.StartsWith(RulesToolGateway.FailurePrefix, StringComparison.Ordinal) ? "failed"
+                : text == RulesToolGateway.NoEvidence ? "no_evidence" : "ok";
+            logger.LogInformation(
+                "Tool {ToolName} (call {CallId}, round {Round}, {QueryCount} queries) {Outcome} in {DurationMs:F0} ms.",
+                tool, callId, round, queries, outcome, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            contentLogger?.LogInformation("Tool {ToolName} (call {CallId}) result: {Result}", tool, callId, text);
+            return result;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError("Tool {ToolName} (call {CallId}, round {Round}) threw {ErrorType} after {DurationMs:F0} ms.",
+                tool, callId, round, ex.GetType().Name, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            contentLogger?.LogError(ex, "Tool {ToolName} (call {CallId}) error details.", tool, callId);
+            throw;
+        }
     }
 }
