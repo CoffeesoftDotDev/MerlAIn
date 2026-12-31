@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.Json;
+using MerlAIn.Api.Telemetry;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
@@ -9,7 +10,8 @@ namespace MerlAIn.Api.Agent;
 /// <summary>Builds the Agent Framework agent that answers the conversations (issues #21 and #24).</summary>
 public static class RulesAgent
 {
-    public const string TelemetrySourceName = "MerlAIn.Agent";
+    /// <summary>The agent's source and meter carry the name of its service.</summary>
+    public const string TelemetrySourceName = TelemetryServices.AgentChat;
 
     /// <summary>Tool rounds allowed in one turn before the agent is stopped.</summary>
     public const int MaxToolRounds = 4;
