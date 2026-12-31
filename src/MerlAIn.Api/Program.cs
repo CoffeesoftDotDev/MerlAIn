@@ -55,7 +55,6 @@ if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
 
 services.Configure<AuthOptions>(configuration.GetSection("Auth"));
 services.Configure<StorageOptions>(configuration.GetSection("Storage"));
-services.Configure<ImportOptions>(configuration.GetSection("Import"));
 services.Configure<SearchOptions>(configuration.GetSection("Search"));
 services.AddOptions<ModelOptions>()
     .Bind(configuration.GetSection("Model"))
@@ -101,9 +100,7 @@ services.AddSingleton<IOcrEngine, TesseractOcrEngine>();
 #pragma warning restore CA1416
 services.AddSingleton<IPageTextExtractor, PdfPageExtractor>();
 
-services.AddSingleton<BookImportQueue>();
-services.AddScoped<BookImporter>();
-services.AddHostedService<BookImportWorker>();
+services.AddBookImport(configuration, ImportRole.Api);
 
 // Search and answers.
 services.AddHttpClient(MeilisearchSectionSearch.HttpClientName, (provider, client) =>

@@ -125,7 +125,7 @@ public static class BookEndpoints
             .Produces<IReadOnlyList<ImportLogDto>>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        books.MapPost("/{id:guid}/retry", async (Guid id, RetryRequest request, MerlAInDbContext db, BookImportQueue queue, BookImporter importer, CancellationToken ct) =>
+        books.MapPost("/{id:guid}/retry", async (Guid id, RetryRequest request, MerlAInDbContext db, IBookImportQueue queue, IOptions<ImportOptions> options, TimeProvider clock, BookImporter importer, CancellationToken ct) =>
         {
             var book = await db.Books.FindAsync([id], ct);
             if (book is null)
@@ -145,12 +145,14 @@ public static class BookEndpoints
             book.ForceOcr = request.ForceOcr;
             book.Status = BookStatus.Queued;
             book.Error = null;
+            book.LeaseOwner = null;
+            book.LeaseExpiresAt = clock.GetUtcNow().UtcDateTime.AddSeconds(options.Value.RequeueAfterSeconds);
             book.ProcessedPages = await pages.CountAsync(p => !p.Outdated, ct);
             importer.Log(id, ImportLogLevel.Info, request.ForceOcr
                 ? "Nouvel essai demandé : toutes les pages, avec OCR forcé."
                 : "Nouvel essai demandé : pages en échec.");
             await db.SaveChangesAsync(ct);
-            queue.Enqueue(id);
+            await HandOverAsync(queue, id);
             return Results.Ok(BookDto.From(book));
         })
             .WithName("retryBookImport").WithSummary("Imports failed pages again, or every page with forced OCR.")
@@ -221,7 +223,7 @@ public static class BookEndpoints
         HttpContext http,
         MerlAInDbContext db,
         IBookFileStore files,
-        BookImportQueue queue,
+        IBookImportQueue queue,
         IOptions<ImportOptions> options,
         TimeProvider clock,
         ILoggerFactory loggers,
@@ -305,6 +307,7 @@ public static class BookEndpoints
                 ForceOcr = bool.TryParse(form["forceOcr"], out var force) && force,
                 CreatedAt = clock.GetUtcNow().UtcDateTime,
             };
+            book.LeaseExpiresAt = book.CreatedAt.AddSeconds(options.Value.RequeueAfterSeconds);
 
             try
             {
@@ -333,7 +336,7 @@ public static class BookEndpoints
                 return Duplicate(other);
             }
 
-            queue.Enqueue(book.Id);
+            await HandOverAsync(queue, book.Id);
             return Results.Created($"/api/v1/books/{book.Id}", BookDto.From(book));
         }
         finally
@@ -341,6 +344,12 @@ public static class BookEndpoints
             File.Delete(path);
         }
     }
+
+    /// <summary>
+    /// The book is saved: it is handed over even when the client has left. A failed hand-over is not an error for
+    /// the request, because the sweeper hands the book over again once its grace period is over.
+    /// </summary>
+    private static ValueTask<bool> HandOverAsync(IBookImportQueue queue, Guid bookId) => queue.TryEnqueueAsync(bookId, CancellationToken.None);
 
     private static IResult Duplicate(Book existing) => Results.Problem(
         $"Ce fichier a déjà été importé : « {existing.Title} ».",
