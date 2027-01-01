@@ -10,17 +10,37 @@
   color: var(--color-foreground-primary);
 }
 
-.language-switcher {
+.language-flags {
   display: flex;
-  justify-content: center;
-  gap: 1.5rem;
+  align-items: center;
+  gap: 0.125rem;
 }
 
-.language-switcher a {
-  color: inherit;
-  text-decoration: underline;
+.language-flags a,
+.language-flags span {
+  display: inline-flex;
+  padding: 0.125rem;
+  border: 2px solid transparent;
+  border-radius: 0.25rem;
 }
 
-.language-switcher span {
-  font-weight: 700;
+/* The ring marks the current language, so it does not rely on colour alone. */
+.language-flags span {
+  border-color: var(--color-brand-primary);
+}
+
+.language-flags a:hover {
+  background: var(--color-background-hover);
+  border-color: var(--color-background-border);
+}
+
+.language-flags a:focus-visible {
+  outline: 2px solid var(--color-brand-content);
+  outline-offset: 2px;
+}
+
+/* The grey edge keeps the white stripe visible on a light page. */
+.language-flags img {
+  display: block;
+  box-shadow: 0 0 0 1px var(--color-background-border);
 }

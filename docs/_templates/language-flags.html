@@ -1,0 +1,14 @@
+{# A page has the same path in every language, so the links are relative and work under any
+   repository subpath. #}
+{%- set primary = languages[0][0] %}
+{%- set to_root = "../" * pagename.count("/") + ("" if language == primary else "../") %}
+<nav class="language-flags" aria-label="Language / Langue">
+{%- for code, name in languages %}
+{%- set flag = pathto("_static/flags-" ~ code ~ ".svg", 1) %}
+{%- if code == language %}
+  <span aria-current="true" lang="{{ code }}" title="{{ name }}"><img src="{{ flag }}" alt="{{ name }}" width="24" height="16"></span>
+{%- else %}
+  <a href="{{ to_root }}{{ '' if code == primary else code ~ '/' }}{{ pagename }}.html" hreflang="{{ code }}" lang="{{ code }}" title="{{ name }}"><img src="{{ flag }}" alt="{{ name }}" width="24" height="16"></a>
+{%- endif %}
+{%- endfor %}
+</nav>

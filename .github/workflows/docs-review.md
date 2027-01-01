@@ -81,6 +81,9 @@ API reference, languages). Do not report the following, or checker messages caus
 - The site is always published in English (root) and French (`/fr/`), diagrams included. Project
   records are not translated: they are copied unchanged into `docs/_i18n/fr/`, and a record that
   differs between the two trees is a finding.
+- The language switcher is two small flags next to the page icons at the top right
+  (`_templates/language-flags.html`), not the announcement banner. `check_site.py` therefore
+  reports a missing `announcement` option and `_templates/page.html` switcher.
 - The home page has a banner and the module cards, not feature cards, and pages keep a `#` heading
   next to the frontmatter title.
 - The records indexed by `records.md`, `core/records.md` and `grimoire/records.md` are kept as

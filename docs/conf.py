@@ -44,8 +44,6 @@ html_context = {"languages": [("en", "English"), ("fr", "Français")]}
 html_additional_pages = {"api-reference": "api-reference.html"}
 html_theme_options = {
     "navigation_with_keys": True,
-    # Replaced by _templates/page.html with the language switcher.
-    "announcement": "language-switcher",
     # A literal URL, so tools that read conf.py without running it can see the edit links.
     "source_repository": "https://github.com/CoffeesoftDotDev/MerlAIn/",
     "source_branch": "main",

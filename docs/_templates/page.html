@@ -1,17 +1,9 @@
-{# Language switcher on every page. A page has the same path in every language, so the
-   links are relative and work under any repository subpath. #}
+{# Language flags next to the page icons at the top right. Furo has no block inside that bar, so
+   they are inserted into the rendered body; check_links.py reports a page left without them. #}
 {% extends "!page.html" %}
 
-{% block announcement %}
-<nav class="language-switcher" aria-label="Language / Langue">
-{%- set primary = languages[0][0] %}
-{%- set to_root = "../" * pagename.count("/") + ("" if language == primary else "../") %}
-{%- for code, name in languages %}
-{%- if code == language %}
-  <span aria-current="true" lang="{{ code }}">{{ name }}</span>
-{%- else %}
-  <a href="{{ to_root }}{{ '' if code == primary else code ~ '/' }}{{ pagename }}.html" hreflang="{{ code }}" lang="{{ code }}">{{ name }}</a>
-{%- endif %}
-{%- endfor %}
-</nav>
-{% endblock announcement %}
+{% block body -%}
+{%- set flags %}{% include "language-flags.html" %}{% endset %}
+{%- set bar = '<div class="content-icon-container">' %}
+{{- super() | replace(bar, bar ~ flags, 1) }}
+{%- endblock body %}
