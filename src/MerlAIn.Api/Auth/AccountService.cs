@@ -8,9 +8,6 @@ using Microsoft.Extensions.Options;
 
 namespace MerlAIn.Api.Auth;
 
-/// <summary>The account behind a live session, with the session's key and expiry.</summary>
-public sealed record SessionAccount(Account Account, string TokenHash, DateTime ExpiresAt);
-
 /// <summary>The single local account and its server-side sessions (ADR 0002).</summary>
 public sealed class AccountService(MerlAInDbContext db, IOptions<AuthOptions> options, TimeProvider clock)
 {
@@ -96,13 +93,13 @@ public sealed class AccountService(MerlAInDbContext db, IOptions<AuthOptions> op
         return token;
     }
 
-    public async Task<SessionAccount?> FindBySessionAsync(string token, CancellationToken ct = default)
+    public async Task<Account?> FindBySessionAsync(string token, CancellationToken ct = default)
     {
         var hash = HashToken(token);
         var now = clock.GetUtcNow().UtcDateTime;
         return await db.Sessions
             .Where(s => s.TokenHash == hash && s.ExpiresAt > now)
-            .Join(db.Accounts, s => s.AccountId, a => a.Id, (s, a) => new SessionAccount(a, s.TokenHash, s.ExpiresAt))
+            .Join(db.Accounts, s => s.AccountId, a => a.Id, (s, a) => a)
             .FirstOrDefaultAsync(ct);
     }
 

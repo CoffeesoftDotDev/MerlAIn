@@ -27,8 +27,8 @@ With no model configured, or when it fails, Grimoire still shows the matching pa
 Scanned pages are read on your machine with Tesseract (French and English).
 :::
 
-:::{grid-item-card} Conversations are not saved
-They stay in server memory and disappear at sign-out, session expiry or restart. A configured
+:::{grid-item-card} Conversations kept 30 days
+They are stored encrypted per account and removed 30 days after their last exchange. A configured
 remote model still receives your questions and the retrieved passages.
 :::
 ::::

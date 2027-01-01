@@ -56,10 +56,10 @@ importé avant l'ajout du journal.
 
 ## Conversations
 
-Elles ne sont pas enregistrées : elles restent dans la mémoire du serveur, liées à la session qui
-les a créées. Une autre session, même du même compte, ne les voit pas. Elles disparaissent à la
-déconnexion, à l'expiration de la session ou au redémarrage du serveur : `GET`/`POST` sur un fil
-disparu répond `404`, un client doit alors relire la liste ou créer un fil.
+Elles appartiennent au compte, sont enregistrées chiffrées et se retrouvent depuis toute session de
+ce compte, y compris après un redémarrage. Une conversation est supprimée 30 jours après son
+dernier échange : `GET`/`POST` sur un fil expiré, ou sur celui d'un autre compte, répond `404` ; un
+client doit alors relire la liste ou créer un fil.
 
 ## Recherche guidée par l'agent
 

@@ -29,10 +29,9 @@ correspondants et le PDF.
 Les pages scannées sont lues sur votre machine avec Tesseract (français et anglais).
 :::
 
-:::{grid-item-card} Les conversations ne sont pas enregistrées
-Elles restent dans la mémoire du serveur et disparaissent à la déconnexion, à l'expiration de la
-session ou au redémarrage. Un modèle distant configuré reçoit tout de même vos questions et les
-passages récupérés.
+:::{grid-item-card} Des conversations gardées 30 jours
+Elles sont enregistrées chiffrées, par compte, et supprimées 30 jours après leur dernier échange.
+Un modèle distant configuré reçoit tout de même vos questions et les passages récupérés.
 :::
 ::::
 

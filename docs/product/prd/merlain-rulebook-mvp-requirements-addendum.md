@@ -133,7 +133,7 @@ Les ADR 0001 à 0005 sont **acceptés** depuis le 2026-12-30, les ADR 0006 à 00
 | 7 | Déploiement, secrets et sauvegarde | [0004](../../planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) (sauvegarde) | Sauvegarde acceptée : à la charge de l'hôte, sans outil ni procédure ; méthodologie à traiter plus tard, hors jalon 1 ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)). Déploiement : Docker Compose demandé (LOC-18) ; gestion des secrets sans ADR | L'import de données réelles et le déploiement du premier jalon |
 | 8 | Communications internes | [0003](../../planning/adrs/0003-communications-internes-dapr.md) | Accepté : Dapr comme cible, introduit après le premier jalon | Les fondations du parcours campagne |
 | 9 | API et clients (web, CLI, MCP) | [0005](../../planning/adrs/0005-api-first.md) | Accepté : toute capacité est une opération de l'API HTTP, décrite par un contrat OpenAPI | Une CLI ou un MCP ciblé |
-| 10 | Conservation des conversations | [0006](../../planning/adrs/0006-conversations-limitees-a-la-session.md) | Accepté : en mémoire, le temps de la session de connexion | — |
+| 10 | Conservation des conversations | [0006](../../planning/adrs/0006-conversations-limitees-a-la-session.md) | Remplacé le 2027-01-01 par [0012](../../planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md) (accepté) : 30 jours, chiffrées par utilisateur. Mis en œuvre le 2027-01-01 (FR-GRM-017) | — |
 
 Redis (cache et publication/abonnement) reste une piste : sans lui, les imports et leur suivi
 continueraient en mode dégradé, sans cache ni notifications en temps réel. GraphRAG n'a pas

@@ -29,10 +29,10 @@ flowchart LR
 
 | Store | Holds for Grimoire |
 | --- | --- |
-| PostgreSQL | Books, page text, import logs |
+| PostgreSQL | Books, page text, import logs, and conversations kept 30 days, encrypted per account ([ADR 0012](../planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md)) |
 | Meilisearch | Searchable passages and their headings, reached through the search service (or directly with `Search__Transport=InProcess`) |
 | S3 storage (Garage by default) | Original PDF files |
-| Server memory | Conversations, until sign-out, expiry or restart ([ADR 0006](../planning/adrs/0006-conversations-limitees-a-la-session.md)) |
+| `app_keys` volume | Data Protection keys that decrypt the conversations; only the app reads them |
 
 ## Importing a book
 
@@ -130,7 +130,7 @@ MCP server linked in memory ([ADR 0007](../planning/adrs/0007-retrieval-agentiqu
 | `src/MerlAIn.Api/Books/` | Upload, import queue (in process or Dapr), import worker, lease and sweeper, text extraction, OCR, headings, chunking, file storage |
 | `src/MerlAIn.Api/Search/` | Meilisearch client, multi-query search, `/search`, replay, and the search service: its routes, the Dapr client that calls them and the choice between the two |
 | `src/MerlAIn.Api/Agent/` | Agent instructions, model client, MCP tool gateway, telemetry filters |
-| `src/MerlAIn.Api/Answers/` | Conversations (in memory) and answer assembly |
+| `src/MerlAIn.Api/Answers/` | Conversations (encrypted, purged after 30 days) and answer assembly |
 | `web/src/` | Chat, library, import log and PDF page viewer |
 
 Sign-in, the data context and telemetry export are in the

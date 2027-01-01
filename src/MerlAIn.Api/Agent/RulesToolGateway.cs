@@ -165,7 +165,7 @@ public sealed class RulesToolGateway(IServiceScopeFactory scopes, ILoggerFactory
 
     /// <summary>
     /// Numbers the passages for the model and logs the references, never the passage text.
-    /// Queries derive from the GM's question, which is never persisted, so they are logged at Debug only.
+    /// Queries derive from the GM's question, stored only encrypted, so they are logged at Debug only.
     /// </summary>
     private string Describe(string asked, ToolPassages found, RulesTurn? turn)
     {

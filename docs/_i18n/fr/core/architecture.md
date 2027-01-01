@@ -40,7 +40,7 @@ worker appellent eux-mêmes Meilisearch et le service de recherche ne s'exécute
 
 | Service | Contient | Utilisé par |
 | --- | --- | --- |
-| PostgreSQL | Compte et sessions ; livres, texte des pages et journaux d'import | Core et Grimoire |
+| PostgreSQL | Compte et sessions ; livres, texte des pages, journaux d'import et conversations (chiffrées avec les clés du volume `app_keys`, [ADR 0012](../planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md)) | Core et Grimoire |
 | Stockage S3 (Garage par défaut) | Fichiers PDF d'origine | Grimoire, avec les paramètres de stockage de la plateforme ([ADR 0001](../planning/adrs/0001-stockage-objet-s3.md)) |
 | Meilisearch | Passages interrogeables | Grimoire, par le service de recherche |
 | Service de recherche | Rien : c'est le seul processus qui appelle Meilisearch, pour l'API et le worker d'import, via l'invocation de service de Dapr | Recherches et imports du Grimoire ([ADR 0011](../planning/adrs/0011-service-de-recherche-invocation-dapr.md)) |

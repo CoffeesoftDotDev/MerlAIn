@@ -35,6 +35,8 @@ RUN sed -i \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=api-build --chown=app:app /out/ /app/
 COPY --from=web-build --chown=app:app /src/web/dist/ /app/wwwroot/
+# Data Protection key ring of the conversations: a volume mounted here takes this owner when it is first created.
+RUN mkdir /keys && chown app:app /keys
 ENV ASPNETCORE_HTTP_PORTS=8080
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080

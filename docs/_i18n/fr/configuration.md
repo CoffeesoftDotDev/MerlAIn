@@ -229,7 +229,8 @@ port est publié, ou utilisez HTTPS.
 
 | Volume | Module | Contenu |
 | --- | --- | --- |
-| `postgres_data` | Core et Grimoire | Comptes, sessions, livres, texte des pages et journaux d'import |
+| `postgres_data` | Core et Grimoire | Comptes, sessions, livres, texte des pages, journaux d'import et conversations (chiffrées, conservées 30 jours) |
+| `app_keys` | Grimoire | Clés qui déchiffrent les conversations ; seule l'application monte ce volume |
 | `meilisearch_data` | Grimoire | Index de recherche |
 | `garage_metadata` | Core | Métadonnées de Garage et index des objets |
 | `garage_data` | Core | Fichiers stockés : aujourd'hui, les PDF d'origine du Grimoire |
@@ -238,4 +239,10 @@ port est publié, ou utilisez HTTPS.
 
 `docker compose down` conserve ces volumes ; `docker compose down -v` les supprime. Aucune procédure
 de sauvegarde ou de restauration n'est fournie : les sauvegardes incombent à l'opérateur de l'hôte
-([ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)).
+([ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)). Sauvegardez `app_keys` avec
+la base : sans les clés, les conversations restaurées sont illisibles.
+
+L'application chiffre chaque conversation avec ASP.NET Core Data Protection, par compte
+([ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md)). Hors Compose,
+définissez `DataProtection__KeysDirectory` pour garder les clés dans le dossier de votre choix ;
+sinon, l'emplacement par défaut d'ASP.NET Core est utilisé.

@@ -39,7 +39,7 @@ internal static class OpenApiMetadata
             new() { Name = ApiTags.Status, Description = "Optional capabilities and the liveness probe." },
             new() { Name = ApiTags.Books, Description = "Upload PDF rulebooks, follow and retry their import, download them." },
             new() { Name = ApiTags.Search, Description = "Cited passages from the imported books." },
-            new() { Name = ApiTags.Conversations, Description = "Questions and cited answers, kept for the current session." },
+            new() { Name = ApiTags.Conversations, Description = "Questions and cited answers, kept 30 days after the last exchange." },
         };
         document.Extensions ??= new Dictionary<string, IOpenApiExtension>();
         document.Extensions["x-tagGroups"] = new JsonNodeExtension(new JsonArray(

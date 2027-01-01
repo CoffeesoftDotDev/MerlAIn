@@ -40,7 +40,7 @@ call Meilisearch themselves and the search service does not run.
 
 | Service | Holds | Used by |
 | --- | --- | --- |
-| PostgreSQL | Account and sessions; books, page text and import logs | Core and Grimoire |
+| PostgreSQL | Account and sessions; books, page text, import logs and conversations (encrypted with keys in the `app_keys` volume, [ADR 0012](../planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md)) | Core and Grimoire |
 | S3 storage (Garage by default) | Original PDF files | Grimoire, with the storage settings of the platform ([ADR 0001](../planning/adrs/0001-stockage-objet-s3.md)) |
 | Meilisearch | Searchable passages | Grimoire, through the search service |
 | Search service | Nothing: it is the only process that calls Meilisearch, for the API and the import worker, through Dapr service invocation | Grimoire searches and imports ([ADR 0011](../planning/adrs/0011-service-de-recherche-invocation-dapr.md)) |
