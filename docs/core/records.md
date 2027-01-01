@@ -27,4 +27,5 @@ binding; the PRD is a draft, not approved scope.
 /planning/adrs/0004-sauvegarde-a-la-charge-de-lhote
 /planning/adrs/0005-api-first
 /planning/adrs/0009-noms-stables-des-services-observabilite
+/planning/adrs/0010-worker-import-pub-sub-dapr
 ```

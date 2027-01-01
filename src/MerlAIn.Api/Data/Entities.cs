@@ -51,6 +51,14 @@ public sealed class Book
     /// <summary>Set when search indexing failed; the user restarts it manually.</summary>
     public string? IndexError { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>The importer that holds the book; null while nobody does (waiting, or released at a stop).</summary>
+    public string? LeaseOwner { get; set; }
+
+    /// <summary>
+    /// Until when the holder keeps the book. While nobody holds it, the time before which the sweeper leaves it alone.
+    /// </summary>
+    public DateTime? LeaseExpiresAt { get; set; }
 }
 
 /// <summary>Severity of an import log entry.</summary>

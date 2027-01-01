@@ -15,6 +15,8 @@ Settings belong to [MerlAIn Core](core/index.md) or to [MerlAIn Grimoire](grimoi
 | `POSTGRES_USER`, `POSTGRES_DB` | Core | `merlain` | Database user and name |
 | `POSTGRES_PASSWORD` | Core | required | Database password |
 | `MEILI_MASTER_KEY` | Grimoire | required | Meilisearch key, 16 characters or more |
+| `VALKEY_PASSWORD` | Core | required | Password of the Valkey broker that carries the import requests; the broker and the Dapr sidecars read it. An `.env` written before the import worker existed must gain it |
+| `IMPORT_QUEUE` | Core | `Dapr` | `InProcess` makes the app import the books itself, with no broker, sidecar or worker ([Import worker](#running-without-dapr)) |
 | `MERLAIN_BIND` | Core | `127.0.0.1` | Host interface the app port is published on |
 | `MERLAIN_PORT` | Core | `5080` | Published app port |
 | `MERLAIN_TRUSTED_PROXIES` | Core | empty | Proxy IPs or CIDR ranges whose `X-Forwarded-*` headers are trusted |
@@ -24,7 +26,7 @@ Settings belong to [MerlAIn Core](core/index.md) or to [MerlAIn Grimoire](grimoi
 | `GARAGE_DEFAULT_BUCKET` | Core | `merlain` | Bucket created by the bundled Garage node |
 | `NPM_REGISTRY`, `NUGET_SOURCE` | Core | public feeds | Package mirrors used while building the image |
 | `ASPIRE_DASHBOARD_PORT` | Core | `18888` | Published dashboard port |
-| `COMPOSE_PROFILES` | Core | empty | `dashboard` starts the Aspire Dashboard with the stack |
+| `COMPOSE_PROFILES` | Core | empty | `dashboard` starts the Aspire Dashboard and `workers` the second import worker with the stack (comma-separated) |
 | `OTEL_*` | Core | Aspire | Telemetry export, see [Observability](observability.md) |
 
 ## Remote model
@@ -44,11 +46,74 @@ The model receives your questions and the retrieved book excerpts. One agent tur
 `Model__TurnTimeoutSeconds` (120 by default); past it, the passages are shown without
 interpretation.
 
+## Import worker
+
+Used by MerlAIn Grimoire. The app stores an uploaded PDF and publishes the book's id; the
+`import-worker` service, the app's image started with `--import-worker`, imports the book. The
+request travels through a [Dapr](https://dapr.io) pub/sub component backed by the `valkey` broker,
+and each of the two services has its own Dapr sidecar (`app-dapr`, `import-worker-dapr`). Nothing
+of this is published on the host. A book is imported by one worker at a time: it holds a lease in
+the database, renewed while the worker is alive, and a sweeper hands back the books whose request
+was lost or whose worker died. The worker serves only `/health`, runs no migration and has no
+sign-in. The design is in [ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md) (in French).
+
+The app and the workers use one image: after changing the code, rebuild them together with
+`docker compose up --build -d app import-worker` (and `import-worker-2` if you use it).
+
+### Several workers
+
+`docker compose --profile workers up -d` (or `COMPOSE_PROFILES=workers`) adds a second worker,
+`import-worker-2`, with its own sidecar. Both sidecars use the same Dapr app id, so the broker
+shares the requests between the two workers, and the lease lets only one of them import a given book.
+For a third worker, copy the `import-worker-2` and `import-worker-2-dapr` services in
+`compose.yaml` under new names, and give the copy its own `Import__WorkerInstance`, its own sidecar
+in `Dapr__GrpcEndpoint` and `depends_on`. Do not use `--scale`: each worker needs a sidecar and an
+instance name of its own.
+
+### Running without Dapr
+
+Set `IMPORT_QUEUE=InProcess` in `.env`, then start only the app:
+
+```sh
+docker compose up -d app
+```
+
+The app then imports the books itself, one at a time, and resumes the unfinished ones when it
+starts, as it did before the worker existed. No broker, sidecar or worker starts, although
+`VALKEY_PASSWORD` must still be set because Compose reads the whole file. Stop them if they were
+already running: `docker compose stop import-worker import-worker-dapr app-dapr valkey`, plus
+`import-worker-2 import-worker-2-dapr` if you started the second worker. A run of the API on the
+host imports in-process unless `Import__Queue` says `Dapr`. To go back, remove the line and run
+`docker compose up -d`.
+
+### Settings
+
+None of these is passed through by `compose.yaml` except `Import__Queue`, `Import__WorkerInstance`
+and `Dapr__GrpcEndpoint`. An *importer* is whatever runs the imports: a worker, or the app when it
+imports in-process. For the other settings, see [Application settings](#application-settings).
+
+| Setting | Applies to | Default | Purpose |
+| --- | --- | --- | --- |
+| `Import__Queue` | app, workers | `InProcess` (Compose: `Dapr`) | Where import requests travel: `InProcess` or `Dapr`. A worker needs `Dapr` |
+| `Import__LeaseSeconds` | importers | `120` | How long an importer keeps a book without renewing its lease; it renews three times per period. 3 or more |
+| `Import__RequeueAfterSeconds` | app, importers | `300` | How long a book that nobody holds waits before the sweeper hands it back; also the lease given to a book at upload and retry |
+| `Import__SweepIntervalSeconds` | importers | `30` | Time between two sweeps for books whose request was lost |
+| `Import__WorkerInstance` | workers | empty | Tells the replicas apart: lease owner and telemetry instance id (`MerlAIn.Worker.Import-<value>`). Distinct for every worker, at most 64 characters; `2` for `import-worker-2` |
+| `Dapr__GrpcEndpoint` | app, workers | `http://localhost:50001` | gRPC address of the container's sidecar, an `http://` or `https://` URL. Compose sets it to the sidecar of each service |
+| `Dapr__PubSubName` | app, workers | `pubsub` | Name of the pub/sub component, defined in `infra/dapr/components/pubsub.yaml` |
+| `Dapr__ImportTopic` | app, workers | `book.import.requested` | Topic of the import requests, the same on both sides |
+| `Dapr__PublishTimeoutSeconds` | app, workers | `5` | Time allowed to hand a request to the broker. A failed publish never fails an upload |
+| `Dapr__ResubscribeDelaySeconds` | workers | `3` | Wait before subscribing again when the subscription is lost; the worker's `/health` answers 503 until a subscription has held that long |
+
 ## Application settings
 
-The API also reads standard ASP.NET configuration, using `__` for nesting. These settings are not
-passed through by `compose.yaml`: add them to the `app` service (for instance with a
-`compose.override.yaml`) or set them when you run the API on the host.
+The API and the import worker also read standard ASP.NET configuration, using `__` for nesting.
+These settings are not passed through by `compose.yaml`: add them to the service they apply to (for
+instance with a `compose.override.yaml`) or set them when you run the API on the host.
+`Import__MaxFileMegabytes` is read by the app; the OCR settings (`Import__TesseractPath`,
+`Import__OcrLanguages`, `Import__OcrDpi`, `Import__PageTimeoutSeconds`) by whatever imports the
+books, so by the import workers. The lease, sweep and `Dapr__*` settings are in
+[Import worker](#settings).
 
 | Setting | Module | Default | Purpose |
 | --- | --- | --- | --- |
@@ -75,8 +140,8 @@ Set `MERLAIN_S3_ENDPOINT`, `MERLAIN_S3_REGION`, `MERLAIN_S3_BUCKET`, `MERLAIN_S3
 ## Reverse proxy and HTTPS
 
 The app is published on `127.0.0.1` only, as is the optional Aspire Dashboard; PostgreSQL,
-Meilisearch and Garage are not published. To reach MerlAIn from a tablet, put an HTTPS reverse proxy
-in front of the app:
+Meilisearch, Garage, the Valkey broker, the Dapr sidecars and the import workers are not published.
+To reach MerlAIn from a tablet, put an HTTPS reverse proxy in front of the app:
 
 - Same host: keep the loopback bind and set `MERLAIN_TRUSTED_PROXIES` to the proxy's address as the
   app sees it. With Docker's bridge network, this is usually the Compose network gateway rather than
@@ -97,6 +162,7 @@ Compose, set `Auth__PublishedAddress` to the host address the port is published 
 | `garage_metadata` | Core | Garage metadata and object index |
 | `garage_data` | Core | Stored files: today, Grimoire's original PDFs |
 | `garage_snapshots` | Core | Garage metadata snapshots |
+| `valkey_data` | Core | Import requests waiting in the broker; if they are lost, the sweeper hands the unfinished books back |
 
 `docker compose down` keeps these volumes; `docker compose down -v` deletes them. No backup or
 restore procedure is provided: the host operator owns backups

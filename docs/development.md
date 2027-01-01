@@ -25,7 +25,8 @@ npm run dev
 ```
 
 Vite proxies `/api` and `/health` to `http://127.0.0.1:5080`, so the interface reloads as you edit.
-To change the API, rebuild it with `docker compose up --build -d app`.
+To change the API, rebuild it with `docker compose up --build -d app import-worker`: the app and
+the import worker share one image, so rebuilding only `app` leaves the worker on the old code.
 
 To run the API directly on the host, give it reachable PostgreSQL, Meilisearch and S3 services (the
 Compose file publishes none of them, so use an override or your own), then set
@@ -40,6 +41,12 @@ dotnet run --project src/MerlAIn.Api --no-launch-profile
 
 `--no-launch-profile` matters: the launch profile would replace your URL with port 5253. On an
 empty database, create the account first by adding `-- --admin-setup --username mj`.
+
+On the host, the API imports the books inside its own process (`Import__Queue` is `InProcess` by
+default), so it needs no broker, Dapr sidecar or worker. A worker on the host (`--import-worker`,
+with `Import__Queue=Dapr`) needs a broker and a sidecar of its own, reached through
+`Dapr__GrpcEndpoint`; the Compose stack provides both, see
+[Import worker](configuration.md#import-worker).
 
 For interface work only, `npm run dev:demo` serves fake data without any backend.
 
@@ -56,13 +63,41 @@ npm run build
 ```
 
 API tests use a temporary SQLite database and in-memory fakes, so they need no services. The OCR
-test is skipped without Tesseract, and the S3 contract tests run only when their environment
-variables are set. GitHub Actions runs these checks on pushes and pull requests.
+test is skipped without Tesseract, and the S3 contract tests and the Dapr sidecar test run only when
+their environment variables are set. GitHub Actions runs these checks on pushes and pull requests.
+
+The Dapr sidecar test (`ImportDaprSidecarTests`) publishes an import request through a real
+sidecar and broker and checks that the subscription receives it once, with its body and trace. It
+runs when `MERLAIN_DAPR_TEST_GRPC_ENDPOINT` is the gRPC address of a sidecar that loads a pub/sub
+component named `pubsub` (`MERLAIN_DAPR_TEST_PUBSUB` names another). The components of the Compose
+stack do, with a broker reachable as `valkey` and its password in the sidecar's environment. From
+the repository root, with a throwaway password:
+
+```sh
+docker network create dapr-test
+docker run -d --name dapr-test-valkey --network dapr-test --network-alias valkey \
+  valkey/valkey:8.1.13-alpine valkey-server --requirepass change-me
+docker run -d --name dapr-test-sidecar --network dapr-test -p 127.0.0.1:15050:50001 \
+  -e VALKEY_PASSWORD=change-me -v "$PWD/infra/dapr/components:/components:ro" \
+  daprio/daprd:1.19.3 ./daprd --app-id merlain-adapter-test --dapr-grpc-port 50001 \
+  --dapr-http-port 3500 --resources-path /components
+MERLAIN_DAPR_TEST_GRPC_ENDPOINT=http://127.0.0.1:15050 dotnet test \
+  tests/MerlAIn.Api.Tests/MerlAIn.Api.Tests.csproj --configuration Release \
+  --filter FullyQualifiedName~ImportDaprSidecarTests
+docker rm -f dapr-test-sidecar dapr-test-valkey && docker network rm dapr-test
+```
+
+In PowerShell, set `$env:MERLAIN_DAPR_TEST_GRPC_ENDPOINT = 'http://127.0.0.1:15050'` before
+`dotnet test` and write each continued command on one line. A sidecar is the only way to see how
+the trace context reaches the subscription: the sidecar-free test next to it covers only the
+reading of that context.
 
 ## Conventions
 
 - A feature is an operation under `/api/v1`; a host command needs an exception in
-  [ADR 0005](planning/adrs/0005-api-first.md). A breaking change goes to `/api/v2`.
+  [ADR 0005](planning/adrs/0005-api-first.md), such as the import worker, a role of the application
+  process rather than a feature ([ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md)). A
+  breaking change goes to `/api/v2`.
 - Say whether a change belongs to MerlAIn Core or to a module such as MerlAIn Grimoire, and update
   that module's pages and records. Today this is a product boundary: there is no module system in
   the code.

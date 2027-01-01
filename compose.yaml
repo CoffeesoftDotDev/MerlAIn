@@ -1,3 +1,49 @@
+# Settings shared by the containers that use the data services: the application and the import workers.
+x-merlain-data: &merlain-data
+  ASPNETCORE_URLS: http://+:8080
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://aspire-dashboard:18890}
+  OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
+  OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+  ConnectionStrings__MerlAIn: Host=postgres;Port=5432;Database=${POSTGRES_DB:-merlain};Username=${POSTGRES_USER:-merlain};Password=${POSTGRES_PASSWORD}
+  Storage__Endpoint: ${MERLAIN_S3_ENDPOINT:-http://garage:3900}
+  Storage__Region: ${MERLAIN_S3_REGION:-garage}
+  Storage__Bucket: ${MERLAIN_S3_BUCKET:-merlain}
+  Storage__AccessKey: ${MERLAIN_S3_ACCESS_KEY:?Set MERLAIN_S3_ACCESS_KEY in .env}
+  Storage__SecretKey: ${MERLAIN_S3_SECRET_KEY:?Set MERLAIN_S3_SECRET_KEY in .env}
+  Storage__ForcePathStyle: ${MERLAIN_S3_FORCE_PATH_STYLE:-true}
+  Search__Url: http://meilisearch:7700
+  Search__ApiKey: ${MEILI_MASTER_KEY}
+
+# /health answers 200 once the application is up; for an import worker, once it is subscribed to the import requests.
+x-merlain-healthcheck: &merlain-healthcheck
+  test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
+  interval: 30s
+  timeout: 4s
+  start_period: 45s
+  retries: 3
+
+# One Dapr sidecar per application container, reached by its service name. Nothing is published on the host.
+x-dapr-sidecar: &dapr-sidecar
+  image: daprio/daprd:1.19.3
+  restart: unless-stopped
+  environment:
+    VALKEY_PASSWORD: ${VALKEY_PASSWORD:?Set VALKEY_PASSWORD in .env}
+  volumes:
+    - ./infra/dapr/components:/components:ro
+  depends_on:
+    valkey:
+      condition: service_healthy
+
+# An import worker is the application's image started with --import-worker. It takes the image the app service builds
+# (Compose names it <project>-app) instead of building it a second time, so it never pulls.
+x-import-worker: &import-worker
+  image: ${COMPOSE_PROJECT_NAME:-merlain}-app
+  pull_policy: never
+  command: ["--import-worker"]
+  restart: unless-stopped
+  stop_grace_period: 30s
+  healthcheck: *merlain-healthcheck
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -59,23 +105,11 @@ services:
         NUGET_SOURCE: ${NUGET_SOURCE:-https://api.nuget.org/v3/index.json}
     restart: unless-stopped
     environment:
-      ASPNETCORE_URLS: http://+:8080
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://aspire-dashboard:18890}
-      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
-      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      <<: *merlain-data
       OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: ${OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT:-false}
-      ConnectionStrings__MerlAIn: Host=postgres;Port=5432;Database=${POSTGRES_DB:-merlain};Username=${POSTGRES_USER:-merlain};Password=${POSTGRES_PASSWORD}
       Auth__AllowHttpLocalhost: "true"
       Auth__PublishedAddress: ${MERLAIN_BIND:-127.0.0.1}
       Auth__TrustedProxies: ${MERLAIN_TRUSTED_PROXIES:-}
-      Storage__Endpoint: ${MERLAIN_S3_ENDPOINT:-http://garage:3900}
-      Storage__Region: ${MERLAIN_S3_REGION:-garage}
-      Storage__Bucket: ${MERLAIN_S3_BUCKET:-merlain}
-      Storage__AccessKey: ${MERLAIN_S3_ACCESS_KEY:?Set MERLAIN_S3_ACCESS_KEY in .env}
-      Storage__SecretKey: ${MERLAIN_S3_SECRET_KEY:?Set MERLAIN_S3_SECRET_KEY in .env}
-      Storage__ForcePathStyle: ${MERLAIN_S3_FORCE_PATH_STYLE:-true}
-      Search__Url: http://meilisearch:7700
-      Search__ApiKey: ${MEILI_MASTER_KEY}
       Model__Endpoint: ${MODEL_ENDPOINT:-}
       Model__Name: ${MODEL_NAME:-}
       Model__Api: ${MODEL_API:-responses}
@@ -84,6 +118,10 @@ services:
       Model__ClientId: ${MODEL_CLIENT_ID:-}
       Model__ClientSecret: ${MODEL_CLIENT_SECRET:-}
       Model__Scope: ${MODEL_SCOPE:-https://ai.azure.com/.default}
+      # The import runs in the worker. IMPORT_QUEUE=InProcess runs it inside this container instead, with no Dapr
+      # service: start the application alone then (docker compose up -d app).
+      Import__Queue: ${IMPORT_QUEUE:-Dapr}
+      Dapr__GrpcEndpoint: http://app-dapr:50001
     ports:
       - "${MERLAIN_BIND:-127.0.0.1}:${MERLAIN_PORT:-5080}:8080"
     depends_on:
@@ -93,12 +131,68 @@ services:
         condition: service_started
       garage:
         condition: service_started
+    healthcheck: *merlain-healthcheck
+
+  # Broker of the import requests (Dapr pub/sub over the Redis protocol). Valkey is the open-source fork of Redis:
+  # swapping this image for a redis one changes nothing else. The password comes from .env, the requests survive a
+  # restart (append-only file) and no port is published.
+  valkey:
+    image: valkey/valkey:8.1.13-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--requirepass", "${VALKEY_PASSWORD:?Set VALKEY_PASSWORD in .env}", "--appendonly", "yes"]
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+    volumes:
+      - valkey_data:/data
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
-      interval: 30s
-      timeout: 4s
-      start_period: 45s
-      retries: 3
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${VALKEY_PASSWORD}\" valkey-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # The sidecar of the application publishes the import requests.
+  app-dapr:
+    <<: *dapr-sidecar
+    command: ["./daprd", "--app-id", "merlain-api", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--resources-path", "/components"]
+
+  # The import worker takes the requests one at a time. It waits for the application, which owns the database schema.
+  import-worker:
+    <<: *import-worker
+    environment:
+      <<: *merlain-data
+      Import__Queue: Dapr
+      Dapr__GrpcEndpoint: http://import-worker-dapr:50001
+    depends_on:
+      app:
+        condition: service_healthy
+      import-worker-dapr:
+        condition: service_started
+
+  import-worker-dapr:
+    <<: *dapr-sidecar
+    command: ["./daprd", "--app-id", "merlain-import-worker", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--resources-path", "/components"]
+
+  # Opt-in second worker (docker compose --profile workers up -d). It has its own sidecar, with the same app id as the
+  # first one's: the two workers compete for the requests, and the database lease lets one of them take each book. To
+  # run a third worker, copy this pair and change the names, the instance and the sidecar address.
+  import-worker-2:
+    <<: *import-worker
+    profiles: ["workers"]
+    environment:
+      <<: *merlain-data
+      Import__Queue: Dapr
+      Import__WorkerInstance: "2"
+      Dapr__GrpcEndpoint: http://import-worker-2-dapr:50001
+    depends_on:
+      app:
+        condition: service_healthy
+      import-worker-2-dapr:
+        condition: service_started
+
+  import-worker-2-dapr:
+    <<: *dapr-sidecar
+    profiles: ["workers"]
+    command: ["./daprd", "--app-id", "merlain-import-worker", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--resources-path", "/components"]
 
 volumes:
   postgres_data:
@@ -106,3 +200,4 @@ volumes:
   garage_metadata:
   garage_data:
   garage_snapshots:
+  valkey_data:

@@ -39,6 +39,41 @@ public class TelemetryTests
         Assert.Contains(receiver.Bodies, b => b.Signal == "metrics" && b.Resource["service.name"] == TelemetryServices.AgentChat);
     }
 
+    [Theory]
+    [InlineData(null, "MerlAIn.Worker.Import")]
+    [InlineData("2", "MerlAIn.Worker.Import-2")]
+    public async Task The_import_worker_exports_under_its_own_name_with_an_instance_id_per_replica(string? replica, string instanceId)
+    {
+        await using var receiver = await OtlpReceiver.StartAsync();
+        var first = receiver.Bodies.Count;
+        var export = new TelemetryExport(Configure(receiver, replica), TelemetryHost.ImportWorker);
+
+        await export.StartAsync(CancellationToken.None);
+        using (var import = new ActivitySource(TelemetryServices.ImportWorker))
+        using (var search = new ActivitySource(TelemetryServices.ApiSearch))
+        {
+            using var importSpan = import.StartActivity("import book");
+            Assert.NotNull(importSpan);
+            using var indexSpan = search.StartActivity("index sections");
+            Assert.NotNull(indexSpan);
+        }
+
+        await export.StopAsync(CancellationToken.None);
+
+        // Both the import spans and the search spans are listed under the worker's resource, and nothing under the
+        // API's services.
+        var exports = receiver.Bodies.Skip(first).Where(b => b.Signal == "traces").ToList();
+        Assert.NotEmpty(exports);
+        Assert.All(exports, export =>
+        {
+            Assert.Equal(TelemetryServices.ImportWorker, export.Resource["service.name"]);
+            Assert.Equal(instanceId, export.Resource["service.instance.id"]);
+        });
+        var scopes = exports.SelectMany(b => b.Scopes).ToList();
+        Assert.Contains(TelemetryServices.ImportWorker, scopes);
+        Assert.Contains(TelemetryServices.ApiSearch, scopes);
+    }
+
     [Fact]
     public async Task The_application_exports_telemetry_when_an_otlp_endpoint_is_configured()
     {
@@ -125,10 +160,11 @@ public class TelemetryTests
         .Concat(span.TagObjects.Select(t => t.Value?.ToString()))
         .Concat(span.Events.SelectMany(e => e.Tags.Select(t => t.Value?.ToString()))));
 
-    private static IConfiguration Configure(OtlpReceiver receiver) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    private static IConfiguration Configure(OtlpReceiver receiver, string? workerInstance = null) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
         ["OTEL_EXPORTER_OTLP_ENDPOINT"] = receiver.Endpoint,
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "http/protobuf",
+        ["Import:WorkerInstance"] = workerInstance,
     }).Build();
 
     /// <summary>Starts the export, emits one span per service and one metric, stops, and returns the instance id by service.</summary>
@@ -163,7 +199,7 @@ public class TelemetryTests
     {
         private readonly WebApplication _app;
 
-        private OtlpReceiver(WebApplication app, string endpoint, ConcurrentQueue<(string Signal, Dictionary<string, string> Resource)> bodies)
+        private OtlpReceiver(WebApplication app, string endpoint, ConcurrentQueue<(string Signal, Dictionary<string, string> Resource, List<string> Scopes)> bodies)
         {
             _app = app;
             Endpoint = endpoint;
@@ -172,7 +208,7 @@ public class TelemetryTests
 
         public string Endpoint { get; }
 
-        public ConcurrentQueue<(string Signal, Dictionary<string, string> Resource)> Bodies { get; }
+        public ConcurrentQueue<(string Signal, Dictionary<string, string> Resource, List<string> Scopes)> Bodies { get; }
 
         public static async Task<OtlpReceiver> StartAsync()
         {
@@ -180,12 +216,13 @@ public class TelemetryTests
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             builder.Logging.ClearProviders();
             var app = builder.Build();
-            var received = new ConcurrentQueue<(string Signal, Dictionary<string, string> Resource)>();
+            var received = new ConcurrentQueue<(string Signal, Dictionary<string, string> Resource, List<string> Scopes)>();
             app.MapPost("/v1/{signal}", async (string signal, HttpRequest request) =>
             {
                 using var body = new MemoryStream();
                 await request.Body.CopyToAsync(body);
-                received.Enqueue((signal, Resource(body.ToArray())));
+                var bytes = body.ToArray();
+                received.Enqueue((signal, Resource(bytes), Scopes(bytes)));
                 return Results.Ok();
             });
             await app.StartAsync();
@@ -194,6 +231,17 @@ public class TelemetryTests
         }
 
         public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+        /// <summary>
+        /// Reads the names of the instrumentation scopes of an export request, that is the sources or meters that
+        /// produced its data (field path 1, 2, 1, 1 in the OTLP protobuf).
+        /// </summary>
+        private static List<string> Scopes(byte[] request) => Fields(request).Where(f => f.Number == 1)
+            .SelectMany(resourceData => Fields(resourceData.Payload).Where(f => f.Number == 2))
+            .Select(scopeData => Fields(scopeData.Payload).FirstOrDefault(f => f.Number == 1).Payload)
+            .Select(scope => scope is null ? null : Fields(scope).FirstOrDefault(f => f.Number == 1).Payload)
+            .Select(name => name is null ? "" : System.Text.Encoding.UTF8.GetString(name))
+            .ToList();
 
         /// <summary>Reads the string attributes of the resource of an export request (field path 1, 1, 1 in the OTLP protobuf).</summary>
         private static Dictionary<string, string> Resource(byte[] request)

@@ -13,6 +13,7 @@
   <ItemGroup>
     <PackageReference Include="AWSSDK.S3" Version="4.1.100.2" />
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Dapr.Messaging" Version="1.19.1" />
     <PackageReference Include="Microsoft.Agents.AI" Version="1.29.0" />
     <PackageReference Include="Microsoft.Agents.AI.OpenAI" Version="1.29.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
@@ -28,5 +29,14 @@
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="PDFtoImage" Version="6.1.0" />
   </ItemGroup>
+
+  <!-- The Dapr packages ship a source generator for [DaprTopic] handlers; it adds an AddDaprMessaging extension that
+       would make this process subscribe. The worker subscribes by itself (ADR 0010), so the generator stays out of
+       the build. ExcludeAssets="analyzers" on the reference does not stop it, hence the target. -->
+  <Target Name="WithoutDaprGenerators" AfterTargets="ResolveLockFileAnalyzers">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'Dapr.Messaging' Or '%(Analyzer.NuGetPackageId)' == 'Dapr.Common'" />
+    </ItemGroup>
+  </Target>
 
 </Project>

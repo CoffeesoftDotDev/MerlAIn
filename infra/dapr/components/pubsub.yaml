@@ -1,0 +1,32 @@
+# Pub/sub component of the Compose stack: the API publishes the import requests, the import worker receives them.
+# https://docs.dapr.io/reference/components-reference/supported-pubsub/setup-redis-pubsub/
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: pubsub
+spec:
+  type: pubsub.redis
+  version: v1
+  metadata:
+    # Valkey speaks the Redis protocol, so the Redis component serves it.
+    - name: redisHost
+      value: valkey:6379
+    # Read from the sidecar's environment (VALKEY_PASSWORD, set by Compose from .env) through the secret store below.
+    - name: redisPassword
+      secretKeyRef:
+        name: VALKEY_PASSWORD
+        key: VALKEY_PASSWORD
+    # A worker takes one request at a time and holds at most one more in its queue, so that an idle worker can take
+    # the next ones. The defaults let a busy worker keep several requests for itself.
+    - name: concurrency
+      value: "1"
+    - name: queueDepth
+      value: "1"
+    # No redelivery: a lost import is recovered from the book's lease by the sweeper. The defaults would send an
+    # import that runs longer than a minute to a second worker while the first one is still working on it.
+    - name: redeliverInterval
+      value: "0"
+    - name: processingTimeout
+      value: "0"
+auth:
+  secretStore: local-env

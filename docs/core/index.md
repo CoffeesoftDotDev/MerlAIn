@@ -17,6 +17,7 @@ module. [MerlAIn Grimoire](../grimoire/index.md), the rulebook module, runs on i
 | HTTP API | Features under `/api/v1`, with a versioned OpenAPI contract and `problem+json` errors |
 | Storage | PostgreSQL for data, S3-compatible object storage for files (Garage by default) |
 | Deployment | Docker or Podman Compose; only the app is published, on loopback by default (plus the diagnostics dashboard when enabled) |
+| Background work | The book import runs in a worker container of the same image, fed through Dapr pub/sub on a Valkey broker; an in-process mode needs neither |
 | Diagnostics | `/health`, optional capabilities at `/api/v1/status`, and OpenTelemetry to an optional Aspire Dashboard |
 
 ## What it does not provide yet
