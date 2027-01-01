@@ -42,6 +42,9 @@ related:
   - path: docs/planning/adrs/0010-worker-import-pub-sub-dapr.md
     relation: influenced-by
     note: "Le worker d'import et ses réplicas viennent de l'ADR 0010."
+  - path: docs/planning/adrs/0011-service-de-recherche-invocation-dapr.md
+    relation: influenced-by
+    note: "Avec le transport Dapr, MerlAIn.Api.Search est le processus du service de recherche, avec son identifiant d'application Dapr et son service Compose."
 ---
 
 # Noms stables des services dans l'observabilité
@@ -93,7 +96,7 @@ Arborescence :
 
 ```text
 MerlAIn.Api                    Requêtes HTTP reçues par l'API
-├── MerlAIn.Api.Search         Appels au moteur de recherche
+├── MerlAIn.Api.Search         Appels au moteur de recherche (le service de recherche, avec le transport Dapr)
 └── MerlAIn.Api.Campaign       Prévu : campagnes
 MerlAIn.Agent.*                Les agents (une famille de noms, pas un service)
 ├── MerlAIn.Agent.Chat         L'agent du Grimoire
@@ -105,11 +108,27 @@ MerlAIn.Worker.*               Les workers d'arrière-plan (une famille de noms,
 | Service | État | Contenu |
 |---------|------|---------|
 | `MerlAIn.Api` | Émis | Requêtes HTTP reçues par l'API, et tous les logs de l'application. |
-| `MerlAIn.Api.Search` | Émis | Appels au moteur de recherche : recherche, indexation, suppression d'un livre. |
+| `MerlAIn.Api.Search` | Émis | Appels au moteur de recherche : recherche, indexation, suppression d'un livre. Avec le transport Dapr ([ADR 0011](0011-service-de-recherche-invocation-dapr.md)), c'est le service de recherche, un processus à part : ses requêtes reçues et ses appels au moteur. |
 | `MerlAIn.Api.Campaign` | Prévu | Campagnes, quand cette capacité existera. |
 | `MerlAIn.Agent.Chat` | Émis | L'agent du Grimoire : tour de conversation, appels au modèle, appels d'outil. |
 | `MerlAIn.Agent.Designer` | Prévu | L'agent de conception, quand il existera. |
 | `MerlAIn.Worker.Import` | Émis | Imports de livres reçus du broker, les appels d'indexation de ces imports, et tous les logs du worker. |
+
+Avec Dapr, un processus a aussi un identifiant d'application et un service Compose
+([ADR 0010](0010-worker-import-pub-sub-dapr.md), [ADR 0011](0011-service-de-recherche-invocation-dapr.md)).
+Le nom de télémétrie, l'identifiant d'application Dapr et le service Compose d'un même processus se
+correspondent ainsi :
+
+| Service de télémétrie | Identifiant d'application Dapr | Service Compose (et son sidecar) |
+|-----------------------|--------------------------------|----------------------------------|
+| `MerlAIn.Api` | `merlain-api` | `app` (`app-dapr`) |
+| `MerlAIn.Api.Search` | `merlain-search` | `search` (`search-dapr`), le service de recherche, avec le transport Dapr |
+| `MerlAIn.Worker.Import` | `merlain-import-worker` | `import-worker` (`import-worker-dapr`) et, avec le profil `workers`, `import-worker-2` (`import-worker-2-dapr`) : les réplicas partagent l'identifiant d'application |
+| `MerlAIn.Agent.Chat` | aucun | aucun : l'agent tourne dans le processus de l'API |
+
+Les noms de télémétrie servent aux tableaux de bord et aux alertes ; les identifiants d'application
+servent à l'invocation de service (l'appelant nomme `merlain-search`) ; les services Compose servent
+aux commandes (`docker compose logs search`).
 
 Les noms prévus sont réservés, pas encore émis : ils n'apparaissent pas dans le tableau de bord
 tant que rien ne les utilise. Les services d'un même tour partagent l'identifiant de trace de la
@@ -125,11 +144,20 @@ l'hôte n'a que la ressource `MerlAIn.Worker.Import`, qui reçoit donc ses logs.
 
 Les services de recherche, de l'agent et du worker possèdent une source d'activité du même nom que
 le service (et l'agent un compteur) ; les spans de `MerlAIn.Api` viennent de l'instrumentation
-ASP.NET Core. Le worker indexe aussi les sections d'un livre : ces appels sont exportés sous sa
-ressource (la source `MerlAIn.Api.Search` y est écoutée), pas sous une seconde ressource
-`MerlAIn.Api.Search` qui doublerait celle de l'API. Les spans du service de recherche portent des
-comptes et le mode de recherche, jamais le texte de la requête, qui dérive des conversations
-([ADR 0006](0006-conversations-limitees-a-la-session.md)).
+ASP.NET Core. `MerlAIn.Api.Search` a deux formes, selon le transport de la recherche
+([ADR 0011](0011-service-de-recherche-invocation-dapr.md)) :
+
+- en processus (le défaut du code), l'API, le worker ou la commande appellent le moteur eux-mêmes : le
+  worker exporte les spans d'indexation sous sa ressource (la source `MerlAIn.Api.Search` y est
+  écoutée), pas sous une seconde ressource `MerlAIn.Api.Search` qui doublerait celle de l'API ;
+- avec le transport Dapr (le défaut de Compose), un processus à part, le service de recherche,
+  possède la ressource `MerlAIn.Api.Search` : ses spans sont ses requêtes reçues et ses appels au
+  moteur. L'API et le worker n'exportent alors aucun span de recherche, puisque deux processus ne
+  partagent pas une ressource. Le contexte de trace traverse les sidecars : les spans du service
+  restent dans la trace de la requête de l'API ou de l'import du worker.
+
+Les spans du service de recherche portent des comptes et le mode de recherche, jamais le texte de la
+requête, qui dérive des conversations ([ADR 0006](0006-conversations-limitees-a-la-session.md)).
 
 ### Consequences
 
@@ -147,6 +175,8 @@ comptes et le mode de recherche, jamais le texte de la requête, qui dérive des
 - Négatif : les logs de l'agent apparaissent sous `MerlAIn.Api`, pas sous `MerlAIn.Agent.Chat`. Les
   répartir par service demanderait un fournisseur de logs par ressource, jugé disproportionné pour
   l'instant.
+- Négatif : avec le transport Dapr, les spans d'une recherche ne sont plus sous la ressource de
+  l'appelant : ils sont sous `MerlAIn.Api.Search`, reliés à la requête ou à l'import par la trace.
 - Neutre : le tableau de bord montre l'application sous la forme de ses services, plus comme un
   bloc unique.
 
@@ -157,8 +187,10 @@ comptes et le mode de recherche, jamais le texte de la requête, qui dérive des
   d'indexation sous la ressource du worker, avec et sans suffixe),
   `The_application_exports_telemetry_when_an_otlp_endpoint_is_configured` (traces, métriques et
   logs sous `MerlAIn.Api`),
-  `A_search_span_carries_counts_and_the_mode_but_never_the_query` et
-  `A_failing_search_marks_its_span_without_recording_the_exception_message`.
+  `A_search_span_carries_counts_and_the_mode_but_never_the_query`,
+  `A_failing_search_marks_its_span_without_recording_the_exception_message` et
+  `The_search_service_exports_its_requests_and_its_engine_calls_under_its_own_name_and_nothing_else`
+  (le service de recherche sous sa ressource, avec ses requêtes reçues et ses appels au moteur).
 - Aspire Dashboard 17.0.1 sur la pile Podman de la recette de l'ADR 0010, lu par son API de
   télémétrie et dans son interface : cinq ressources, `MerlAIn.Api`, `MerlAIn.Agent.Chat`,
   `MerlAIn.Api.Search` (imports en processus) et deux réplicas de `MerlAIn.Worker.Import`
@@ -166,6 +198,13 @@ comptes et le mode de recherche, jamais le texte de la requête, qui dérive des
   affiche `<nom>-<instance>` puisque le nom a deux instances), sans doublon après les arrêts, les
   redémarrages et les `SIGKILL` du worker et de l'API ; une trace unique pour `POST /api/v1/books/`
   (API) et `import book` (worker) avec ses spans d'indexation.
+- Aspire Dashboard sur la pile Podman de la recette de l'ADR 0011 (2027-01-01), lu par son API de
+  télémétrie (lancé en accès ouvert pour la lire) : les ressources `MerlAIn.Api`,
+  `MerlAIn.Api.Search`, `MerlAIn.Worker.Import` et `MerlAIn.Agent.Chat` ; pour chaque recherche, le
+  span `POST /internal/search/v1/queries` du service a le même identifiant de trace que le span de
+  l'API, qui est son parent direct ; les spans d'indexation du service sont dans la trace du span
+  `import book` du worker ; l'API n'exporte que ses spans ASP.NET Core et le worker que `import book` :
+  aucun span de recherche venant de l'un ou de l'autre.
 - Non vérifié : l'API de télémétrie d'un tableau de bord protégé par clé (la recette l'a lancé en
   accès ouvert pour la lire).
 
@@ -186,7 +225,9 @@ traces restent reliées. Seuls les noms affichés par le tableau de bord changen
 - Export OpenTelemetry : une ressource par service logique pour les traces et les métriques ; les
   logs gardent l'enregistreur de l'hôte, sous la ressource `MerlAIn.Api` (`MerlAIn.Worker.Import`
   dans le worker).
-- Service de recherche : un décorateur qui crée les spans de `MerlAIn.Api.Search`.
+- Service de recherche : un décorateur qui crée les spans de `MerlAIn.Api.Search` quand la recherche
+  se fait en processus ; avec le transport Dapr, le processus du service de recherche, qui exporte
+  ses requêtes reçues et ses appels au moteur.
 - Agent : la source d'activité et le compteur portent désormais le nom `MerlAIn.Agent.Chat`.
 - Worker d'import : sa propre ressource `MerlAIn.Worker.Import`, avec un identifiant d'instance par
   réplica.
@@ -195,5 +236,7 @@ traces restent reliées. Seuls les noms affichés par le tableau de bord changen
 
 - Documentation pour l'exploitation : [README, Agent diagnostics](../../../README.md#agent-diagnostics).
 - Le worker d'import et son déploiement : [ADR 0010](0010-worker-import-pub-sub-dapr.md).
+- Le service de recherche, son identifiant d'application et son service Compose :
+  [ADR 0011](0011-service-de-recherche-invocation-dapr.md).
 - Proposé à partir de la demande du propriétaire du projet ; rédigé avec l'assistance d'une IA, à
   valider par le propriétaire.

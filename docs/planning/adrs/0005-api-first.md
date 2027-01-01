@@ -62,6 +62,9 @@ related:
   - path: docs/planning/adrs/0010-worker-import-pub-sub-dapr.md
     relation: influenced-by
     note: "La commande hôte --import-worker s'ajoute aux exceptions listées : un rôle de processus, pas une capacité."
+  - path: docs/planning/adrs/0011-service-de-recherche-invocation-dapr.md
+    relation: influenced-by
+    note: "Proposé le 2027-01-01 : la commande hôte --search-service s'ajoute aux exceptions listées, comme --import-worker : un rôle de processus, pas une capacité."
   - path: docs/architecture/first-campaign/discovery.md
     relation: informational
     note: "Direction relue : OpenAPI 3.1 versionné et /api/v1 ; contrats du parcours campagne en attente de l'issue #4."
@@ -321,6 +324,14 @@ L'[ADR 0010](0010-worker-import-pub-sub-dapr.md) ajoute `--import-worker` aux ex
 liste des règles : c'est un rôle de processus (le worker d'import), pas une capacité. L'import reste
 déclenché par les opérations de l'API et le contrat OpenAPI ne change pas. Le texte de la décision
 ci-dessus n'est pas modifié ; sur ce point, l'ADR 0010 fait foi.
+
+### Complément du 2027-01-01 (ADR 0011, proposé)
+
+L'[ADR 0011](0011-service-de-recherche-invocation-dapr.md) ajoute `--search-service` aux exceptions
+de la liste des règles : c'est un rôle de processus (le service de recherche), pas une capacité. Le
+service n'expose aucune opération publique et le contrat OpenAPI ne change pas. Le texte de la
+décision ci-dessus n'est pas modifié ; sur ce point, l'ADR 0011 fera foi quand le propriétaire
+l'aura accepté.
 
 ### Références
 

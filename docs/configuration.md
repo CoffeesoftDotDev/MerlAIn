@@ -16,7 +16,8 @@ Settings belong to [MerlAIn Core](core/index.md) or to [MerlAIn Grimoire](grimoi
 | `POSTGRES_PASSWORD` | Core | required | Database password |
 | `MEILI_MASTER_KEY` | Grimoire | required | Meilisearch key, 16 characters or more |
 | `VALKEY_PASSWORD` | Core | required | Password of the Valkey broker that carries the import requests; the broker and the Dapr sidecars read it. An `.env` written before the import worker existed must gain it |
-| `IMPORT_QUEUE` | Core | `Dapr` | `InProcess` makes the app import the books itself, with no broker, sidecar or worker ([Import worker](#running-without-dapr)) |
+| `IMPORT_QUEUE` | Core | `Dapr` | `InProcess` makes the app import the books itself, and search in-process too unless `SEARCH_TRANSPORT` says otherwise: no broker, sidecar, worker or search service is needed ([Running without Dapr](#running-without-dapr)) |
+| `SEARCH_TRANSPORT` | Grimoire | follows `IMPORT_QUEUE` (`Dapr`) | `Dapr` sends the searches and the index writes to the search service, `InProcess` makes each process call Meilisearch itself ([Search service](#search-service)) |
 | `MERLAIN_BIND` | Core | `127.0.0.1` | Host interface the app port is published on |
 | `MERLAIN_PORT` | Core | `5080` | Published app port |
 | `MERLAIN_TRUSTED_PROXIES` | Core | empty | Proxy IPs or CIDR ranges whose `X-Forwarded-*` headers are trusted |
@@ -58,7 +59,8 @@ was lost or whose worker died. The worker serves only `/health`, runs no migrati
 sign-in. The design is in [ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md) (in French).
 
 The app and the workers use one image: after changing the code, rebuild them together with
-`docker compose up --build -d app import-worker` (and `import-worker-2` if you use it).
+`docker compose up --build -d app import-worker` (and `import-worker-2` if you use it). The
+[search service](#search-service) uses that image too: add `search` to the command.
 
 ### Several workers
 
@@ -79,12 +81,18 @@ docker compose up -d app
 ```
 
 The app then imports the books itself, one at a time, and resumes the unfinished ones when it
-starts, as it did before the worker existed. No broker, sidecar or worker starts, although
-`VALKEY_PASSWORD` must still be set because Compose reads the whole file. Stop them if they were
-already running: `docker compose stop import-worker import-worker-dapr app-dapr valkey`, plus
-`import-worker-2 import-worker-2-dapr` if you started the second worker. A run of the API on the
-host imports in-process unless `Import__Queue` says `Dapr`. To go back, remove the line and run
-`docker compose up -d`.
+starts, as it did before the worker existed. The search follows: `SEARCH_TRANSPORT` takes the value
+of `IMPORT_QUEUE`, so the app calls Meilisearch itself. No broker, sidecar, worker or search service
+starts, although `VALKEY_PASSWORD` must still be set because Compose reads the whole file. Stop them
+if they were already running, and the second worker's pair (`import-worker-2 import-worker-2-dapr`)
+too if you started it:
+
+```sh
+docker compose stop import-worker import-worker-dapr app-dapr valkey search search-dapr
+```
+
+A run of the API on the host imports and searches in-process unless `Import__Queue` and
+`Search__Transport` say `Dapr`. To go back, remove the line and run `docker compose up -d`.
 
 ### Settings
 
@@ -105,6 +113,44 @@ imports in-process. For the other settings, see [Application settings](#applicat
 | `Dapr__PublishTimeoutSeconds` | app, workers | `5` | Time allowed to hand a request to the broker. A failed publish never fails an upload |
 | `Dapr__ResubscribeDelaySeconds` | workers | `3` | Wait before subscribing again when the subscription is lost; the worker's `/health` answers 503 until a subscription has held that long |
 
+## Search service
+
+Used by MerlAIn Grimoire. The search engine, Meilisearch, is reached through a service of its own:
+`search`, the app's image started with `--search-service`, with its Dapr sidecar `search-dapr` (Dapr
+app id `merlain-search`). The app and the import workers call it through the sidecar of their own
+container. It is the only container that talks to Meilisearch, it holds no database, storage or
+broker secret, and nothing of it is published on the host. Nothing waits for it at start: a search
+that comes too early is answered "La recherche ne répond pas.", it does not crash the app. The
+decision and its measurements are in
+[ADR 0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md) (in French), the addressing
+and the failure behavior in
+[Dapr interactions](architecture/first-campaign/dapr-interactions.md). After changing the code,
+rebuild it with the app: `docker compose up --build -d app search`.
+
+`SEARCH_TRANSPORT=InProcess` in `.env` makes the app and the workers call Meilisearch themselves
+while the import still goes through Dapr: the `search` and `search-dapr` containers then start for
+nothing, so stop them (`docker compose stop search search-dapr`). The other way round,
+`IMPORT_QUEUE=InProcess` with `SEARCH_TRANSPORT=Dapr` searches through `app-dapr`, which
+`docker compose up -d app` does not start: start the whole stack instead.
+
+### Search settings
+
+Compose passes `Search__Url` and `Search__ApiKey` (from `MEILI_MASTER_KEY`), `Search__Transport` and
+`Dapr__HttpEndpoint`; add the others to the service they apply to, like the
+[application settings](#application-settings).
+
+| Setting | Applies to | Default | Purpose |
+| --- | --- | --- | --- |
+| `Search__Transport` | app, workers | `InProcess` (Compose: `Dapr`, following `IMPORT_QUEUE`) | How a process reaches the search: `InProcess` calls Meilisearch itself, `Dapr` invokes the search service through the sidecar. The search service itself stays `InProcess`: it refuses to start with `Dapr` |
+| `Search__ServiceAppId` | app, workers | `merlain-search` | Dapr app id of the search service: letters, digits and hyphens |
+| `Search__QueryTimeoutSeconds` | app | `30` | Time allowed for one search through the service; past it the search answers "La recherche ne répond pas à temps." |
+| `Search__IndexTimeoutSeconds` | app, workers | `1200` | Time allowed for one index write through the service; the engine's own waits add up to 18 minutes |
+| `Dapr__HttpEndpoint` | app, workers | `http://localhost:3500` | HTTP address of the container's own sidecar, an `http://` or `https://` URL, used to invoke the search service. Compose sets it to the sidecar of each service |
+
+Every sidecar on the way of a search call runs with `--max-body-size 64Mi`, because Dapr refuses
+bodies over 4 Mi by default and the passages of a book can be larger; the service accepts up to
+64 MiB per call.
+
 ## Application settings
 
 The API and the import worker also read standard ASP.NET configuration, using `__` for nesting.
@@ -113,7 +159,9 @@ instance with a `compose.override.yaml`) or set them when you run the API on the
 `Import__MaxFileMegabytes` is read by the app; the OCR settings (`Import__TesseractPath`,
 `Import__OcrLanguages`, `Import__OcrDpi`, `Import__PageTimeoutSeconds`) by whatever imports the
 books, so by the import workers. The lease, sweep and `Dapr__*` settings are in
-[Import worker](#settings).
+[Import worker](#settings). With the Dapr transport, the search service reads the engine settings
+(`Search__Index`, `Search__Embedder` and `Search__SemanticRatio`) and the app reads `Search__MinScore`,
+so set each one on that service; the transport settings are in [Search settings](#search-settings).
 
 | Setting | Module | Default | Purpose |
 | --- | --- | --- | --- |
@@ -140,7 +188,8 @@ Set `MERLAIN_S3_ENDPOINT`, `MERLAIN_S3_REGION`, `MERLAIN_S3_BUCKET`, `MERLAIN_S3
 ## Reverse proxy and HTTPS
 
 The app is published on `127.0.0.1` only, as is the optional Aspire Dashboard; PostgreSQL,
-Meilisearch, Garage, the Valkey broker, the Dapr sidecars and the import workers are not published.
+Meilisearch, Garage, the Valkey broker, the Dapr sidecars, the search service and the import workers
+are not published.
 To reach MerlAIn from a tablet, put an HTTPS reverse proxy in front of the app:
 
 - Same host: keep the loopback bind and set `MERLAIN_TRUSTED_PROXIES` to the proxy's address as the

@@ -38,8 +38,9 @@ questions is [MerlAIn Grimoire](grimoire/index.md).
    ```
 
    Besides the data services, this starts the app, an import worker that imports your books, a
-   Valkey broker that carries the requests to it, and a [Dapr](https://dapr.io) sidecar for each
-   of the two ([import worker](configuration.md#import-worker)).
+   Valkey broker that carries the requests to it, a search service that talks to Meilisearch for the
+   two of them, and a [Dapr](https://dapr.io) sidecar for each of the three
+   ([import worker](configuration.md#import-worker), [search service](configuration.md#search-service)).
 
 4. Create the single local account. The command reads the password without showing it:
 
@@ -56,8 +57,8 @@ With Podman, replace `docker compose` with `podman compose`. Behind a package mi
 
 An `.env` written for an earlier version needs one more line, `VALKEY_PASSWORD`, the password of the
 broker (see `.env.example`): without it, Compose refuses every command. To skip the broker, the
-sidecars and the worker, and import inside the app as before, add `IMPORT_QUEUE=InProcess` to `.env`
-and start the app alone with `docker compose up -d app`.
+sidecars, the worker and the search service, and import inside the app as before, add
+`IMPORT_QUEUE=InProcess` to `.env` and start the app alone with `docker compose up -d app`.
 
 ## Import a first book
 

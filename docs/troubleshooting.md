@@ -5,12 +5,14 @@ description: Symptoms, causes and fixes for startup, sign-in, import, search and
 
 # Troubleshooting
 
-Start with the service state and the logs of the app and of the import worker:
+Start with the service state and the logs of the app, of the import worker and of the search
+service:
 
 ```sh
 docker compose ps
 docker compose logs app --tail 100
 docker compose logs import-worker --tail 100
+docker compose logs search --tail 100
 ```
 
 ## MerlAIn Core
@@ -79,6 +81,50 @@ The import log shows which pages went to OCR. A page is OCRed only when it carri
 little or no selectable text, or when forced OCR was chosen; the processed page counter counts all
 pages, not only OCRed ones.
 
+### The search says "La recherche ne répond pas."
+
+The search, an answer that needs it and the re-index fail with a 503 when the search service, its
+sidecar or Meilisearch does not answer. Look at all three:
+
+```sh
+docker compose ps search search-dapr meilisearch
+docker compose logs search --tail 100
+docker compose logs search-dapr --tail 50
+```
+
+- The service, its sidecar or Meilisearch is stopped or restarting: run `docker compose up -d`. With
+  the service stopped, a call fails in about 2.5 s; after a start, the first call that worked came
+  4.7 to 6.4 s later in a test, so retry after a few seconds.
+- The search worked, then failed for about a minute after you restarted `search-dapr` alone: the
+  other sidecars keep its old address for 60 s, and on Podman a restarted container gets a new one,
+  so about half of the calls fail until then. Restart `app-dapr` and `import-worker-dapr` (and
+  `import-worker-2-dapr`) right after, or wait a minute. This was measured on Podman only; Docker
+  may keep the address.
+- The call never works, and the log of the caller says `failed with HTTP 500 (ERR_DIRECT_INVOKE)`
+  followed by Dapr's own message, which names the cause. If it is a name that cannot be resolved,
+  the host may filter multicast, which Dapr's default name resolution (mDNS) needs. Dapr's alpha
+  `nameformat` resolver is the way out (a format such as `{appid}-dapr:50002`); it was tried in a
+  preliminary test only and is not wired in Compose
+  ([local addressing](architecture/first-campaign/dapr-interactions.md#4-local-service-addressing)).
+- "La recherche ne répond pas à temps.": a call exceeded its budget, 30 s for a search and 1200 s
+  for indexing ([search settings](configuration.md#search-settings)). Look at the logs of the
+  service and of Meilisearch.
+- "La recherche a refusé la requête (413).": the passages of a book are larger than 64 MiB, the
+  limit `--max-body-size` sets on the Dapr sidecars in `compose.yaml` (`app-dapr`,
+  `import-worker-dapr`, `import-worker-2-dapr` and `search-dapr`). Raise it on all of them, and do
+  not go back to Dapr's default of 4 MiB: a 5 MB body was refused in a test.
+- The same messages come from the engine when it is down or refuses a call, in process or behind
+  the service. A log line of the caller that starts with `Search service call` points at Dapr
+  (`could not reach the sidecar`, `did not answer within … seconds`, or `failed with HTTP … (ERR_DIRECT_INVOKE)`);
+  otherwise read the logs of `search` and `meilisearch`.
+- To search without the service, the sidecars and the broker, see
+  [running without Dapr](configuration.md#running-without-dapr).
+
+A book imported while the service was down ends `Ready` with a search-index error in its import log:
+the import does not wait for the search. Once the search answers again, re-index it with
+`POST /api/v1/books/{id}/reindex` ([HTTP API](api.md)). Addressing, budgets and the measured
+failures are in [Dapr interactions](architecture/first-campaign/dapr-interactions.md).
+
 ### Search finds nothing relevant
 
 - Semantic search needs its embedding model; until it is downloaded, only keyword search works.
@@ -90,7 +136,8 @@ pages, not only OCRed ones.
 
 ### A page is missing from search, or old text is still quoted
 
-Imports made with an earlier version could leave these gaps after a stop or a forced-OCR retry.
+Imports made with an earlier version could leave these gaps after a stop or a forced-OCR retry, and
+an import that ran while the search service was down leaves them too.
 Re-index the book with `POST /api/v1/books/{id}/reindex` ([HTTP API](api.md)). It rebuilds the
 index from the saved page text; the previous passages stay searchable until the new ones are
 written.

@@ -18,7 +18,7 @@ s'appuie dessus.
 | API HTTP | Fonctionnalités sous `/api/v1`, avec un contrat OpenAPI versionné et des erreurs `problem+json` |
 | Stockage | PostgreSQL pour les données, stockage objet compatible S3 pour les fichiers (Garage par défaut) |
 | Déploiement | Docker ou Podman Compose ; seule l'application est publiée, sur la boucle locale par défaut (plus le tableau de bord de diagnostic lorsqu'il est activé) |
-| Travail en arrière-plan | L'import des livres s'exécute dans un conteneur worker de la même image, alimenté par le pub/sub de Dapr sur un broker Valkey ; un mode dans le processus n'a besoin ni de l'un ni de l'autre |
+| Travail en arrière-plan | L'import des livres s'exécute dans un conteneur worker de la même image, alimenté par le pub/sub de Dapr sur un broker Valkey, et le moteur de recherche est appelé depuis un service de recherche de la même image par l'invocation de service de Dapr ; un mode dans le processus n'a besoin ni de l'un ni de l'autre |
 | Diagnostics | `/health`, capacités facultatives sur `/api/v1/status`, et OpenTelemetry vers un Aspire Dashboard facultatif |
 
 ## Ce qu'il ne fournit pas encore

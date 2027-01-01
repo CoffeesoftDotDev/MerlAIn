@@ -25,9 +25,15 @@ npm run dev
 ```
 
 Vite relaie `/api` et `/health` vers `http://127.0.0.1:5080` : l'interface se recharge à mesure que vous modifiez le code.
-Pour modifier l'API, reconstruisez-la avec `docker compose up --build -d app import-worker` :
-l'application et le worker d'import partagent une même image, donc reconstruire seulement `app`
-laisse le worker sur l'ancien code.
+Pour modifier l'API, reconstruisez-la avec `docker compose up --build -d app import-worker search` :
+l'application, le worker d'import et le service de recherche partagent une même image, donc
+reconstruire seulement `app` laisse le worker et le service de recherche sur l'ancien code.
+
+La pile fait passer l'import et la recherche par Dapr : outre l'application, PostgreSQL, Meilisearch
+et Garage, elle démarre un broker Valkey, un worker d'import et un service de recherche, chacun des
+deux derniers avec un sidecar Dapr. Pour travailler sans aucun d'eux, définissez
+`IMPORT_QUEUE=InProcess` dans `.env` et démarrez uniquement l'application : quatre conteneurs, voir
+[Exécuter sans Dapr](configuration.md#exécuter-sans-dapr).
 
 Pour exécuter l'API directement sur l'hôte, donnez-lui des services PostgreSQL, Meilisearch et S3
 accessibles (le fichier Compose n'en publie aucun : utilisez un fichier d'override ou vos propres
@@ -44,11 +50,15 @@ dotnet run --project src/MerlAIn.Api --no-launch-profile
 `--no-launch-profile` est indispensable : le profil de lancement remplacerait votre URL par le
 port 5253. Sur une base vide, créez d'abord le compte en ajoutant `-- --admin-setup --username mj`.
 
-Sur l'hôte, l'API importe les livres dans son propre processus (`Import__Queue` vaut `InProcess` par
-défaut) : elle n'a donc besoin ni de broker, ni de sidecar Dapr, ni de worker. Un worker sur l'hôte
-(`--import-worker`, avec `Import__Queue=Dapr`) a besoin de son propre broker et de son propre
-sidecar, atteint via `Dapr__GrpcEndpoint` ; la pile Compose fournit les deux, voir
-[Worker d'import](configuration.md#worker-dimport).
+Sur l'hôte, l'API importe les livres et cherche dans son propre processus (`Import__Queue` et
+`Search__Transport` valent `InProcess` par défaut) : elle n'a donc besoin ni de broker, ni de sidecar
+Dapr, ni de worker, ni de service de recherche. Un worker sur l'hôte (`--import-worker`, avec
+`Import__Queue=Dapr`) a besoin de son propre broker et de son propre sidecar, atteint via
+`Dapr__GrpcEndpoint`. Un processus qui cherche par Dapr (`Search__Transport=Dapr`) a lui aussi
+besoin d'un sidecar, atteint via `Dapr__HttpEndpoint`, et du service de recherche (`--search-service`,
+qui reste en `InProcess` et reçoit les paramètres Meilisearch) derrière un autre sidecar. La pile
+Compose fournit tout cela, voir [Worker d'import](configuration.md#worker-dimport) et
+[Service de recherche](configuration.md#service-de-recherche).
 
 Pour travailler uniquement sur l'interface, `npm run dev:demo` sert de fausses données sans aucun
 backend.
@@ -69,6 +79,13 @@ Les tests de l'API utilisent une base SQLite temporaire et des faux en mémoire 
 aucun service. Le test d'OCR est ignoré sans Tesseract, et les tests de contrat S3 et le test du
 sidecar Dapr ne s'exécutent que si leurs variables d'environnement sont définies. GitHub Actions
 exécute ces vérifications à chaque push et pull request.
+
+Le port de recherche a une seule suite de contrat, `SectionSearchContractTests`, qui s'exécute deux
+fois sur le même port sous-jacent : dans le processus, puis par le client Dapr, un sidecar simulé et
+les routes du service de recherche. Elle n'a besoin d'aucun sidecar, et c'est elle qui garde les
+deux transports sur les mêmes résultats
+([ADR 0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md)). Le contrat du service de
+recherche a un test d'instantané comme le contrat public.
 
 Le test du sidecar Dapr (`ImportDaprSidecarTests`) publie une demande d'import via un vrai sidecar
 et un vrai broker, et vérifie que l'abonnement la reçoit une seule fois, avec son corps et sa trace.
@@ -99,15 +116,18 @@ côté ne couvre que la lecture de ce contexte.
 ## Conventions
 
 - Une fonctionnalité est une opération sous `/api/v1` ; une commande sur l'hôte nécessite une
-  exception dans [ADR 0005](planning/adrs/0005-api-first.md), comme le worker d'import, un rôle du
-  processus de l'application plutôt qu'une fonctionnalité
-  ([ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md)). Un changement incompatible passe
-  dans `/api/v2`.
+  exception dans [ADR 0005](planning/adrs/0005-api-first.md), comme le worker d'import et le service
+  de recherche, des rôles du processus de l'application plutôt que des fonctionnalités
+  ([ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md),
+  [ADR 0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md)). Un changement
+  incompatible passe dans `/api/v2`.
 - Indiquez si un changement relève de MerlAIn Core ou d'un module comme MerlAIn Grimoire, et mettez
   à jour les pages et les archives de ce module. Aujourd'hui, il s'agit d'une frontière de produit :
   le code ne contient aucun système de modules.
-- Le contrat d'API est versionné dans `contracts/openapi/merlain-api-v1.json`. Un test échoue quand
-  le code s'en écarte. Après un changement voulu, régénérez-le et relisez le diff :
+- Le contrat d'API est versionné dans `contracts/openapi/merlain-api-v1.json`, et le contrat entre
+  l'application et le service de recherche dans `contracts/internal/merlain-search-v1.json`. Un test
+  échoue quand le code s'écarte de l'un ou de l'autre. Après un changement voulu, régénérez-les (une
+  seule commande écrit les deux) et relisez le diff :
 
   ```sh
   MERLAIN_UPDATE_OPENAPI=1 dotnet test tests/MerlAIn.Api.Tests/MerlAIn.Api.Tests.csproj
@@ -115,9 +135,11 @@ côté ne couvre que la lecture de ce contexte.
 
   Dans PowerShell, définissez d'abord `$env:MERLAIN_UPDATE_OPENAPI = '1'`.
 
-  Le site de documentation publie ce fichier et l'affiche comme référence d'API, accessible depuis
-  [API HTTP](api.md). Donnez à chaque nouvelle route une balise de ressource issue de `ApiTags`
-  (regroupées par module dans `OpenApiMetadata.cs`), un nom et un résumé.
+  Le site de documentation publie le contrat public et l'affiche comme référence d'API, accessible
+  depuis [API HTTP](api.md). Donnez à chaque nouvelle route une balise de ressource issue de
+  `ApiTags` (regroupées par module dans `OpenApiMetadata.cs`), un nom et un résumé. Le contrat
+  interne ne concerne que les services : le site le copie sans l'afficher. Les règles du dossier, et
+  les étapes pour ajouter un service, sont dans [`contracts/README.md`](../contracts/README.md).
 
 - `web/tests/contract.test.ts` vérifie que l'interface n'appelle que des routes du contrat.
 - Les changements de schéma nécessitent une migration EF Core (`dotnet tool restore`, puis
@@ -147,6 +169,19 @@ tableau JSON ; un `expectedPages` vide signifie qu'aucun passage pertinent ne do
   { "question": "Comment fonctionne l'initiative ?", "expectedPages": [12, 13] }
 ]
 ```
+
+La commande cherche comme le fait l'API. L'exécution sur l'hôte ci-dessus cherche dans le processus
+(`Search__Transport` vaut `InProcess` par défaut) : elle a besoin des paramètres Meilisearch d'une
+exécution sur l'hôte et d'aucun sidecar. Dans la pile Compose, la valeur par défaut est `Dapr` : la
+commande passe alors par le sidecar de son conteneur jusqu'au service de recherche, donc la pile
+doit tourner.
+
+```sh
+docker compose run --rm -v /path/to/questions.json:/questions.json:ro app --replay /questions.json
+```
+
+Avec `IMPORT_QUEUE=InProcess` ou `SEARCH_TRANSPORT=InProcess` dans `.env`, la commande appelle
+Meilisearch elle-même et n'a besoin que des services dont dépend l'application.
 
 ## Construire cette documentation
 
