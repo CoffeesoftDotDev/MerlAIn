@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -43,7 +44,7 @@ public static class SearchServiceContract
     /// <summary>Tag of the operations in the generated document.</summary>
     public const string Tag = "Search service";
 
-    /// <summary>The settings both sides serialize with: the web defaults and <see cref="ApiJson.Configure"/>.</summary>
+    /// <summary>The settings both sides serialize with: the defaults of the host's own JSON settings and <see cref="ApiJson.Configure"/>.</summary>
     public static JsonSerializerOptions Json { get; } = CreateJson();
 
     /// <summary>The path of <see cref="BookSectionsRoute"/> for one book.</summary>
@@ -70,7 +71,9 @@ public static class SearchServiceContract
 
     private static JsonSerializerOptions CreateJson()
     {
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        // The host's defaults are the web defaults with relaxed escaping: taking them as they are makes the client write
+        // the same bytes as the host, and keeps accented text at two bytes a letter instead of six.
+        var options = new JsonOptions().SerializerOptions;
         ApiJson.Configure(options);
         return options;
     }

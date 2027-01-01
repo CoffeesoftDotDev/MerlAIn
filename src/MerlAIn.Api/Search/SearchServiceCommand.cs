@@ -11,12 +11,20 @@ public static class SearchServiceCommand
     /// <summary>The argument that selects the role.</summary>
     public const string Name = "--search-service";
 
+    /// <summary>
+    /// Maps the service's routes behind an exception handler. The import worker's command has no handler, because its
+    /// only route cannot fail; an engine call can.
+    /// </summary>
+    public static void Map(WebApplication app)
+    {
+        app.UseExceptionHandler();
+        app.MapSearchService();
+    }
+
     /// <summary>Maps the service's routes, then serves them until the process is told to stop.</summary>
     public static async Task<int> RunAsync(WebApplication app)
     {
-        // The import worker's command has no handler: its only route cannot fail. An engine call can.
-        app.UseExceptionHandler();
-        app.MapSearchService();
+        Map(app);
         await app.RunAsync();
         return 0;
     }

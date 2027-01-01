@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.TestHost;
 
 namespace MerlAIn.Api.Tests;
 
@@ -17,17 +18,17 @@ public class ContractTests
         using var factory = new ApiFactory();
         var client = await factory.SignedInClientAsync();
         var actual = JsonNode.Parse(await client.GetStringAsync("/openapi/v1.json"))!;
-        var path = Path.Combine(RepositoryRoot(), "contracts", "openapi", "merlain-api-v1.json");
-        if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
-        {
-            var options = new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            await File.WriteAllTextAsync(path, actual.ToJsonString(options) + "\n");
-        }
 
-        Assert.True(
-            File.Exists(path) && JsonNode.DeepEquals(JsonNode.Parse(await File.ReadAllTextAsync(path)), actual),
-            $"The API contract changed. Review it, then regenerate contracts/openapi/merlain-api-v1.json with {UpdateVariable}=1 dotnet test.");
+        await AssertMatchesSnapshotAsync("API", "openapi/merlain-api-v1.json", actual);
+    }
+
+    [Fact]
+    public async Task The_internal_search_contract_matches_the_committed_snapshot()
+    {
+        await using var app = await SearchServiceHost.StartAsync(new RecordingSearch(), describe: true);
+        var actual = JsonNode.Parse(await app.GetTestClient().GetStringAsync("/openapi/search-v1.json"))!;
+
+        await AssertMatchesSnapshotAsync("search service", "internal/merlain-search-v1.json", actual);
     }
 
     [Fact]
@@ -60,6 +61,21 @@ public class ContractTests
         Assert.Equal(status, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal((int)status, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetInt32());
+    }
+
+    private static async Task AssertMatchesSnapshotAsync(string name, string file, JsonNode actual)
+    {
+        var path = Path.Combine(RepositoryRoot(), "contracts", file.Replace('/', Path.DirectorySeparatorChar));
+        if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
+        {
+            var options = new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllTextAsync(path, actual.ToJsonString(options) + "\n");
+        }
+
+        Assert.True(
+            File.Exists(path) && JsonNode.DeepEquals(JsonNode.Parse(await File.ReadAllTextAsync(path)), actual),
+            $"The {name} contract changed. Review it, then regenerate contracts/{file} with {UpdateVariable}=1 dotnet test.");
     }
 
     private static string RepositoryRoot()
