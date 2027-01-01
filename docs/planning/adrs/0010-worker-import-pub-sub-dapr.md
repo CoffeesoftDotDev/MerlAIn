@@ -35,7 +35,7 @@ success_criteria:
   - metric: "Livres laissés Queued ou Processing sans bail valide ni message"
     target: "Aucun au-delà du délai de balayage"
     measurement_window: "À chaque build, et à la recette manuelle avec un worker tué"
-    source: "Tests du balayeur (ImportLeaseTests) ; relevé de la recette manuelle dans la pull request"
+    source: "Tests du balayeur (ImportLeaseTests) ; recette manuelle du 2026-12-31 (section Confirmation)"
   - metric: "Ports publiés sur l'hôte par le broker, les sidecars et les workers"
     target: "Aucun"
     measurement_window: "À chaque modification du fichier Compose"
@@ -43,7 +43,7 @@ success_criteria:
   - metric: "Import sans Dapr"
     target: "Fonctionnel : dans le processus (tests, dotnet run) et dans Compose avec IMPORT_QUEUE=InProcess"
     measurement_window: "À chaque build, et à la recette manuelle"
-    source: "Tests BookImportTests ; relevé de la recette manuelle dans la pull request"
+    source: "Tests BookImportTests ; recette manuelle du 2026-12-31 (section Confirmation)"
 related:
   - path: docs/planning/adrs/0003-communications-internes-dapr.md
     relation: influences
@@ -164,9 +164,11 @@ Option retenue : **5**, proposée au propriétaire du projet.
    déclenché par les opérations de l'API (envoi et relance) ; le worker n'expose aucune opération et
    le contrat OpenAPI ne change pas.
 7. **Broker.** Valkey 8.1, protégé par un mot de passe pris dans `.env`, persistant (fichier
-   append-only) et non publié. Le composant Dapr reste `pubsub.redis` : passer à Redis est un
-   changement de ligne d'image. Redis a changé de licence avec la version 7.4 (RSALv2 et SSPLv1),
-   puis ajouté l'AGPLv3 avec la version 8 ; Valkey est sous BSD-3-Clause.
+   append-only) et non publié. L'issue #28 consigne ce choix comme une décision du propriétaire
+   (« Valkey by default [...] owner decision of 2027-01-01 »). Le composant Dapr reste
+   `pubsub.redis` : passer à Redis est un changement de ligne d'image. Redis a changé de licence
+   avec la version 7.4 (RSALv2 et SSPLv1), puis ajouté l'AGPLv3 avec la version 8 ; Valkey est sous
+   BSD-3-Clause.
 8. **Sidecars.** Un par conteneur applicatif, service Compose ordinaire joint par son nom, avec les
    identifiants stables `merlain-api` et `merlain-import-worker`. Un second worker (profil Compose
    `workers`) a son propre sidecar du même identifiant : les deux workers se partagent les demandes.
@@ -186,7 +188,7 @@ Option retenue : **5**, proposée au propriétaire du projet.
 | ADR 0003 : critère de succès « Conteneurs Dapr dans le fichier Compose du premier jalon : Aucun », Confirmation « aucun composant Dapr », composants touchés « aucun changement Dapr au premier jalon ; sidecars ensuite » | Ne tiennent plus : le fichier Compose contient un broker, des sidecars et un worker. |
 | ADR 0003 : déclencheur « le démarrage des fondations du parcours campagne » | Les sidecars arrivent avant la recette du premier jalon ([issue #26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26), déploiement sur le réseau local), à laquelle le critère « aucun conteneur Dapr » de l'ADR 0003 se mesurait. |
 | ADR 0003 : « Un sidecar par service applicatif (`network_mode: "service:<app>"`) » | Un sidecar par conteneur applicatif, service Compose ordinaire joint par son nom : la seconde forme que l'issue #28 permet. Raison, mesurée sur Podman 6.2 : un sidecar qui partage l'espace réseau de son application reste isolé quand seul le conteneur de l'application redémarre (par exemple après un arrêt par manque de mémoire pendant l'OCR), et rien ne le relance puisqu'il n'a pas planté. De plus, avec `--scale`, deux sidecars se sont attachés au premier réplica et le second n'en avait aucun. |
-| ADR 0003 : « invocation synchrone uniquement ; aucun port Dapr publié sur l'hôte » | Le pub/sub est le seul bloc Dapr utilisé ; l'invocation synchrone ne l'est toujours pas (aucun appelant) ; aucun port n'est publié. La base, la recherche et le stockage objet gardent leurs protocoles natifs. |
+| ADR 0003 : « invocation synchrone uniquement » et « aucun port Dapr publié sur l'hôte » | Le pub/sub est le seul bloc Dapr utilisé ; l'invocation synchrone ne l'est toujours pas (aucun appelant) ; aucun port n'est publié. La base, la recherche et le stockage objet gardent leurs protocoles natifs. |
 | ADR 0005 : « Exceptions : `--admin-setup` et `--admin-reset` [...] `--replay` [...]. Tout autre outil hôte est refusé en revue. » | `--import-worker` s'ajoute aux exceptions listées : un rôle de processus, pas une capacité (voir le conditionnement ci-dessus). |
 
 ### Invariants
@@ -230,6 +232,9 @@ Option retenue : **5**, proposée au propriétaire du projet.
   son sidecar qui s'éteint, et perdue avec lui (mesuré : 2 s après l'arrêt, perdue ; 30 s après,
   conservée par le broker). Le balayeur la reprend après le délai de grâce : un retard, pas une
   perte.
+- Négatif : quand la publication du balayeur échoue elle aussi (broker ou sidecar arrêté),
+  l'élection du livre est déjà consommée : la tentative suivante n'a lieu qu'après
+  `RequeueAfterSeconds` (5 minutes par défaut), pas au balayage suivant. Mesuré avec 20 secondes.
 - Négatif : le sidecar n'a pas de test de santé dans Compose (l'image n'a pas de shell, mesuré) ;
   l'état du worker se lit sur son `/health`, qui répond 503 tant qu'aucun abonnement n'est établi.
 - Neutre : le tableau de bord montre le worker comme un service à part, et chaque réplica comme une
@@ -252,7 +257,11 @@ Option retenue : **5**, proposée au propriétaire du projet.
   proprement (bail libéré aussitôt) ; sidecar du worker, API, broker ou sidecar de l'API arrêtés
   tour à tour ; deux workers (livres répartis, un seul démarrage par livre, un worker tué remplacé
   par l'autre) ; mode en processus (`IMPORT_QUEUE=InProcess`) sans Valkey, sidecar ni worker. Aucun
-  livre perdu ni importé deux fois. Le détail est consigné dans la pull request.
+  livre perdu ni importé deux fois. Mesuré : un worker tué repart en 1,7 s et reprend à la page
+  suivante ; un arrêt propre rend le bail en 1,3 s ; un import de 105 s avec un bail de 15 s ne
+  démarre qu'une fois ; six livres déposés ensemble se répartissent entre deux workers en 85 s,
+  contre environ 150 s à la suite ; avec le broker ou le sidecar de l'API arrêté, l'envoi répond 201
+  en 5,4 s et 3,1 s et le balayeur reprend le livre une fois le service revenu.
 - Le bail, le battement et le balayeur ont tourné sur PostgreSQL sans erreur.
 - Aspire Dashboard 17.0.1, lu par son API de télémétrie et dans son interface : le service
   `MerlAIn.Worker.Import` (une ressource par réplica), et une même trace pour `POST /api/v1/books/`
@@ -305,7 +314,7 @@ Option retenue : **5**, proposée au propriétaire du projet.
 | Un détenteur gelé écrit une page après la perte de son bail | Écritures gardées dans une transaction et renouvellement ; borné à une écriture ; documenté. |
 | Les durées par défaut du bail sont mal adaptées à un gros livre ou à une machine lente | Chacune est un réglage `Import__*` ; la recette les réduit pour prouver le mécanisme. |
 | Le sidecar ou le broker est injoignable | Le worker répond 503 sur `/health` ; une publication échouée est reprise par le balayeur ; le flux se rouvre seul. |
-| Valkey n'est pas le Redis que le propriétaire avait nommé | Un changement de ligne d'image ; le composant ne change pas. |
+| Le propriétaire veut finalement Redis, pas Valkey (l'issue #28 retient Valkey par défaut) | Un changement de ligne d'image ; le composant ne change pas. Seul Valkey a tourné (aucun vrai Redis). |
 | Un `.env` existant n'a pas `VALKEY_PASSWORD` | Compose s'arrête avec un message qui nomme la variable ; `.env.example` la liste. |
 | Les mises à jour conditionnelles sur des dates diffèrent entre SQLite et PostgreSQL | Tests sur SQLite et recette manuelle sur PostgreSQL, passée sans erreur. |
 

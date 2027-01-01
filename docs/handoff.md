@@ -56,7 +56,7 @@ the linked documents.
   and the API contract by [`pages.yml`](../.github/workflows/pages.yml). The
   [docs review workflow](../.github/workflows/docs-review.md) runs on pull requests, but its review
   step stays skipped until the `DOCS_SKILL_TOKEN` secret is set (skipped on all 7 runs so far).
-- **Verified on 2026-12-31:** on the development host, `dotnet test` passed 120 tests and skipped 4
+- **Verified on 2026-12-31:** on the development host, `dotnet test` passed 125 tests and skipped 4
   (the Garage and VersityGW storage contract tests and the Dapr sidecar test, which need a real
   service, and the Tesseract test, not configured in the test run); the web tests passed (28). The
   PDF text tests, including the Tesseract one, passed earlier in a Linux container. The import

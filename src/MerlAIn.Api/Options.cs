@@ -64,7 +64,7 @@ public sealed class ImportOptions
     /// <summary>Time between two sweeps for books whose request was lost.</summary>
     public int SweepIntervalSeconds { get; set; } = 30;
 
-    /// <summary>Tells the replicas of a worker apart (their telemetry instance id and lease owner); empty for the first.</summary>
+    /// <summary>Tells the replicas of a worker apart (their telemetry instance id and lease owner); empty for the first. At most 64 characters.</summary>
     public string WorkerInstance { get; set; } = "";
 }
 

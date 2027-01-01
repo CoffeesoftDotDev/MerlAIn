@@ -67,6 +67,18 @@ public class ImportRegistrationTests
         Assert.Contains(name, error.Message);
     }
 
+    [Fact]
+    public void A_worker_instance_too_long_for_the_lease_owner_is_refused_by_name()
+    {
+        using var longest = Build(ImportRole.Worker, ("Import:Queue", "Dapr"), ("Import:WorkerInstance", new string('w', 64)));
+        using var tooLong = Build(ImportRole.Worker, ("Import:Queue", "Dapr"), ("Import:WorkerInstance", new string('w', 65)));
+
+        Assert.Equal(64, longest.GetRequiredService<IOptions<ImportOptions>>().Value.WorkerInstance.Length);
+        var error = Assert.Throws<OptionsValidationException>(() => tooLong.GetRequiredService<IOptions<ImportOptions>>().Value);
+
+        Assert.Contains("Import__WorkerInstance", error.Message);
+    }
+
     private static ServiceProvider Build(ImportRole role, params (string Key, string Value)[] settings)
     {
         var configuration = new ConfigurationBuilder()

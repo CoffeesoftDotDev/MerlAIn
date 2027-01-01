@@ -19,6 +19,9 @@ public sealed record ImportIdentity(string Name);
 /// <summary>Registers what a process needs to import books, according to its role and to <c>Import__Queue</c>.</summary>
 public static class ImportRegistration
 {
+    // A lease owner is "worker-<instance>/<32 hex digits>" and its column holds 128 characters.
+    private const int MaxWorkerInstanceLength = 64;
+
     /// <summary>
     /// <list type="bullet">
     /// <item><description><c>Api</c> with <c>InProcess</c>: the queue, a consumer that imports and a sweeper.</description></item>
@@ -41,6 +44,9 @@ public static class ImportRegistration
             .Validate(o => o.LeaseSeconds >= 3, "Import__LeaseSeconds must be at least 3.")
             .Validate(o => o.RequeueAfterSeconds >= 1, "Import__RequeueAfterSeconds must be positive.")
             .Validate(o => o.SweepIntervalSeconds >= 1, "Import__SweepIntervalSeconds must be positive.")
+            .Validate(
+                o => o.WorkerInstance.Trim().Length <= MaxWorkerInstanceLength,
+                $"Import__WorkerInstance must be at most {MaxWorkerInstanceLength} characters.")
             .ValidateOnStart();
 
         var instance = configuration["Import:WorkerInstance"];

@@ -39,7 +39,7 @@ public sealed class DaprImportSubscriptionSource(
         return new Subscription(subscription);
     }
 
-    private async Task<TopicResponseAction> ReceiveAsync(IImportMessageHandler handler, TopicMessage message, CancellationToken ct)
+    internal async Task<TopicResponseAction> ReceiveAsync(IImportMessageHandler handler, TopicMessage message, CancellationToken ct)
     {
         try
         {

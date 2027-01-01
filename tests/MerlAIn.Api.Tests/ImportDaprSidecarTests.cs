@@ -12,10 +12,14 @@ namespace MerlAIn.Api.Tests;
 /// <summary>
 /// The Dapr adapters. The first test runs against a real sidecar and a real broker, by hand: it is skipped unless
 /// <c>MERLAIN_DAPR_TEST_GRPC_ENDPOINT</c> is the gRPC address of a sidecar that loads a pub/sub component
-/// (named <c>pubsub</c>, or <c>MERLAIN_DAPR_TEST_PUBSUB</c>). The second needs neither.
+/// (named <c>pubsub</c>, or <c>MERLAIN_DAPR_TEST_PUBSUB</c>). The others need neither: they cover what the
+/// adapters decide around the SDK.
 /// </summary>
 public class ImportDaprSidecarTests
 {
+    // Nothing listens on the discard port: a client that dials it finds no sidecar.
+    private const string NoSidecar = "http://127.0.0.1:9";
+
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     [DaprSidecarFact]
@@ -75,11 +79,41 @@ public class ImportDaprSidecarTests
         Assert.Null(DaprImportSubscriptionSource.TraceparentOf(Message(new Dictionary<string, Value> { ["traceparent"] = Value.ForNumber(1) })));
     }
 
+    [Fact]
+    public async Task The_outcome_of_the_handler_decides_what_the_sidecar_is_told()
+    {
+        using var client = new DaprPublishSubscribeClientBuilder().UseGrpcEndpoint(NoSidecar).Build();
+        var source = new DaprImportSubscriptionSource(client, Options.Create(new DaprOptions()), NullLogger<DaprImportSubscriptionSource>.Instance);
+        var message = Message(new Dictionary<string, Value>());
+
+        Assert.Equal(TopicResponseAction.Success, await source.ReceiveAsync(new ScriptedHandler(ImportMessageResult.Done), message, CancellationToken.None));
+        Assert.Equal(TopicResponseAction.Drop, await source.ReceiveAsync(new ScriptedHandler(ImportMessageResult.Drop), message, CancellationToken.None));
+
+        // An exception would end the whole subscription and leave the entry pending: it is acknowledged instead.
+        Assert.Equal(TopicResponseAction.Success, await source.ReceiveAsync(new ScriptedHandler(null), message, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_sidecar_that_is_not_there_fails_the_hand_over_without_throwing()
+    {
+        using var client = new DaprPublishSubscribeClientBuilder().UseGrpcEndpoint(NoSidecar).Build();
+        var options = Options.Create(new DaprOptions { GrpcEndpoint = NoSidecar, PublishTimeoutSeconds = 1 });
+        var queue = new DaprBookImportQueue(client, options, NullLogger<DaprBookImportQueue>.Instance);
+
+        Assert.False(await queue.TryEnqueueAsync(Guid.NewGuid()));
+    }
+
     private static TopicMessage Message(IReadOnlyDictionary<string, Value> extensions) =>
         new("id", "merlain-api", "com.dapr.event.sent", "1.0", "application/json", "book.import.requested", "pubsub")
         {
             Extensions = extensions,
         };
+
+    private sealed class ScriptedHandler(ImportMessageResult? result) : IImportMessageHandler
+    {
+        public Task<ImportMessageResult> HandleAsync(ReadOnlyMemory<byte> payload, string? traceparent, CancellationToken ct) =>
+            result is { } known ? Task.FromResult(known) : throw new InvalidOperationException("The handler broke its contract.");
+    }
 
     private sealed class RecordingHandler : IImportMessageHandler
     {

@@ -98,7 +98,7 @@ imports in-process. For the other settings, see [Application settings](#applicat
 | `Import__LeaseSeconds` | importers | `120` | How long an importer keeps a book without renewing its lease; it renews three times per period. 3 or more |
 | `Import__RequeueAfterSeconds` | app, importers | `300` | How long a book that nobody holds waits before the sweeper hands it back; also the lease given to a book at upload and retry |
 | `Import__SweepIntervalSeconds` | importers | `30` | Time between two sweeps for books whose request was lost |
-| `Import__WorkerInstance` | workers | empty | Tells the replicas apart: lease owner and telemetry instance id (`MerlAIn.Worker.Import-<value>`). Distinct for every worker; `2` for `import-worker-2` |
+| `Import__WorkerInstance` | workers | empty | Tells the replicas apart: lease owner and telemetry instance id (`MerlAIn.Worker.Import-<value>`). Distinct for every worker, at most 64 characters; `2` for `import-worker-2` |
 | `Dapr__GrpcEndpoint` | app, workers | `http://localhost:50001` | gRPC address of the container's sidecar, an `http://` or `https://` URL. Compose sets it to the sidecar of each service |
 | `Dapr__PubSubName` | app, workers | `pubsub` | Name of the pub/sub component, defined in `infra/dapr/components/pubsub.yaml` |
 | `Dapr__ImportTopic` | app, workers | `book.import.requested` | Topic of the import requests, the same on both sides |

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -15,26 +16,34 @@ namespace MerlAIn.Api.Tests;
 
 /// <summary>
 /// The lease and the sweeper, without a broker: the importer and the sweeper are driven by hand. Leases expire
-/// when the test clock moves; the real heartbeat period (a third of the lease) never elapses inside a test.
+/// when the test clock moves; the real heartbeat period (a third of the lease) never elapses inside a test, except
+/// in the two tests that use the shortest lease to watch the heartbeat itself.
 /// </summary>
 public class ImportLeaseTests
 {
     private const string PageOne = "Attaque furtive\nUn voleur inflige des degats bonus dans le dos de la cible.";
     private const string PageTwo = "Repos\nLe repos court rend des points de vie pour tous les heros.";
     private const int LeaseSeconds = 120;
+    private const int ShortLeaseSeconds = 3;
     private const int RequeueAfterSeconds = 300;
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
     [Fact]
     public async Task Two_importers_started_together_import_a_book_once()
     {
-        var extractor = new GatedExtractor();
+        var extractor = new GatedExtractor(blockPage: 1);
         using var factory = NewFactory(extractor);
         var id = await UploadAsync(factory, PageOne, PageTwo);
 
-        var outcomes = await Task.WhenAll(ProcessAsync(factory, id), ProcessAsync(factory, id));
+        var first = ProcessAsync(factory, id);
+        var second = ProcessAsync(factory, id);
 
-        Assert.Equal([ImportOutcome.Skipped, ImportOutcome.Completed], outcomes.Order());
+        // Whoever claimed the book stays on page 1 until it is released: only the other one can end by itself.
+        var early = await Task.WhenAny(first, second).WaitAsync(Patience);
+        Assert.Equal(ImportOutcome.Skipped, await early);
+        extractor.Release();
+
+        Assert.Equal(ImportOutcome.Completed, await (ReferenceEquals(early, first) ? second : first));
         Assert.Equal([1, 2], extractor.Calls.Order());
     }
 
@@ -151,6 +160,51 @@ public class ImportLeaseTests
     }
 
     [Fact]
+    public async Task The_heartbeat_extends_the_lease_while_the_import_runs()
+    {
+        var extractor = new GatedExtractor(blockPage: 1);
+        using var factory = NewFactory(extractor, leaseSeconds: ShortLeaseSeconds);
+        var id = await UploadAsync(factory, PageOne);
+
+        var holder = ProcessAsync(factory, id);
+        await extractor.Entered.WaitAsync(Patience);
+        var claimed = (await ReadAsync(factory, id)).LeaseExpiresAt;
+
+        // The heartbeat ticks every second on the real clock and stamps the lease with the test clock.
+        factory.Clock.Now = factory.Clock.Now.AddSeconds(2);
+        await WaitUntilAsync("the heartbeat to extend the lease", async () => (await ReadAsync(factory, id)).LeaseExpiresAt > claimed);
+
+        extractor.Release();
+        Assert.Equal(ImportOutcome.Completed, await holder);
+    }
+
+    [Fact]
+    public async Task A_heartbeat_that_finds_another_holder_stops_the_import_without_another_write()
+    {
+        var extractor = new GatedExtractor(blockPage: 1);
+        using var factory = NewFactory(extractor, leaseSeconds: ShortLeaseSeconds);
+        var id = await UploadAsync(factory, PageOne, PageTwo);
+
+        var stale = ProcessAsync(factory, id);
+        await extractor.Entered.WaitAsync(Patience);
+        await factory.WithScopeAsync(async provider =>
+        {
+            await provider.GetRequiredService<MerlAInDbContext>().Books
+                .Where(b => b.Id == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(b => b.LeaseOwner, "worker-2/taken"));
+            return true;
+        });
+
+        // Nothing releases the extractor: only the heartbeat, which finds the other holder, can end the import.
+        Assert.Equal(ImportOutcome.Interrupted, await stale.WaitAsync(Patience));
+        var book = await ReadAsync(factory, id);
+        Assert.Equal("worker-2/taken", book.LeaseOwner);
+        Assert.Equal(BookStatus.Processing, book.Status);
+        Assert.Null(book.Error);
+        Assert.Equal(0, await CountPagesAsync(factory, id));
+    }
+
+    [Fact]
     public async Task The_sweeper_hands_a_stalled_book_back_once_per_interval()
     {
         using var factory = NewFactory(new GatedExtractor());
@@ -257,21 +311,26 @@ public class ImportLeaseTests
         Assert.Equal([1, 2], extractor.Calls.Order());
     }
 
-    private static ApiFactory NewFactory(IPageTextExtractor extractor, IBookImportQueue? queue = null) => new()
+    private static ApiFactory NewFactory(IPageTextExtractor extractor, IBookImportQueue? queue = null, int leaseSeconds = LeaseSeconds)
     {
-        Services_ = services =>
+        var factory = new ApiFactory
         {
-            // The tests drive the importer and the sweeper themselves.
-            services.RemoveAll<IHostedService>();
-            services.RemoveAll<IPageTextExtractor>();
-            services.AddSingleton(extractor);
-            if (queue is not null)
+            Services_ = services =>
             {
-                services.RemoveAll<IBookImportQueue>();
-                services.AddSingleton(queue);
-            }
-        },
-    };
+                // The tests drive the importer and the sweeper themselves.
+                services.RemoveAll<IHostedService>();
+                services.RemoveAll<IPageTextExtractor>();
+                services.AddSingleton(extractor);
+                if (queue is not null)
+                {
+                    services.RemoveAll<IBookImportQueue>();
+                    services.AddSingleton(queue);
+                }
+            },
+        };
+        factory.Settings["Import:LeaseSeconds"] = leaseSeconds.ToString(CultureInfo.InvariantCulture);
+        return factory;
+    }
 
     private static async Task<Guid> UploadAsync(ApiFactory factory, params string[] pages)
     {
@@ -335,6 +394,21 @@ public class ImportLeaseTests
         }
 
         Assert.Fail($"Expected {status}, got {(await ReadAsync(factory, id)).Status}");
+    }
+
+    private static async Task WaitUntilAsync(string what, Func<Task<bool>> condition)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            if (await condition())
+            {
+                return;
+            }
+
+            await Task.Delay(50);
+        }
+
+        Assert.Fail($"Timed out waiting for {what}.");
     }
 
     private sealed class RecordingQueue(bool accepts = true) : IBookImportQueue
