@@ -135,10 +135,6 @@ in `docs/_static/` and `web/public/`.
 
 Publishing requires **Settings → Pages → Source: GitHub Actions**, set once per repository.
 
-The intentional deviations of this site from the `dev-docs-site` model are listed in
-[`documentation-site.instructions.md`](../.github/instructions/documentation-site.instructions.md),
-read by Copilot when editing `docs/` and by the documentation review.
-
 The review follows the `dev-docs-site` skill, kept in a private marketplace. It runs only when the
 `DOCS_SKILL_TOKEN` repository secret (a fine-grained token with read access to that repository's
 contents) is set, and is skipped otherwise, for instance on forks.

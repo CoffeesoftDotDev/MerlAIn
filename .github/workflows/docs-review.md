@@ -86,12 +86,17 @@ uv run --no-project --with-requirements docs/requirements.txt sphinx-build -E -a
 Then compare the changed pages, and the pages they link to, with the code, configuration and
 workflows they describe.
 
-## Repository rules
+## Accepted deviations for this repository
 
-Read `.github/instructions/documentation-site.instructions.md` and the "Conventions" of
-`docs/development.md`. They override the skill's site model: do not report the deviations they
-list, or checker messages caused only by them. Report changes that break them, including pages,
-records or ADRs placed under the wrong module or that do not say which module they concern.
+Follow the skill's repository rules, and the "Conventions" of `docs/development.md` (modules, ADRs,
+API reference). Do not report the following, or checker messages caused only by them:
+
+- The home page has a banner and the module cards, not feature cards, and pages keep a `#` heading
+  next to the frontmatter title.
+- The records indexed by `records.md`, `core/records.md` and `grimoire/records.md` are kept as
+  written, often in French, and belong to the site on purpose. Review them only when the pull
+  request changes them, and only for broken links, secrets, contradictions with accepted ADRs and
+  a wrong module label.
 
 ## Comment
 
