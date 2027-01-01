@@ -113,8 +113,10 @@ MerlAIn.Worker.*               Les workers d'arrière-plan (une famille de noms,
 
 Les noms prévus sont réservés, pas encore émis : ils n'apparaissent pas dans le tableau de bord
 tant que rien ne les utilise. Les services d'un même tour partagent l'identifiant de trace de la
-requête, donc le tableau de bord les relie ; un import commencé par un envoi continue dans la trace
-du worker quand le contexte de trace traverse le broker (non vérifié, voir Confirmation).
+requête, donc le tableau de bord les relie ; un import commencé par un envoi continue la trace de
+cet envoi, car le contexte de trace traverse le broker (vérifié, voir Confirmation). Le tableau de
+bord l'affiche à côté de l'envoi, pas dessous : le span parent de l'import, créé à la publication,
+n'est exporté par personne.
 
 Les logs de l'application, dont ceux des appels d'outil de l'agent, appartiennent tous à
 `MerlAIn.Api` : les enregistreurs de l'hôte n'ont qu'une seule ressource. Chaque enregistrement
@@ -157,8 +159,15 @@ comptes et le mode de recherche, jamais le texte de la requête, qui dérive des
   logs sous `MerlAIn.Api`),
   `A_search_span_carries_counts_and_the_mode_but_never_the_query` et
   `A_failing_search_marks_its_span_without_recording_the_exception_message`.
-- Non vérifié : l'affichage dans un vrai Aspire Dashboard (Docker n'est pas disponible sur l'hôte de
-  développement), et le lien de trace entre l'envoi et l'import du worker à travers le broker.
+- Aspire Dashboard 17.0.1 sur la pile Podman de la recette de l'ADR 0010, lu par son API de
+  télémétrie et dans son interface : cinq ressources, `MerlAIn.Api`, `MerlAIn.Agent.Chat`,
+  `MerlAIn.Api.Search` (imports en processus) et deux réplicas de `MerlAIn.Worker.Import`
+  (identifiants d'instance `MerlAIn.Worker.Import` et `MerlAIn.Worker.Import-2`, que l'interface
+  affiche `<nom>-<instance>` puisque le nom a deux instances), sans doublon après les arrêts, les
+  redémarrages et les `SIGKILL` du worker et de l'API ; une trace unique pour `POST /api/v1/books/`
+  (API) et `import book` (worker) avec ses spans d'indexation.
+- Non vérifié : l'API de télémétrie d'un tableau de bord protégé par clé (la recette l'a lancé en
+  accès ouvert pour la lire).
 
 ## Risks and Mitigations
 

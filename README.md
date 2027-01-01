@@ -189,15 +189,22 @@ host's loggers have a single resource. The worker is another process, so its log
 `MerlAIn.Api.Search`. Each log record carries the trace and span ids of the request or turn that
 wrote it.
 
+An import continues the trace of the upload that asked for it: the worker's `import book` span and
+its indexing spans carry the trace id of the API's `POST /api/v1/books/`, so one trace shows both.
+The dashboard lists the import next to the upload rather than under it, because the parent of the
+import span is not exported.
+
 Each service is its own OpenTelemetry resource, and its `service.instance.id` equals its name.
 The SDK would otherwise generate a random instance id at every start, and the dashboard would list
 each restart as another resource (`MerlAIn.Api-1a2b3c4d`). A dashboard that already received
 telemetry under those random ids keeps listing them until it restarts:
 `docker compose restart aspire-dashboard`. The API runs as one instance. The import worker can run
 as several replicas: each sets `Import__WorkerInstance` (`2` for `import-worker-2`), which is
-appended to the name, so the dashboard lists `MerlAIn.Worker.Import` and `MerlAIn.Worker.Import-2`
-as two resources, and a restarted replica keeps its own. Give each replica its own value: two that
-leave it empty are shown as one.
+appended to the name, so the replicas have the instance ids `MerlAIn.Worker.Import` and
+`MerlAIn.Worker.Import-2`, and a restarted replica keeps its own. Once a name has two instances,
+the dashboard lists each as `<name>-<instance id>`, for instance
+`MerlAIn.Worker.Import-MerlAIn.Worker.Import-2`. Give each replica its own value: two that leave it
+empty are shown as one.
 
 To add a service, declare its name in `src/MerlAIn.Api/Telemetry/TelemetryServices.cs`, create its
 `ActivitySource` (and `Meter` if it measures) with that name, and list it in `TelemetryExport`. The

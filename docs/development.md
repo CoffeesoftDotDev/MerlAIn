@@ -69,7 +69,28 @@ their environment variables are set. GitHub Actions runs these checks on pushes 
 The Dapr sidecar test (`ImportDaprSidecarTests`) publishes an import request through a real
 sidecar and broker and checks that the subscription receives it once, with its body and trace. It
 runs when `MERLAIN_DAPR_TEST_GRPC_ENDPOINT` is the gRPC address of a sidecar that loads a pub/sub
-component named `pubsub` (`MERLAIN_DAPR_TEST_PUBSUB` names another).
+component named `pubsub` (`MERLAIN_DAPR_TEST_PUBSUB` names another). The components of the Compose
+stack do, with a broker reachable as `valkey` and its password in the sidecar's environment. From
+the repository root, with a throwaway password:
+
+```sh
+docker network create dapr-test
+docker run -d --name dapr-test-valkey --network dapr-test --network-alias valkey \
+  valkey/valkey:8.1.13-alpine valkey-server --requirepass change-me
+docker run -d --name dapr-test-sidecar --network dapr-test -p 127.0.0.1:15050:50001 \
+  -e VALKEY_PASSWORD=change-me -v "$PWD/infra/dapr/components:/components:ro" \
+  daprio/daprd:1.19.3 ./daprd --app-id merlain-adapter-test --dapr-grpc-port 50001 \
+  --dapr-http-port 3500 --resources-path /components
+MERLAIN_DAPR_TEST_GRPC_ENDPOINT=http://127.0.0.1:15050 dotnet test \
+  tests/MerlAIn.Api.Tests/MerlAIn.Api.Tests.csproj --configuration Release \
+  --filter FullyQualifiedName~ImportDaprSidecarTests
+docker rm -f dapr-test-sidecar dapr-test-valkey && docker network rm dapr-test
+```
+
+In PowerShell, set `$env:MERLAIN_DAPR_TEST_GRPC_ENDPOINT = 'http://127.0.0.1:15050'` before
+`dotnet test` and write each continued command on one line. A sidecar is the only way to see how
+the trace context reaches the subscription: the sidecar-free test next to it covers only the
+reading of that context.
 
 ## Conventions
 

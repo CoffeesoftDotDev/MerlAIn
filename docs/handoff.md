@@ -56,17 +56,26 @@ the linked documents.
   and the API contract by [`pages.yml`](../.github/workflows/pages.yml). The
   [docs review workflow](../.github/workflows/docs-review.md) runs on pull requests, but its review
   step stays skipped until the `DOCS_SKILL_TOKEN` secret is set (skipped on all 7 runs so far).
-- **Verified on 2026-12-31:** on the development host, `dotnet test` passed 78 tests and skipped 3
-  (the Garage and VersityGW storage contract tests, which need a real service, and the Tesseract
-  test, not configured in the test run); the web tests passed (28). The PDF text tests, including
-  the Tesseract one, passed earlier in a Linux container. CI, the site build and CodeQL passed on
+- **Verified on 2026-12-31:** on the development host, `dotnet test` passed 120 tests and skipped 4
+  (the Garage and VersityGW storage contract tests and the Dapr sidecar test, which need a real
+  service, and the Tesseract test, not configured in the test run); the web tests passed (28). The
+  PDF text tests, including the Tesseract one, passed earlier in a Linux container. The import
+  worker ran against a real stack on Podman (daprd 1.19.3, Valkey 8.1.13, PostgreSQL 17,
+  Tesseract), and the Dapr sidecar test passed against a real sidecar and broker: see the
+  [results](planning/adrs/0010-worker-import-pub-sub-dapr.md#confirmation) in ADR 0010 and the
+  [test recipe](development.md). CI, the site build and CodeQL passed on
   `80e7e5c`. CI can fail intermittently on the telemetry export test, as on `9482874`: two
   concurrent stops of the test host race in `TelemetryExport.StopAsync` (reproduced locally, not
   fixed). A host-run API needs `Import__TesseractPath` (or Tesseract on `PATH`), otherwise every
   page that needs OCR fails.
 - **Not verified:** a real tablet, the layout at 320, 390, 768 and 1180 px, a deployment on the
   local network, HTTP sign-in to the app container behind Compose networking, a real scanned
-  book, and the comparison of retrieval options on real French and English questions.
+  book, and the comparison of retrieval options on real French and English questions. For the
+  import worker: the application image built from the `Dockerfile` (the Podman machine that ran
+  the checks could not reach npm or NuGet, so the image was assembled from a publish made on the
+  host), Docker itself (the checks ran on Podman), a real Redis (Valkey only), and the default
+  lease, requeue and sweep durations (120, 300 and 30 seconds; the checks used 15, 20 and 5) on a
+  large book.
 - The [design mock](design/grimoire-tablet-mock.md) (version P20) with invented content remains
   the reference for the cockpit.
 - **Requirements and architecture:** the first milestone is single-user and is tested from the

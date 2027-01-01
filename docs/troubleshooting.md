@@ -56,8 +56,11 @@ docker compose logs import-worker-dapr valkey --tail 50
   Its logs and the sidecar's tell why: a missing or wrong `VALKEY_PASSWORD`, a sidecar that is down,
   or the broker.
 - Nothing is wrong and the book still waits: when a request is lost (the broker's volume was
-  deleted, a publish failed), the sweeper hands the book back once `Import__RequeueAfterSeconds`
-  has passed (five minutes by default).
+  deleted, a publish failed, a worker stopped just as the request arrived), the sweeper hands the
+  book back once `Import__RequeueAfterSeconds` has passed (five minutes by default).
+- The sidecar of a worker that was killed logs `stream closed` or `context canceled` errors for
+  the request it was handling. There is nothing to fix: the request is not redelivered, and the
+  sweeper hands the book back when its lease runs out.
 - To import without the broker, the sidecars and the worker, see
   [running without Dapr](configuration.md#running-without-dapr).
 

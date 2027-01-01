@@ -224,7 +224,12 @@ Option retenue : **5**, proposée au propriétaire du projet.
 - Négatif : un `.env` existant doit recevoir `VALKEY_PASSWORD`, sinon Compose refuse de démarrer, y
   compris pour l'application seule.
 - Négatif : les valeurs par défaut du bail (120 s), du délai de grâce (300 s) et du balayage (30 s)
-  sont des choix non mesurés avant la recette ; chacune est un réglage.
+  sont des choix que la recette n'a pas éprouvés (elle a tourné avec 15, 20 et 5 s pour voir un
+  bail expirer en quelques secondes) ; chacune est un réglage.
+- Négatif : une demande envoyée dans les secondes qui suivent l'arrêt d'un worker peut être lue par
+  son sidecar qui s'éteint, et perdue avec lui (mesuré : 2 s après l'arrêt, perdue ; 30 s après,
+  conservée par le broker). Le balayeur la reprend après le délai de grâce : un retard, pas une
+  perte.
 - Négatif : le sidecar n'a pas de test de santé dans Compose (l'image n'a pas de shell, mesuré) ;
   l'état du worker se lit sur son `/health`, qui répond 503 tant qu'aucun abonnement n'est établi.
 - Neutre : le tableau de bord montre le worker comme un service à part, et chaque réplica comme une
@@ -241,11 +246,22 @@ Option retenue : **5**, proposée au propriétaire du projet.
 - Revue du modèle rendu par `docker compose config` : aucun port sur le broker, les sidecars et les
   workers ; aucun `network_mode`.
 - Test de contrat OpenAPI : le document est inchangé.
-- Recette manuelle (deux workers, un worker tué, sidecar ou broker redémarré, envoi avec le sidecar
-  arrêté) consignée dans la pull request.
-- Non vérifié à la rédaction : le comportement de PostgreSQL pour les mises à jour conditionnelles
-  sur des dates (les tests tournent sur SQLite), la propagation du contexte de trace de l'envoi
-  jusqu'au worker, et l'affichage dans un vrai Aspire Dashboard.
+- Recette manuelle du 2026-12-31 sur une vraie pile Podman (daprd 1.19.3, Valkey 8.1.13,
+  PostgreSQL 17, Tesseract), avec un bail de 15 s : import par le worker seul ; worker tué
+  (relancé par la politique de redémarrage, import repris à la page suivante) ou arrêté
+  proprement (bail libéré aussitôt) ; sidecar du worker, API, broker ou sidecar de l'API arrêtés
+  tour à tour ; deux workers (livres répartis, un seul démarrage par livre, un worker tué remplacé
+  par l'autre) ; mode en processus (`IMPORT_QUEUE=InProcess`) sans Valkey, sidecar ni worker. Aucun
+  livre perdu ni importé deux fois. Le détail est consigné dans la pull request.
+- Le bail, le battement et le balayeur ont tourné sur PostgreSQL sans erreur.
+- Aspire Dashboard 17.0.1, lu par son API de télémétrie et dans son interface : le service
+  `MerlAIn.Worker.Import` (une ressource par réplica), et une même trace pour `POST /api/v1/books/`
+  et `import book`. L'import s'affiche à côté de l'envoi, pas dessous : son span parent, créé à la
+  publication, n'est pas exporté.
+- Non vérifié : la construction de l'image à partir du `Dockerfile` (la machine Podman n'atteignait
+  ni npm ni NuGet : l'image a été assemblée à partir d'une publication faite sur l'hôte), Docker
+  (la recette a tourné sur Podman), un vrai Redis (Valkey seulement), et les durées par défaut sur
+  un gros livre.
 
 ## Pros and Cons of the Options
 
@@ -291,7 +307,7 @@ Option retenue : **5**, proposée au propriétaire du projet.
 | Le sidecar ou le broker est injoignable | Le worker répond 503 sur `/health` ; une publication échouée est reprise par le balayeur ; le flux se rouvre seul. |
 | Valkey n'est pas le Redis que le propriétaire avait nommé | Un changement de ligne d'image ; le composant ne change pas. |
 | Un `.env` existant n'a pas `VALKEY_PASSWORD` | Compose s'arrête avec un message qui nomme la variable ; `.env.example` la liste. |
-| Les mises à jour conditionnelles sur des dates diffèrent entre SQLite et PostgreSQL | Tests sur SQLite et recette manuelle sur PostgreSQL ; non vérifié à la rédaction. |
+| Les mises à jour conditionnelles sur des dates diffèrent entre SQLite et PostgreSQL | Tests sur SQLite et recette manuelle sur PostgreSQL, passée sans erreur. |
 
 ## Rollback / Exit Strategy
 

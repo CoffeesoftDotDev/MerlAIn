@@ -81,9 +81,10 @@ docker compose up -d app
 The app then imports the books itself, one at a time, and resumes the unfinished ones when it
 starts, as it did before the worker existed. No broker, sidecar or worker starts, although
 `VALKEY_PASSWORD` must still be set because Compose reads the whole file. Stop them if they were
-already running: `docker compose stop import-worker import-worker-dapr app-dapr valkey`. A run of
-the API on the host imports in-process unless `Import__Queue` says `Dapr`. To go back, remove the
-line and run `docker compose up -d`.
+already running: `docker compose stop import-worker import-worker-dapr app-dapr valkey`, plus
+`import-worker-2 import-worker-2-dapr` if you started the second worker. A run of the API on the
+host imports in-process unless `Import__Queue` says `Dapr`. To go back, remove the line and run
+`docker compose up -d`.
 
 ### Settings
 
