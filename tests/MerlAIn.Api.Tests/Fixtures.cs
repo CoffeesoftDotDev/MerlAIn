@@ -27,6 +27,7 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
     public const string Password = "mot-de-passe-long";
 
     private readonly string _database = Path.Combine(Path.GetTempPath(), $"merlain-test-{Guid.NewGuid():N}.db");
+    private readonly string _keys = Path.Combine(Path.GetTempPath(), $"merlain-test-keys-{Guid.NewGuid():N}");
 
     public FakeFileStore Files { get; } = new();
     public FakeSearch Search { get; } = new();
@@ -53,6 +54,7 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseSetting("DataProtection:KeysDirectory", _keys);
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);
@@ -84,7 +86,7 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>Creates the account if needed and returns a client carrying a session cookie.</summary>
-    public async Task<HttpClient> SignedInClientAsync()
+    public async Task<HttpClient> SignedInClientAsync(string username = "mj")
     {
         var token = await WithScopeAsync(async provider =>
         {
@@ -94,7 +96,7 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
                 await accounts.SetupAsync("mj", Password);
             }
 
-            return await accounts.SignInAsync("mj", Password);
+            return await accounts.SignInAsync(username, Password);
         });
         var client = CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
         client.DefaultRequestHeaders.Add("Cookie", $"{SessionAuthenticationHandler.CookieName}={token}");
@@ -108,6 +110,11 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
         if (File.Exists(_database))
         {
             File.Delete(_database);
+        }
+
+        if (Directory.Exists(_keys))
+        {
+            Directory.Delete(_keys, recursive: true);
         }
     }
 }

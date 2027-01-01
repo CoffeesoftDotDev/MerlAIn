@@ -61,8 +61,8 @@ related:
 viennent de [MerlAIn Core](../../product/prd/merlain-core-prd.md).
 
 > [!NOTE]
-> Décision acceptée, pas encore mise en œuvre : le code applique encore
-> l'[ADR 0006](0006-conversations-limitees-a-la-session.md), qu'elle remplace.
+> Décision acceptée et mise en œuvre le 2027-01-01 (FR-GRM-017) ; elle remplace
+> l'[ADR 0006](0006-conversations-limitees-a-la-session.md).
 
 ## Context
 

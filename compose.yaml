@@ -137,6 +137,10 @@ services:
       Search__Transport: ${SEARCH_TRANSPORT:-${IMPORT_QUEUE:-Dapr}}
       Dapr__GrpcEndpoint: http://app-dapr:50001
       Dapr__HttpEndpoint: http://app-dapr:3500
+      # Keys of the encrypted conversations (ADR 0012): only this container mounts them.
+      DataProtection__KeysDirectory: /keys
+    volumes:
+      - app_keys:/keys
     ports:
       - "${MERLAIN_BIND:-127.0.0.1}:${MERLAIN_PORT:-5080}:8080"
     depends_on:
@@ -238,6 +242,7 @@ services:
     command: ["./daprd", "--app-id", "merlain-import-worker", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--resources-path", "/components", "--max-body-size", "64Mi"]
 
 volumes:
+  app_keys:
   postgres_data:
   meilisearch_data:
   garage_metadata:

@@ -20,6 +20,29 @@ public sealed class LoginSession
     public DateTime ExpiresAt { get; set; }
 }
 
+/// <summary>A conversation of an account; the title is stored protected (ADR 0012).</summary>
+public sealed class StoredConversation
+{
+    public Guid Id { get; set; }
+    public Guid AccountId { get; set; }
+    public required string Title { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>The last exchange, or the creation when there is none: the 30 days count from here.</summary>
+    public DateTime UpdatedAt { get; set; }
+}
+
+/// <summary>One message; its text and its answer are stored protected.</summary>
+public sealed class StoredMessage
+{
+    public long Id { get; set; }
+    public Guid ConversationId { get; set; }
+    public required string Role { get; set; }
+    public required string Text { get; set; }
+    public string? Answer { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
 /// <summary>Import state of a book.</summary>
 public enum BookStatus
 {

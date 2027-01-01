@@ -21,21 +21,21 @@ public static class ConversationEndpoints
     {
         var threads = app.MapGroup("/threads").WithTags(ApiTags.Conversations);
 
-        threads.MapGet("", (ClaimsPrincipal user, ConversationStore store) => store.For(user).List().ToArray())
-            .WithName("listChatThreads").WithSummary("Lists the conversations of the current session, most recent first.");
+        threads.MapGet("", (ClaimsPrincipal user, ConversationStore store, CancellationToken ct) => store.ListAsync(AccountId(user), ct))
+            .WithName("listChatThreads").WithSummary("Lists the account's conversations of the last 30 days, most recent first.");
 
-        threads.MapPost("", (ClaimsPrincipal user, ConversationStore store, TimeProvider clock) =>
-            Results.Ok(store.For(user).Create(NewTitle, clock.GetUtcNow().UtcDateTime).ToThread()))
-            .WithName("createChatThread").WithSummary("Creates an empty conversation, kept until sign-out, session expiry or server restart.")
+        threads.MapPost("", async (ClaimsPrincipal user, ConversationStore store, CancellationToken ct) =>
+            Results.Ok(await store.CreateAsync(AccountId(user), NewTitle, ct)))
+            .WithName("createChatThread").WithSummary("Creates an empty conversation, kept 30 days after its last exchange.")
             .Produces<ThreadDto>();
 
-        threads.MapGet("/{id:guid}", (Guid id, ClaimsPrincipal user, ConversationStore store) =>
-            store.For(user).Find(id) is { } conversation ? Results.Ok(conversation.Messages()) : Results.NotFound())
+        threads.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal user, ConversationStore store, CancellationToken ct) =>
+            await store.MessagesAsync(AccountId(user), id, ct) is { } messages ? Results.Ok(messages) : Results.NotFound())
             .WithName("listChatMessages").WithSummary("Returns the messages of a conversation, oldest first.")
             .Produces<MessageDto[]>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        threads.MapPost("/{id:guid}/messages", async (Guid id, MessageRequest request, ClaimsPrincipal user, AnswerService answers, ConversationStore store, TimeProvider clock, CancellationToken ct) =>
+        threads.MapPost("/{id:guid}/messages", async (Guid id, MessageRequest request, ClaimsPrincipal user, AnswerService answers, ConversationStore store, CancellationToken ct) =>
         {
             var text = request.Text?.Trim();
             if (string.IsNullOrEmpty(text) || text.Length > MaxQuestionLength)
@@ -43,27 +43,32 @@ public static class ConversationEndpoints
                 return Results.Problem($"La question doit contenir entre 1 et {MaxQuestionLength} caractères.", statusCode: StatusCodes.Status400BadRequest);
             }
 
-            var conversation = store.For(user).Find(id);
-            if (conversation is null)
+            var accountId = AccountId(user);
+            var messages = await store.MessagesAsync(accountId, id, ct);
+            if (messages is null)
             {
                 return Results.NotFound();
             }
 
-            var answer = await answers.AskAsync(text, conversation.History(RememberedExchanges), ct);
-            var now = clock.GetUtcNow().UtcDateTime;
-            var question = new MessageDto(store.NextMessageId(), "user", text, null, now);
-            var reply = new MessageDto(
-                store.NextMessageId(),
-                "assistant",
+            // Only the questions and interpretations: reply texts can be book excerpts.
+            List<Exchange> history = [.. messages.Chunk(2).TakeLast(RememberedExchanges)
+                .Select(pair => new Exchange(pair[0].Text, pair[1].Answer?.Interpretation))];
+            var answer = await answers.AskAsync(text, history, ct);
+            var exchange = await store.AddExchangeAsync(
+                accountId,
+                id,
+                text,
                 answer.Interpretation ?? answer.Quote?.Excerpt ?? "Aucune réponse fiable trouvée.",
                 answer,
-                now);
-            conversation.Add(question, reply, text.Length > 60 ? text[..60] + "…" : text);
-            return Results.Ok(new MessageExchange(question, reply));
+                text.Length > 60 ? text[..60] + "…" : text,
+                ct);
+            return exchange is null ? Results.NotFound() : Results.Ok(exchange);
         })
             .WithName("sendChatMessage").WithSummary("Asks a question in a conversation and returns the cited answer.")
             .Produces<MessageExchange>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
+
+    private static Guid AccountId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

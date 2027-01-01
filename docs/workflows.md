@@ -69,8 +69,9 @@ Things to know:
 
 ## Ask a rules question
 
-Ask in a conversation and get an answer that quotes the book, with its page. Conversations live in
-server memory only: they disappear at sign-out, session expiry or restart.
+Ask in a conversation and get an answer that quotes the book, with its page. Conversations are kept
+30 days after their last exchange, encrypted per account: you find them again after signing out or
+on another device.
 
 :::{figure} assets/ask-workflow.svg
 :alt: Ask workflow. You send a question. Without a chat model, MerlAIn searches the books directly. With a model, the agent searches the books and picks passages. The result is an answer, passages only with a notice, or no reliable answer.
@@ -83,7 +84,7 @@ From the question to one of three outcomes.
 
 | Stage | What happens | Related options |
 | --- | --- | --- |
-| Conversation | A conversation is created and kept for your session | `POST /api/v1/threads`, then `GET /api/v1/threads` and `GET /api/v1/threads/{id}` |
+| Conversation | A conversation is created and kept 30 days after its last exchange | `POST /api/v1/threads`, then `GET /api/v1/threads` and `GET /api/v1/threads/{id}` |
 | Question | The question must have 1 to 2000 characters | `POST /api/v1/threads/{id}/messages` with `{"text": "..."}` |
 | Without a model | Up to 8 passages from a direct hybrid search, with a notice | The model counts as configured only with an endpoint, a name and an API key or an application registration (`MODEL_*`) |
 | Agent turn | The model calls the search tool (1 to 4 queries per round, 4 rounds at most), picks passages and gives a quote from them | `MODEL_*` variables, `Model__TurnTimeoutSeconds` (120 by default) |

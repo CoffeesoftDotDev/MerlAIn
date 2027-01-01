@@ -11,6 +11,8 @@ public sealed class MerlAInDbContext(DbContextOptions<MerlAInDbContext> options)
     public DbSet<Book> Books => Set<Book>();
     public DbSet<BookPage> BookPages => Set<BookPage>();
     public DbSet<ImportLog> ImportLogs => Set<ImportLog>();
+    public DbSet<StoredConversation> Conversations => Set<StoredConversation>();
+    public DbSet<StoredMessage> ConversationMessages => Set<StoredMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,6 +27,10 @@ public sealed class MerlAInDbContext(DbContextOptions<MerlAInDbContext> options)
         modelBuilder.Entity<BookPage>().HasOne<Book>().WithMany().HasForeignKey(p => p.BookId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<ImportLog>().HasOne<Book>().WithMany().HasForeignKey(l => l.BookId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<ImportLog>().Property(l => l.Level).HasConversion<string>();
+
+        modelBuilder.Entity<StoredConversation>().HasOne<Account>().WithMany().HasForeignKey(c => c.AccountId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<StoredConversation>().HasIndex(c => new { c.AccountId, c.UpdatedAt });
+        modelBuilder.Entity<StoredMessage>().HasOne<StoredConversation>().WithMany().HasForeignKey(m => m.ConversationId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

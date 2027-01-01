@@ -106,7 +106,7 @@
         "tags": [
           "Session"
         ],
-        "summary": "Closes the current session and discards its conversations.",
+        "summary": "Closes the current session.",
         "operationId": "logout",
         "responses": {
           "401": {
@@ -717,7 +717,7 @@
         "tags": [
           "Conversations"
         ],
-        "summary": "Lists the conversations of the current session, most recent first.",
+        "summary": "Lists the account's conversations of the last 30 days, most recent first.",
         "operationId": "listChatThreads",
         "responses": {
           "401": {
@@ -754,7 +754,7 @@
         "tags": [
           "Conversations"
         ],
-        "summary": "Creates an empty conversation, kept until sign-out, session expiry or server restart.",
+        "summary": "Creates an empty conversation, kept 30 days after its last exchange.",
         "operationId": "createChatThread",
         "responses": {
           "401": {
@@ -1642,7 +1642,7 @@
     },
     {
       "name": "Conversations",
-      "description": "Questions and cited answers, kept for the current session."
+      "description": "Questions and cited answers, kept 30 days after the last exchange."
     }
   ],
   "x-tagGroups": [

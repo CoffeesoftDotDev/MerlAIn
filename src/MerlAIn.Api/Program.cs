@@ -10,6 +10,7 @@ using MerlAIn.Api.Search;
 using MerlAIn.Api.Telemetry;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -26,7 +27,7 @@ var searchService = command == SearchServiceCommand.Name;
 var builder = WebApplication.CreateBuilder(command is null ? args : []);
 var configuration = builder.Configuration;
 var services = builder.Services;
-// Captured tool arguments and results only go to OTLP: the console is persisted, conversations are not.
+// Captured tool arguments and results only go to OTLP: the console is persisted in clear.
 builder.Logging.AddFilter<ConsoleLoggerProvider>(RulesAgent.ToolContentLogCategory, LogLevel.None);
 // Routine HTTP client and database command logs would bury the tool calls in the exported logs.
 builder.Logging.AddFilter<OpenTelemetryLoggerProvider>("System.Net.Http.HttpClient", LogLevel.Warning);
@@ -114,7 +115,19 @@ services.AddSectionSearch(configuration, searchService ? SearchRole.Service : Se
 services.AddSingleton(provider => ModelClientFactory.Create(provider.GetRequiredService<IOptions<ModelOptions>>()));
 services.AddScoped<BookSearch>();
 services.AddScoped<AnswerService>();
-services.AddSingleton<ConversationStore>();
+services.AddScoped<ConversationStore>();
+
+// Conversations are encrypted per account (ADR 0012): the key ring must outlive the container that wrote them.
+var dataProtection = services.AddDataProtection().SetApplicationName(ConversationStore.ApplicationName);
+if (configuration["DataProtection:KeysDirectory"] is { Length: > 0 } keysDirectory)
+{
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysDirectory));
+}
+
+if (!importWorker && !searchService)
+{
+    services.AddHostedService<ConversationPurge>();
+}
 
 // The rules agent and its local MCP search tool.
 services.AddSingleton<RulesToolGateway>();

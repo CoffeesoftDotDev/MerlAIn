@@ -210,7 +210,8 @@ Compose, set `Auth__PublishedAddress` to the host address the port is published 
 
 | Volume | Module | Contents |
 | --- | --- | --- |
-| `postgres_data` | Core and Grimoire | Accounts, sessions, books, page text and import logs |
+| `postgres_data` | Core and Grimoire | Accounts, sessions, books, page text, import logs and conversations (encrypted, kept 30 days) |
+| `app_keys` | Grimoire | Keys that decrypt the conversations; only the app mounts it |
 | `meilisearch_data` | Grimoire | Search index |
 | `garage_metadata` | Core | Garage metadata and object index |
 | `garage_data` | Core | Stored files: today, Grimoire's original PDFs |
@@ -219,4 +220,10 @@ Compose, set `Auth__PublishedAddress` to the host address the port is published 
 
 `docker compose down` keeps these volumes; `docker compose down -v` deletes them. No backup or
 restore procedure is provided: the host operator owns backups
-([ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)).
+([ADR 0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)). Back up `app_keys` with the
+database: without the keys, restored conversations can't be read.
+
+The app encrypts each conversation with ASP.NET Core Data Protection, per account
+([ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md)). Outside Compose,
+set `DataProtection__KeysDirectory` to keep the keys in a folder of your choice; otherwise ASP.NET
+Core's default location is used.

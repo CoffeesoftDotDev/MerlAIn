@@ -52,8 +52,9 @@ related:
 
 > [!IMPORTANT]
 > Remplacé le 2027-01-01 par l'[ADR 0012](0012-conversations-conservees-30-jours-chiffrees.md) :
-> les conversations sont conservées 30 jours, chiffrées par utilisateur. Pas encore mis en œuvre :
-> le code applique encore les règles ci-dessous.
+> les conversations sont conservées 30 jours, chiffrées par utilisateur. Mis en œuvre le
+> 2027-01-01 : seules les règles que l'ADR 0012 conserve (historique envoyé au modèle, journaux)
+> restent valables.
 
 ## Context
 

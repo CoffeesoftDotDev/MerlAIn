@@ -42,10 +42,10 @@ the linked documents.
     reconciled with the saved pages after each import, forced OCR reads every page again, a failed
     reindex keeps the previous passages, and sign-in over HTTP is accepted only from the same
     machine.
-  - Conversations live only for the sign-in session. On 2027-01-01 the owner asked to keep them 30
-    days instead, stored encrypted per user on the basis of the account's database GUID: not built
-    yet (FR-GRM-017, [ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md),
-    accepted).
+  - Conversations are kept 30 days after their last exchange in PostgreSQL, their titles, messages
+    and answers encrypted per account on the basis of its database GUID (ASP.NET Core Data
+    Protection, keys in the `app_keys` volume), asked by the owner on 2027-01-01 (FR-GRM-017,
+    [ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md), accepted).
   - Every capability is an operation under `/api/v1`
     ([HTTP API](api.md), [writing a client](api/ecrire-un-client.md)).
   - The book import runs in its own worker container (issue #28, merged in
@@ -112,7 +112,7 @@ the linked documents.
   historical: the module PRDs above carry it forward). Twelve architecture decision records
   (ADRs) were accepted on 2026-12-30, 2026-12-31 and 2027-01-01, each naming its module; on
   2027-01-01 [ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md)
-  (conversations kept 30 days, encrypted; not built yet) superseded ADR 0006.
+  (conversations kept 30 days, encrypted) superseded ADR 0006.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
 - **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14
@@ -177,7 +177,7 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | Goblin exception | « gobelin » shows the creature card with fixed fields and the associated page; card and page stand for the quote. The GM wants all the card's information visible. |
 | Entity cards | Monsters, characters, places and the like are all wanted (2026-12-31). The first milestone keeps the creature card only (E12). |
 | Source page | A cited page opens beside the conversation without a tap and **replaces an open entity card** (confirmed in the mock as it is). |
-| Conversations | The GM's conversations are kept 30 days, stored encrypted per user on the basis of the account's database GUID (2027-01-01; not built yet). This replaces the 2026-12-30 rule, still what the code does: they live in the server's memory for the sign-in session only. |
+| Conversations | The GM's conversations are kept 30 days, stored encrypted per user on the basis of the account's database GUID (2027-01-01, built). This replaces the 2026-12-30 rule: memory of the server for the sign-in session only. |
 | Device and book | Tablet first. The first book is a PDF with selectable text; the GM named « The One Ring (Hobbit) ». French and English books. |
 | Model and rights | A remote model may receive book excerpts. Homebrew use of the GM's own copy, including card extraction and page display: the GM's declaration, not legal advice. |
 | Raconter | Preparation and recap, not play. Above a confidence threshold link automatically, otherwise ask. Flag an undescribed branch, invent nothing. Resolve descriptions, not only names. |
@@ -195,7 +195,7 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, Tesseract for OCR. As built, OCR runs the Tesseract command-line tool installed in the app image (`fra` and `eng`) rather than the TesseractOCR package first named. Docling is the fallback if tests on the real book or the scanned test document fail. |
 | Passage blocks | Split at heading levels 1 to 3, keeping `h1`, `h2` and `h3` on each indexed passage. Font size stays the fallback when a book has no bookmarks ([ADR 0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)). |
 | Question splitting | The agent splits a question into several search intents and merges their results (agentic retrieval; [ADR 0007](planning/adrs/0007-retrieval-agentique-multi-intention.md)). |
-| Conversations | Replaced on 2027-01-01 by [ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md) (accepted, not built yet): kept 30 days after the last exchange, in the database, encrypted per account. Until then, as built: server memory for the sign-in session only ([ADR 0006](planning/adrs/0006-conversations-limitees-a-la-session.md), superseded). |
+| Conversations | Kept 30 days after the last exchange, in the database, encrypted per account; keys in their own volume ([ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md), accepted and built on 2027-01-01). It supersedes [ADR 0006](planning/adrs/0006-conversations-limitees-a-la-session.md) (server memory for the sign-in session only). |
 | Partial OCR | Successful pages are searchable; the book is flagged as partial (addendum, E3). |
 | Markdown review | None in the first milestone: an imported book is searchable without review or approval (E5). |
 | Build order | Agent on synthetic text, then the real book, then the web interface (E8). DevUI is no longer required (2026-12-30); Microsoft Agent Framework stays. |

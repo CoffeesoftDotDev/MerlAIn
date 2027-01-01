@@ -90,8 +90,8 @@ to four searches in one tool call, and the answer lists the queries it ran.
 `Model__TurnTimeoutSeconds` (default 120) bounds one model turn; past it, the retrieved passages
 are shown.
 
-Conversations are not stored: they stay in server memory for the sign-in session and disappear at
-sign-out, session expiry or restart.
+Conversations are kept 30 days after their last exchange, encrypted per account in the database;
+their keys are in the `app_keys` volume (see [Persistent data](#persistent-data)).
 
 ### Indexing
 
@@ -245,7 +245,8 @@ Compose creates separate named volumes for:
 
 | Volume | Contents |
 | --- | --- |
-| `postgres_data` | Accounts, sessions, and books (conversations are not stored) |
+| `postgres_data` | Accounts, sessions, books, and conversations (encrypted, kept 30 days) |
+| `app_keys` | Keys that decrypt the conversations |
 | `meilisearch_data` | Search index |
 | `garage_metadata` | Garage metadata and object index |
 | `garage_data` | Original PDF objects |
@@ -253,9 +254,10 @@ Compose creates separate named volumes for:
 | `valkey_data` | Import requests waiting in the broker |
 
 `docker compose down` stops and removes the containers but keeps these volumes. `docker compose
-down -v` permanently deletes the database, index, Garage metadata, snapshots, imported books and
-the broker's requests.
-No backup or restoration procedure is provided; the host operator owns backups. Garage is a
+down -v` permanently deletes the database, the conversation keys, index, Garage metadata,
+snapshots, imported books and the broker's requests.
+No backup or restoration procedure is provided; the host operator owns backups. Back up
+`app_keys` with the database: without it, restored conversations can't be read. Garage is a
 single-node setup without data redundancy. Keep its metadata on local storage; its metadata
 database is LMDB, for which NFS is discouraged.
 

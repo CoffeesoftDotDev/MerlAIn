@@ -214,7 +214,7 @@ export default function GrimoireDemo({ mode, compact }: { mode: 'prep' | 'game';
       </section>
       <section className="threads-panel" aria-labelledby="demo-threads-title">
         <div className="section-heading"><h2 id="demo-threads-title">Conversations</h2></div>
-        <p className="section-caption">Session en cours</p>
+        <p className="section-caption">Gardées 30 jours après le dernier échange</p>
         <ul className="thread-list">
           <li><div className="thread-button active" aria-current="page"><MessageCircle aria-hidden="true" /><span>Séquence de combat</span></div></li>
           <li><div className="thread-button"><MessageSquare aria-hidden="true" /><span>Le Pont Moussu</span></div></li>

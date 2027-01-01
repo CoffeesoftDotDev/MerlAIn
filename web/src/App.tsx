@@ -330,7 +330,7 @@ function ConversationList({
           <Plus aria-hidden="true" />
         </button>
       </div>
-      <p className="section-caption">Session en cours</p>
+      <p className="section-caption">Gardées 30 jours après le dernier échange</p>
       {loading && <p className="muted">Chargement…</p>}
       <ul className="thread-list">
         {threads.map(thread => (
@@ -904,7 +904,7 @@ export default function App() {
     }
   }
 
-  // Conversations live in the server's memory: a restart discards them.
+  // A conversation can expire, or become unreadable when the keys are lost: reload the list.
   async function recoverLostConversation() {
     setSource(null)
     setMessages([])
@@ -1109,7 +1109,7 @@ export default function App() {
               </Button>
             </div>
             <Dialog.Description className="library-dialog-description">
-              Gérez vos livres importés et retrouvez les conversations de cette session.
+              Gérez vos livres importés et retrouvez vos conversations des 30 derniers jours.
             </Dialog.Description>
             {workspaceError && <p className="global-error" role="alert">{workspaceError}</p>}
             <div className="library-dialog-content">{library}</div>

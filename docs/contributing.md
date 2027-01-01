@@ -67,9 +67,9 @@ site in English and French with warnings as errors and publishes it from `main`;
 - **Proportionate:** this is a homebrew application, not an enterprise platform. Prefer the simple
   solution.
 - **Grounded:** answers quote the book; nothing is presented as a rule without a passage.
-- **Private:** conversations are not persisted (as built;
-  [ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md), accepted, will keep
-  them 30 days, encrypted per user), and content capture stays opt-in.
+- **Private:** conversations are kept 30 days, encrypted per account
+  ([ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md)), and content
+  capture stays opt-in.
 - **Accessible:** interface changes target WCAG 2.2 AA (keyboard, contrast, labels).
 
 ## Licence

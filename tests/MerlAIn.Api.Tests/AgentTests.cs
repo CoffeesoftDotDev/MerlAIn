@@ -210,36 +210,6 @@ public class AgentTests
     }
 
     [Fact]
-    public async Task Conversations_only_exist_within_their_sign_in_session()
-    {
-        using var factory = new ApiFactory();
-        var client = await factory.SignedInClientAsync();
-        var otherSession = await factory.SignedInClientAsync();
-        var thread = await NewThreadAsync(client);
-        await SendAsync(client, thread, "Comment fonctionne l'Espoir ?");
-
-        Assert.Equal(2, (await client.GetFromJsonAsync<JsonElement>($"/api/v1/threads/{thread}")).GetArrayLength());
-        Assert.Equal(0, (await otherSession.GetFromJsonAsync<JsonElement>("/api/v1/threads")).GetArrayLength());
-        Assert.Equal(HttpStatusCode.NotFound, (await otherSession.GetAsync($"/api/v1/threads/{thread}")).StatusCode);
-
-        // A second host on the same database stands for a restart: the session survives, not its conversations.
-        using var restarted = factory.WithWebHostBuilder(_ => { });
-        var afterRestart = restarted.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
-        afterRestart.DefaultRequestHeaders.Add("Cookie", client.DefaultRequestHeaders.GetValues("Cookie"));
-        Assert.Equal(0, (await afterRestart.GetFromJsonAsync<JsonElement>("/api/v1/threads")).GetArrayLength());
-
-        (await client.PostAsync("/api/v1/auth/logout", null)).EnsureSuccessStatusCode();
-        // Signing out frees the memory: only the other session is left.
-        Assert.Equal(1, factory.Services.GetRequiredService<ConversationStore>().SessionCount);
-
-        // An expired session's conversations are freed by the next session that uses the store.
-        factory.Clock.Now = factory.Clock.Now.AddDays(31);
-        var later = await factory.SignedInClientAsync();
-        (await later.GetAsync("/api/v1/threads")).EnsureSuccessStatusCode();
-        Assert.Equal(1, factory.Services.GetRequiredService<ConversationStore>().SessionCount);
-    }
-
-    [Fact]
     public async Task A_question_outside_the_books_gives_no_reliable_answer()
     {
         using var factory = await SeededAsync(new ApiFactory().WithModel());

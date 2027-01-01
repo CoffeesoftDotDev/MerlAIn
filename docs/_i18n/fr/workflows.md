@@ -73,8 +73,8 @@ curl -b cookies.txt -H 'Content-Type: application/json' -d '{"forceOcr":false}' 
 ## Poser une question de règles
 
 Posez votre question dans une conversation et obtenez une réponse qui cite le livre, avec sa page.
-Les conversations n'existent que dans la mémoire du serveur : elles disparaissent à la
-déconnexion, à l'expiration de la session ou au redémarrage.
+Les conversations sont conservées 30 jours après leur dernier échange, chiffrées par compte : vous
+les retrouvez après une déconnexion ou sur un autre appareil.
 
 :::{figure} assets/ask-workflow.svg
 :alt: Workflow de question. Vous envoyez une question. Sans modèle de conversation, MerlAIn recherche directement dans les livres. Avec un modèle, l'agent recherche dans les livres et choisit des passages. Le résultat est une réponse, des passages seuls accompagnés d'un avis, ou aucune réponse fiable.
@@ -87,7 +87,7 @@ De la question à l'un des trois résultats possibles.
 
 | Étape | Ce qui se passe | Options associées |
 | --- | --- | --- |
-| Conversation | Une conversation est créée et conservée pour votre session | `POST /api/v1/threads`, puis `GET /api/v1/threads` et `GET /api/v1/threads/{id}` |
+| Conversation | Une conversation est créée et conservée 30 jours après son dernier échange | `POST /api/v1/threads`, puis `GET /api/v1/threads` et `GET /api/v1/threads/{id}` |
 | Question | La question doit comporter de 1 à 2000 caractères | `POST /api/v1/threads/{id}/messages` avec `{"text": "..."}` |
 | Sans modèle | Jusqu'à 8 passages issus d'une recherche hybride directe, avec un avis | Le modèle n'est considéré comme configuré qu'avec un point de terminaison, un nom et une clé d'API ou un enregistrement d'application (`MODEL_*`) |
 | Tour d'agent | Le modèle appelle l'outil de recherche (1 à 4 requêtes par cycle, 4 cycles au maximum), choisit des passages et en tire une citation | Variables `MODEL_*`, `Model__TurnTimeoutSeconds` (120 par défaut) |
