@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="730" viewBox="0 0 960 730" role="img" aria-labelledby="title description">
+  <title id="title">Import a rulebook</title>
+  <desc id="description">You upload a PDF to POST /api/v1/books. The API rejects a PDF that is unreadable, has no page, is protected by a password, exceeds the size limit or was already imported. Otherwise it stores the file and queues the import. In the background, the import worker reads every page from the text layer or by OCR when the page is an image, saves each page and indexes its passages. Meanwhile, you confirm the title, game, edition and language. The import ends as Ready when every page was read, Partial when some pages failed, Failed when no page or no text could be read, or the import crashed. A Partial or Failed book can be fixed by retrying the failed pages, forcing OCR on all pages, or re-indexing from the saved text.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#64748b" stroke-width="1.5"/></marker>
+    <style>
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #172b4d; }
+      .heading { font-size: 30px; font-weight: 750; }
+      .label { font-size: 21px; font-weight: 700; }
+      .body { font-size: 19px; }
+      .code { font-family: Consolas, monospace; font-size: 19px; }
+      .muted { fill: #475569; }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; marker-end: url(#arrow); }
+      .join { fill: none; stroke: #64748b; stroke-width: 2; }
+      .card { fill: #fff; stroke: #cbd5e1; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="960" height="730" rx="24" fill="#f8fafc"/>
+  <rect x="28" y="28" width="8" height="63" rx="4" fill="#a95508"/>
+  <text x="54" y="56" class="heading">01 / Import a rulebook</text>
+  <text x="54" y="84" class="body muted">Upload a PDF, confirm its details and follow the import.</text>
+
+  <rect x="230" y="116" width="500" height="72" rx="14" class="card"/>
+  <text x="480" y="146" text-anchor="middle" class="label">Upload a PDF (500 MB at most)</text>
+  <text x="480" y="173" text-anchor="middle" class="code">POST /api/v1/books</text>
+  <path d="M480 188 V216" class="line"/>
+
+  <rect x="64" y="220" width="832" height="88" rx="14" fill="#fff7ed" stroke="#c27b32" stroke-width="1.5"/>
+  <text x="88" y="252" class="label">Checks before anything is stored</text>
+  <text x="88" y="281" class="body">Rejected: unreadable or protected PDF, no page, too large, already imported.</text>
+  <path d="M480 308 V328 H254 V348" class="line"/>
+  <path d="M480 328 H706 V348" class="line"/>
+
+  <rect x="64" y="352" width="380" height="100" rx="14" class="card"/>
+  <text x="254" y="384" text-anchor="middle" class="label">Import in the background</text>
+  <text x="254" y="414" text-anchor="middle" class="body">Reads each page: text layer,</text>
+  <text x="254" y="440" text-anchor="middle" class="body">or OCR when it is an image</text>
+
+  <rect x="516" y="352" width="380" height="100" rx="14" class="card"/>
+  <text x="706" y="384" text-anchor="middle" class="label">Confirm the details</text>
+  <text x="706" y="414" text-anchor="middle" class="code">POST /books/{id}/metadata</text>
+  <text x="706" y="440" text-anchor="middle" class="body">Title, game, edition, language</text>
+
+  <path d="M254 452 V470 H194 V488" class="line"/>
+  <path d="M254 470 H480 V488" class="line"/>
+  <path d="M254 470 H766 V488" class="line"/>
+
+  <rect x="64" y="492" width="260" height="84" rx="14" class="card"/>
+  <text x="194" y="526" text-anchor="middle" class="label">Ready</text>
+  <text x="194" y="555" text-anchor="middle" class="body">Every page was read</text>
+  <rect x="350" y="492" width="260" height="84" rx="14" class="card"/>
+  <text x="480" y="526" text-anchor="middle" class="label">Partial</text>
+  <text x="480" y="555" text-anchor="middle" class="body">Some pages failed</text>
+  <rect x="636" y="492" width="260" height="84" rx="14" class="card"/>
+  <text x="766" y="526" text-anchor="middle" class="label">Failed</text>
+  <text x="766" y="555" text-anchor="middle" class="body">No text, or a crash</text>
+
+  <path d="M480 576 V620" class="line"/>
+  <path d="M766 576 V600 H480" class="join"/>
+
+  <rect x="64" y="624" width="832" height="88" rx="14" fill="#fff7ed" stroke="#c27b32" stroke-width="1.5"/>
+  <text x="88" y="656" class="label">Fix an incomplete import</text>
+  <text x="88" y="685" class="body">Retry failed pages, force OCR on all pages, or re-index from the saved text.</text>
+</svg>
