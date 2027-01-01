@@ -33,7 +33,7 @@ flowchart LR
 | PostgreSQL | Livres, texte des pages, journaux d'import |
 | Meilisearch | Passages interrogeables et leurs titres, atteints par le service de recherche (ou directement avec `Search__Transport=InProcess`) |
 | Stockage S3 (Garage par défaut) | Fichiers PDF d'origine |
-| Mémoire du serveur | Conversations, jusqu'à la déconnexion, l'expiration ou le redémarrage ([ADR 0006](../planning/adrs/0006-conversations-limitees-a-la-session.md)) |
+| Mémoire du serveur | Conversations, jusqu'à la déconnexion, l'expiration ou le redémarrage ([ADR 0006](../planning/adrs/0006-conversations-limitees-a-la-session.md), remplacé par l'[ADR 0012](../planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md), pas encore mis en œuvre) |
 
 ## Importer un livre
 

@@ -2,7 +2,8 @@
 id: "0006"
 title: "Conversations limitées à la session de connexion"
 description: "Les conversations des MJ restent en mémoire du serveur le temps de la session et ne sont jamais enregistrées."
-status: accepted
+status: superseded
+superseded-by: "0012"
 proposed_date: "2026-12-31"
 accepted_date: "2026-12-31"
 deciders:
@@ -42,7 +43,7 @@ related:
     note: "Les conversations ne font pas partie des données à sauvegarder."
   - path: docs/planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md
     relation: influences
-    note: "Propose, le 2027-01-01, de conserver les conversations 30 jours, chiffrées par compte ; remplacera le présent ADR une fois accepté."
+    note: "Remplace le présent ADR depuis son acceptation le 2027-01-01 : conversations conservées 30 jours, chiffrées par compte."
 ---
 
 # Conversations limitées à la session de connexion
@@ -50,9 +51,9 @@ related:
 **Module :** [MerlAIn Grimoire](../../product/prd/merlain-grimoire-prd.md).
 
 > [!IMPORTANT]
-> Le 2027-01-01, le propriétaire a demandé de conserver les conversations 30 jours, chiffrées par
-> utilisateur : l'[ADR 0012](0012-conversations-conservees-30-jours-chiffrees.md) (proposé) remplacera
-> le présent ADR. Le code applique encore celui-ci.
+> Remplacé le 2027-01-01 par l'[ADR 0012](0012-conversations-conservees-30-jours-chiffrees.md) :
+> les conversations sont conservées 30 jours, chiffrées par utilisateur. Pas encore mis en œuvre :
+> le code applique encore les règles ci-dessous.
 
 ## Context
 

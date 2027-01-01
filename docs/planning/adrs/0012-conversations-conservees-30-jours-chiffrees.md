@@ -2,8 +2,10 @@
 id: "0012"
 title: "Conversations conservées 30 jours, chiffrées par utilisateur"
 description: "Les conversations des MJ sont enregistrées et supprimées 30 jours après leur dernier échange ; leur contenu est chiffré pour chaque compte, à partir de son GUID et d'un trousseau de clés gardé hors de la base."
-status: proposed
+status: accepted
 proposed_date: "2027-01-01"
+accepted_date: "2027-01-01"
+supersedes: "0006"
 deciders:
   - Propriétaire du projet
 affected_components:
@@ -44,7 +46,7 @@ success_criteria:
 related:
   - path: docs/planning/adrs/0006-conversations-limitees-a-la-session.md
     relation: informational
-    note: "Le présent ADR la remplacera une fois accepté."
+    note: "Le présent ADR la remplace."
   - path: docs/planning/adrs/0002-protection-acces-comptes-locaux.md
     relation: influenced-by
     note: "Le compte, et non plus la session de connexion, porte les conversations."
@@ -59,7 +61,8 @@ related:
 viennent de [MerlAIn Core](../../product/prd/merlain-core-prd.md).
 
 > [!NOTE]
-> Décision proposée, pas encore mise en œuvre : le code applique l'[ADR 0006](0006-conversations-limitees-a-la-session.md).
+> Décision acceptée, pas encore mise en œuvre : le code applique encore
+> l'[ADR 0006](0006-conversations-limitees-a-la-session.md), qu'elle remplace.
 
 ## Context
 
@@ -93,7 +96,7 @@ GUID pour séparer les comptes.
 
 ## Decision Outcome
 
-Option proposée : **3**. Elle répond à la demande sans code cryptographique propre au projet, et le
+Option retenue : **3**. Elle répond à la demande sans code cryptographique propre au projet, et le
 GUID entre dans la protection de chaque compte.
 
 | Critère | 1. GUID seul | 2. Secret `.env` | 3. Data Protection | 4. Disque de l'hôte |
@@ -211,8 +214,8 @@ perdues. Le contrat de l'API ne change pas.
 
 ## More Information
 
-- À confirmer par le propriétaire : les 30 jours comptent-ils depuis le dernier échange (proposé)
-  ou depuis la création ? La suppression d'une conversation à la demande n'est pas prévue ici.
+- Les 30 jours comptent depuis le dernier échange. La suppression d'une conversation à la demande
+  n'est pas prévue.
 - La conservation pendant 30 jours et le chiffrement fondé sur le GUID sont demandés par le
-  propriétaire ; le reste est proposé.
-- Rédigé avec l'assistance d'une IA ; en attente d'acceptation.
+  propriétaire ; le reste a été proposé, puis accepté par lui le 2027-01-01.
+- Rédigé avec l'assistance d'une IA.

@@ -73,8 +73,8 @@ depuis `main` ; voir [Développement](development.md#workflows-de-la-documentati
 - **Ancré dans les sources :** les réponses citent le livre ; rien n'est présenté comme une règle
   sans passage.
 - **Privé :** les conversations ne sont pas conservées (dans le code actuel ;
-  l'[ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md) propose de les
-  garder 30 jours, chiffrées par utilisateur), et la capture de contenu reste à activer
+  l'[ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md), accepté, les
+  gardera 30 jours, chiffrées par utilisateur), et la capture de contenu reste à activer
   explicitement.
 - **Accessible :** les changements d'interface visent WCAG 2.2 AA (clavier, contraste, libellés).
 

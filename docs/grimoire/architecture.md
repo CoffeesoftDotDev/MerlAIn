@@ -32,7 +32,7 @@ flowchart LR
 | PostgreSQL | Books, page text, import logs |
 | Meilisearch | Searchable passages and their headings, reached through the search service (or directly with `Search__Transport=InProcess`) |
 | S3 storage (Garage by default) | Original PDF files |
-| Server memory | Conversations, until sign-out, expiry or restart ([ADR 0006](../planning/adrs/0006-conversations-limitees-a-la-session.md)) |
+| Server memory | Conversations, until sign-out, expiry or restart ([ADR 0006](../planning/adrs/0006-conversations-limitees-a-la-session.md), superseded by [ADR 0012](../planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md), not built yet) |
 
 ## Importing a book
 

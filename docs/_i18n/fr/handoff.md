@@ -45,7 +45,7 @@ the linked documents.
   - Conversations live only for the sign-in session. On 2027-01-01 the owner asked to keep them 30
     days instead, stored encrypted per user on the basis of the account's database GUID: not built
     yet (FR-GRM-017, [ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md),
-    proposed).
+    accepted).
   - Every capability is an operation under `/api/v1`
     ([HTTP API](api.md), [writing a client](api/ecrire-un-client.md)).
   - The book import runs in its own worker container (issue #28, merged in
@@ -109,10 +109,10 @@ the linked documents.
 - **Requirements and architecture:** the first milestone is single-user and is tested from the
   tablet over the local network
   ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md), now
-  historical: the module PRDs above carry it forward). Eleven architecture decision records
-  (ADRs) are accepted, on 2026-12-30, 2026-12-31 and 2027-01-01, and
-  [ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md) (conversations kept
-  30 days, encrypted) is proposed; each names its module.
+  historical: the module PRDs above carry it forward). Twelve architecture decision records
+  (ADRs) were accepted on 2026-12-30, 2026-12-31 and 2027-01-01, each naming its module; on
+  2027-01-01 [ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md)
+  (conversations kept 30 days, encrypted; not built yet) superseded ADR 0006.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
 - **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14
@@ -195,7 +195,7 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, Tesseract for OCR. As built, OCR runs the Tesseract command-line tool installed in the app image (`fra` and `eng`) rather than the TesseractOCR package first named. Docling is the fallback if tests on the real book or the scanned test document fail. |
 | Passage blocks | Split at heading levels 1 to 3, keeping `h1`, `h2` and `h3` on each indexed passage. Font size stays the fallback when a book has no bookmarks ([ADR 0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)). |
 | Question splitting | The agent splits a question into several search intents and merges their results (agentic retrieval; [ADR 0007](planning/adrs/0007-retrieval-agentique-multi-intention.md)). |
-| Conversations | Kept in server memory for the sign-in session only, never stored ([ADR 0006](planning/adrs/0006-conversations-limitees-a-la-session.md)), as built. To be replaced by 30 days in the database, encrypted per account ([ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md), proposed; how the key is made and when the 30 days start are proposals). |
+| Conversations | Replaced on 2027-01-01 by [ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md) (accepted, not built yet): kept 30 days after the last exchange, in the database, encrypted per account. Until then, as built: server memory for the sign-in session only ([ADR 0006](planning/adrs/0006-conversations-limitees-a-la-session.md), superseded). |
 | Partial OCR | Successful pages are searchable; the book is flagged as partial (addendum, E3). |
 | Markdown review | None in the first milestone: an imported book is searchable without review or approval (E5). |
 | Build order | Agent on synthetic text, then the real book, then the web interface (E8). DevUI is no longer required (2026-12-30); Microsoft Agent Framework stays. |
@@ -206,8 +206,8 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 
 ADRs 0001 to 0005 record choices the GM made in a session; the GM accepted them on 2026-12-30,
 with ADR 0002 lightened for a home setup. ADRs 0006 to 0008, written from the GM's requests, were
-accepted on 2026-12-31. ADR 0012, written from the GM's request of 2027-01-01, is proposed and would
-replace ADR 0006 once accepted.
+accepted on 2026-12-31. ADR 0012, written from the GM's request of 2027-01-01, was accepted the
+same day and supersedes ADR 0006.
 
 Accepted earlier, for the campaign slice: [identity, membership and publication
 policies](decisions/first-campaign-policies.md).
@@ -385,11 +385,11 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [Requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md) | Historical: first single-user milestone, gaps with the PRD and architecture subjects; in French |
 | ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md), [0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | S3 storage, access protection, Dapr, backup; accepted, in French |
 | ADR [0005](planning/adrs/0005-api-first.md) | API first: every capability is an HTTP API operation described by an OpenAPI contract; accepted, in French |
-| ADRs [0006](planning/adrs/0006-conversations-limitees-a-la-session.md), [0007](planning/adrs/0007-retrieval-agentique-multi-intention.md), [0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md) | Session-only conversations, agentic retrieval, PDF import and chunking; accepted, in French |
+| ADRs [0006](planning/adrs/0006-conversations-limitees-a-la-session.md), [0007](planning/adrs/0007-retrieval-agentique-multi-intention.md), [0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md) | Session-only conversations (superseded by 0012), agentic retrieval, PDF import and chunking; 0007 and 0008 accepted, in French |
 | ADR [0009](planning/adrs/0009-noms-stables-des-services-observabilite.md) | Stable service names in observability (`MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`, `MerlAIn.Worker.Import`, ...); accepted, in French |
 | ADR [0010](planning/adrs/0010-worker-import-pub-sub-dapr.md) | Book import in a separate worker fed by Dapr pub/sub; amends ADR 0003 and adds a process role to ADR 0005; accepted, in French |
 | ADR [0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md) | Search engine in a separate service called by Dapr service invocation; adds a second process role to ADR 0005; accepted, in French |
-| ADR [0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md) | Conversations kept 30 days, encrypted per account with ASP.NET Core Data Protection; would replace ADR 0006; proposed, in French |
+| ADR [0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md) | Conversations kept 30 days, encrypted per account with ASP.NET Core Data Protection; supersedes ADR 0006; accepted, in French |
 | [Dapr interactions](architecture/first-campaign/dapr-interactions.md) | Which interactions are synchronous or events, local addressing and failure behavior, measured on the search service; candidates for the campaign workflow |
 | [Vision PRD v0.1](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later modules |
 

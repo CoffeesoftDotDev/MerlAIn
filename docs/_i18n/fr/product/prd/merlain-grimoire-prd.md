@@ -105,9 +105,9 @@ Les joueurs ne sont pas des utilisateurs de ce jalon.
 - **DD-GRM-007** (2027-01-01, propriétaire) : les conversations « doivent maintenant être conservées
   30 jours, et stockées chiffrées sur la base de l'identifiant unique (GUID en base) de
   l'utilisateur » ([ADR 0012](../../planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md),
-  proposé). Non mise en œuvre : le code applique encore DD-GRM-004. Le propriétaire demande les
-  30 jours et le chiffrement fondé sur le GUID ; le départ des 30 jours au dernier échange, le
-  trousseau de clés et le comportement si les clés sont perdues sont proposés, à confirmer.
+  accepté). Non mise en œuvre : le code applique encore DD-GRM-004. L'acceptation de l'ADR fixe
+  aussi le départ des 30 jours au dernier échange, le trousseau de clés et le comportement si les
+  clés sont perdues.
 
 ## 5. Objectifs
 
@@ -310,7 +310,6 @@ n'est pas une fonctionnalité du Grimoire.
 | Question ouverte | Édition, langue et champs de la fiche de créature | — | Au propriétaire, avant FR-GRM-014 |
 | Question ouverte | Champs et jalon des fiches de personnage, de lieu et d'autres entités | — | Au propriétaire, avant FR-GRM-016 |
 | Question ouverte | Moteur de recherche définitif et ADR associé | — | Après la comparaison de [#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22) |
-| Question ouverte | Les 30 jours d'une conversation courent-ils depuis son dernier échange (proposé) ou sa création ? Faut-il pouvoir la supprimer avant ? | — | Au propriétaire, avant FR-GRM-017 |
 | Risque | Clés de chiffrement perdues : les conversations deviennent illisibles | Faible / moyen | Volume des clés listé parmi les données à sauvegarder ([ADR 0012](../../planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md)) |
 | Question ouverte | Temps d'un tour (médiane, 95e centile), durée de conversion et d'indexation, capacité en livres | — | Mesurer pendant la recette du jalon (NFR-GRM-001, 005) |
 
