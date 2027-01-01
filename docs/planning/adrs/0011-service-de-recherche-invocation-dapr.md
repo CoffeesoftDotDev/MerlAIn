@@ -99,11 +99,17 @@ L'ADR 0010 avait écarté l'un et l'autre, faute d'appelant :
 > « Non applicable ici : l'invocation synchrone Dapr et les contrats partagés de l'issue #4, faute
 > d'appelant. »
 
-Enfin, le PRD du livre de règles garde une contrainte que cet ADR ne modifie pas :
+Enfin, le PRD du livre de règles, aujourd'hui remplacé, énonce une contrainte que cet ADR ne
+modifie pas :
 
 > « Quand un profil local documente est lance, les deux parcours fonctionnent avec parseur, index
 > et recuperation locaux sans Dapr ou service agent heberge obligatoire. »
 > ([PRD livre de règles](../../product/prd/merlain-rulebook-mvp-prd.md), AC-MVP-034)
+
+Ce PRD est `superseded` : le [PRD Grimoire](../../product/prd/merlain-grimoire-prd.md) et le
+[PRD Core](../../product/prd/merlain-core-prd.md) ne reprennent pas ce critère, et aucun PRD en
+vigueur ne le porte aujourd'hui. Cet ADR en garde le comportement par son propre critère de succès
+« Démarrage sans Dapr » ; placer le critère dans un PRD en vigueur est une décision du propriétaire.
 
 Le propriétaire a demandé directement l'implémentation : le code est livré avec cet ADR, encore
 `proposed`. Un retour en arrière se fait par un réglage (voir Rollback).
@@ -205,6 +211,7 @@ Option retenue : **5**, proposée au propriétaire du projet.
 |-----------|----------------|
 | ADR 0010 : « Non applicable ici : l'invocation synchrone Dapr et les contrats partagés de l'issue #4, faute d'appelant. » | L'invocation synchrone est utilisée pour la recherche, et les contrats internes ont un dossier (`contracts/internal/`). Les contrats de l'issue #4 restent ceux de l'issue #4 : ils rejoindront le dossier quand le propriétaire les aura acceptés. |
 | ADR 0003 : « invocation synchrone uniquement », « aucun port Dapr publié sur l'hôte » | Première invocation synchrone, avec un client par service, une adresse réglable et des tests de contrat identiques avant et après ; toujours aucun port publié. |
+| ADR 0003 : critère de succès « Conteneurs Dapr dans le fichier Compose du premier jalon : Aucun » | Ce critère ne tient plus : le Compose par défaut lance aussi `search` et `search-dapr`. L'ADR 0010 l'avait déjà déclaré caduc pour le pub/sub (« Ne tiennent plus » : broker, sidecars et worker d'import). Le texte de l'ADR 0003, accepté, n'est pas modifié : le mettre à jour est une décision du propriétaire. |
 | ADR 0005 : « Exceptions : `--admin-setup` et `--admin-reset` [...] `--replay` [...]. Tout autre outil hôte est refusé en revue. » (et `--import-worker`, ajouté par l'ADR 0010) | `--search-service` s'ajoute aux exceptions listées : un rôle de processus, pas une capacité. Le service n'expose aucune opération publique et le contrat OpenAPI ne change pas. |
 | ADR 0009 : `MerlAIn.Api.Search`, « Appels au moteur de recherche » | Avec le transport Dapr, `MerlAIn.Api.Search` est le processus du service de recherche. L'ADR 0009, encore `proposed`, est modifié en place. |
 
@@ -248,8 +255,9 @@ aura acceptés.
 - Positif : avec le transport Dapr, seul le service parle au moteur, et il n'a ni secret de base de
   données, ni de stockage objet, ni de broker. Mesuré : les journaux de `app` et de `import-worker` ne
   contiennent aucune ligne qui mentionne le moteur, celui de `search` en contient 588.
-- Positif : sans Dapr, rien ne change : `dotnet run`, les tests et
-  `IMPORT_QUEUE=InProcess` avec `docker compose up -d app` démarrent quatre conteneurs (l'application,
+- Positif : sans Dapr, rien ne change. Le défaut du code est le transport en processus, donc
+  `dotnet run` et les tests ne démarrent aucun conteneur ; la forme Compose,
+  `IMPORT_QUEUE=InProcess` avec `docker compose up -d app`, en démarre quatre (l'application,
   PostgreSQL, Garage et Meilisearch), sans Valkey, sidecar, service ni worker.
 - Négatif : deux conteneurs de plus dans le Compose par défaut (`search` et `search-dapr`), et un
   rôle de processus de plus à connaître.

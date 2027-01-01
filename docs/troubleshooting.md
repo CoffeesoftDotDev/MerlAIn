@@ -94,7 +94,7 @@ docker compose logs search-dapr --tail 50
 
 - The service, its sidecar or Meilisearch is stopped or restarting: run `docker compose up -d`. With
   the service stopped, a call fails in about 2.5 s; after a start, the first call that worked came
-  4.7 to 6.4 s later in a test, so retry after a few seconds.
+  4.7 to 6.4 s later (both measured on Podman), so retry after a few seconds.
 - The search worked, then failed for about a minute after you restarted `search-dapr` alone: the
   other sidecars keep its old address for 60 s, and on Podman a restarted container gets a new one,
   so about half of the calls fail until then. Restart `app-dapr` and `import-worker-dapr` (and
@@ -109,10 +109,12 @@ docker compose logs search-dapr --tail 50
 - "La recherche ne répond pas à temps.": a call exceeded its budget, 30 s for a search and 1200 s
   for indexing ([search settings](configuration.md#search-settings)). Look at the logs of the
   service and of Meilisearch.
-- "La recherche a refusé la requête (413).": the passages of a book are larger than 64 MiB, the
-  limit `--max-body-size` sets on the Dapr sidecars in `compose.yaml` (`app-dapr`,
-  `import-worker-dapr`, `import-worker-2-dapr` and `search-dapr`). Raise it on all of them, and do
-  not go back to Dapr's default of 4 MiB: a 5 MB body was refused in a test.
+- "La recherche a refusé la requête (413).": the passages of a book are larger than 64 MiB, and two
+  limits apply: the `--max-body-size` of the Dapr sidecars in `compose.yaml` (`app-dapr`,
+  `import-worker-dapr`, `import-worker-2-dapr` and `search-dapr`), and the search service's own
+  64 MiB (`SearchServiceEndpoints.MaxBodyBytes`), which only a change in the code raises. Raising one
+  of them alone does not admit a larger book. Do not go back to Dapr's default of 4 MiB either: a
+  5 MB body was refused in a test.
 - The same messages come from the engine when it is down or refuses a call, in process or behind
   the service. A log line of the caller that starts with `Search service call` points at Dapr
   (`could not reach the sidecar`, `did not answer within … seconds`, or `failed with HTTP … (ERR_DIRECT_INVOKE)`);

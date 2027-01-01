@@ -99,8 +99,8 @@ docker compose logs search-dapr --tail 50
 
 - Le service, son sidecar ou Meilisearch est arrêté ou redémarre : exécutez
   `docker compose up -d`. Service arrêté, un appel échoue en 2,5 s environ ; après un démarrage, le
-  premier appel qui a fonctionné est venu 4,7 à 6,4 s plus tard lors d'un test : réessayez donc
-  après quelques secondes.
+  premier appel qui a fonctionné est venu 4,7 à 6,4 s plus tard (deux mesures faites sous Podman) :
+  réessayez donc après quelques secondes.
 - La recherche fonctionnait, puis a échoué pendant environ une minute après que vous avez redémarré
   `search-dapr` seul : les autres sidecars gardent son ancienne adresse pendant 60 s, et sous Podman
   un conteneur redémarré en reçoit une nouvelle, donc environ la moitié des appels échouent
@@ -116,10 +116,12 @@ docker compose logs search-dapr --tail 50
 - « La recherche ne répond pas à temps. » : un appel a dépassé son budget, 30 s pour une recherche et
   1200 s pour l'indexation ([paramètres de la recherche](configuration.md#paramètres-de-la-recherche)).
   Regardez les journaux du service et de Meilisearch.
-- « La recherche a refusé la requête (413). » : les passages d'un livre dépassent 64 Mio, la limite
-  que `--max-body-size` fixe sur les sidecars Dapr dans `compose.yaml` (`app-dapr`,
-  `import-worker-dapr`, `import-worker-2-dapr` et `search-dapr`). Relevez-la sur tous, et ne
-  revenez pas à la valeur par défaut de Dapr, 4 Mio : un corps de 5 Mo a été refusé lors d'un test.
+- « La recherche a refusé la requête (413). » : les passages d'un livre dépassent 64 Mio, et deux
+  limites s'appliquent : le `--max-body-size` des sidecars Dapr dans `compose.yaml` (`app-dapr`,
+  `import-worker-dapr`, `import-worker-2-dapr` et `search-dapr`), et les 64 Mio propres au service de
+  recherche (`SearchServiceEndpoints.MaxBodyBytes`), que seul un changement dans le code relève.
+  En relever une seule n'admet pas un livre plus grand. Ne revenez pas non plus à la valeur par
+  défaut de Dapr, 4 Mio : un corps de 5 Mo a été refusé lors d'un test.
 - Les mêmes messages viennent du moteur quand il est arrêté ou refuse un appel, dans le processus ou
   derrière le service. Une ligne de journal de l'appelant qui commence par `Search service call`
   désigne Dapr (`could not reach the sidecar`, `did not answer within … seconds`, ou

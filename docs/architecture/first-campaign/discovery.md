@@ -23,7 +23,7 @@
 > already runs behind Dapr service invocation, the search service, and its app id, local addressing
 > and failure behavior are measured: see
 > [Dapr interactions and local service addressing](dapr-interactions.md). The statements below that
-> no runtime, Compose or Dapr configuration exists (sections 1 and 5) are out of date: Compose and
+> no runtime, Compose or Dapr configuration exists (sections 1, 5 and 6) are out of date: Compose and
 > Dapr now run the application, an import worker and the search service. The campaign services and
 > the contracts described below are still candidates.
 
