@@ -10,18 +10,6 @@ on:
       - "README.md"
       - "CONTRIBUTING.md"
       - ".github/workflows/pages.yml"
-  steps:
-    - id: skill_token
-      name: Check that the skill repository is reachable
-      continue-on-error: true
-      env:
-        DOCS_SKILL_TOKEN: ${{ secrets.DOCS_SKILL_TOKEN }}
-      run: test -n "$DOCS_SKILL_TOKEN"
-
-# Skips, instead of failing, on forks and repositories without the private skill token.
-# Run artifacts include the files the agent reads: on a public repository, setting the token
-# exposes the private skill.
-if: needs.pre_activation.outputs.skill_token_result == 'success'
 
 permissions:
   contents: read
@@ -35,7 +23,6 @@ checkout:
   - repository: CoffeesoftDotDev/Plugin-Marketplace
     ref: main
     path: .marketplace
-    github-token: ${{ secrets.DOCS_SKILL_TOKEN }}
 
 runtimes:
   python:
@@ -88,29 +75,18 @@ workflows they describe.
 
 ## Accepted deviations for this repository
 
-Do not report these, or checker messages caused only by them:
+Follow the skill's repository rules, and the "Conventions" of `docs/development.md` (modules, ADRs,
+API reference, languages). Do not report the following, or checker messages caused only by them:
 
-- Project records (`docs/planning/`, `docs/product/`, `docs/design/`, `docs/decisions/`,
-  `docs/history/`, `docs/architecture/first-campaign/`, `docs/handoff.md`, `docs/api/`) are kept
-  as written, often in French; review them only when the pull request changes them, and only for
-  broken links, secrets, factual contradictions with accepted ADRs and a wrong module label.
-- The home page uses captioned toctrees (Guides, MerlAIn Core, MerlAIn Grimoire, Developers,
-  Project) instead of the model's single list, so the sidebar groups pages by module and audience.
-- The home page shows a wide banner instead of a small logo, and lists the two modules instead of
-  the model's feature cards, which are on the module overview pages.
-- `core/architecture.md`, `grimoire/architecture.md` and `development.md`, with Mermaid diagrams,
-  cover the model's workflows page.
-- `core/records.md`, `grimoire/records.md` and `records.md` are record indexes.
-- `troubleshooting.md` groups its symptoms by module (`##` module, `###` symptom).
-- Guide and module pages keep their `#` heading in addition to their frontmatter title.
-
-## Modules
-
-MerlAIn has a mandatory module, MerlAIn Core (sign-in, web application, HTTP API, storage,
-deployment, configuration, diagnostics), and MerlAIn Grimoire (rulebooks: import, search, questions
-and conversations). Report pages, records or ADRs that are placed under the wrong module or that
-do not say which module they concern. A new ADR carries a `module-core` or `module-grimoire` tag.
-The split is a product boundary: flag any claim of a module system in the code.
+- The site is always published in English (root) and French (`/fr/`), diagrams included. Project
+  records are not translated: they are copied unchanged into `docs/_i18n/fr/`, and a record that
+  differs between the two trees is a finding.
+- The home page has a banner and the module cards, not feature cards, and pages keep a `#` heading
+  next to the frontmatter title.
+- The records indexed by `records.md`, `core/records.md` and `grimoire/records.md` are kept as
+  written, often in French, and belong to the site on purpose. Review them only when the pull
+  request changes them, and only for broken links, secrets, contradictions with accepted ADRs and
+  a wrong module label.
 
 ## Comment
 

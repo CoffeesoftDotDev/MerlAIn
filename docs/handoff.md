@@ -53,9 +53,11 @@ the linked documents.
     ([ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md), accepted on 2027-01-01;
     [configuration](configuration.md#import-worker)).
 - **Documentation site:** <https://coffeesoftdotdev.github.io/MerlAIn/>, published from `docs/`
-  and the API contract by [`pages.yml`](../.github/workflows/pages.yml). The
-  [docs review workflow](../.github/workflows/docs-review.md) runs on pull requests, but its review
-  step stays skipped until the `DOCS_SKILL_TOKEN` secret is set (skipped on all 7 runs so far).
+  and the API contract by [`pages.yml`](../.github/workflows/pages.yml), in English and in French
+  (under `/fr/`, from `docs/_i18n/fr/`). The
+  [docs review workflow](../.github/workflows/docs-review.md) runs on pull requests and checks out
+  the `dev-docs-site` skill from the `Plugin-Marketplace` repository, which must be public (no
+  token is used).
 - **Verified on 2026-12-31:** on the development host, `dotnet test` passed 125 tests and skipped 4
   (the Garage and VersityGW storage contract tests and the Dapr sidecar test, which need a real
   service, and the Tesseract test, not configured in the test run); the web tests passed (28). The

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" role="img" aria-labelledby="title description">
+  <title id="title">Rechercher dans vos livres</title>
+  <desc id="description">Vous envoyez une requête de recherche à POST /api/v1/search. La requête choisit un mode, par mots-clés, sémantique ou hybride (par défaut), une limite de 1 à 20 (6 par défaut) et, en mode hybride seulement, un ratio sémantique de 0 à 1. L’API cherche dans tous les livres importés et renvoie des passages classés avec leur livre, leur page et leur titre ; les passages dont le score est sous le seuil sont écartés. Si le moteur de recherche est indisponible, l’API répond 503.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#64748b" stroke-width="1.5"/></marker>
+    <style>
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #172b4d; }
+      .heading { font-size: 30px; font-weight: 750; }
+      .label { font-size: 21px; font-weight: 700; }
+      .body { font-size: 19px; }
+      .code { font-family: Consolas, monospace; font-size: 19px; }
+      .muted { fill: #475569; }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; marker-end: url(#arrow); }
+      .card { fill: #fff; stroke: #cbd5e1; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="960" height="470" rx="24" fill="#f8fafc"/>
+  <rect x="28" y="28" width="8" height="63" rx="4" fill="#a95508"/>
+  <text x="54" y="56" class="heading">03 / Rechercher dans vos livres</text>
+  <text x="54" y="84" class="body muted">Obtenez les passages correspondants, sans modèle.</text>
+
+  <rect x="230" y="116" width="500" height="72" rx="14" class="card"/>
+  <text x="480" y="146" text-anchor="middle" class="label">Envoyer une requête</text>
+  <text x="480" y="173" text-anchor="middle" class="code">POST /api/v1/search</text>
+  <path d="M480 188 V216" class="line"/>
+
+  <rect x="64" y="220" width="832" height="88" rx="14" fill="#fff7ed" stroke="#c27b32" stroke-width="1.5"/>
+  <text x="88" y="252" class="label">Choisir comment chercher</text>
+  <text x="88" y="281" class="body">Mode mots-clés, sémantique ou hybride (défaut) ; limite de 1 à 20 (défaut 6).</text>
+  <path d="M480 308 V336" class="line"/>
+
+  <rect x="230" y="340" width="500" height="72" rx="14" class="card"/>
+  <text x="480" y="370" text-anchor="middle" class="label">Passages classés</text>
+  <text x="480" y="397" text-anchor="middle" class="body">Avec livre, page et titre</text>
+</svg>

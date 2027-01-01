@@ -31,7 +31,24 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.13"
-      - run: uv run --with-requirements docs/requirements.txt sphinx-build -W --keep-going -b html docs docs/_build/html
+      # Records are not translated: the French tree holds a byte-identical copy of each one.
+      - name: Check that records are identical in both languages
+        run: |
+          for path in architecture decisions design history planning product api; do
+            diff -r "docs/$path" "docs/_i18n/fr/$path"
+          done
+          diff docs/handoff.md docs/_i18n/fr/handoff.md
+      # English at the site root, then French in fr/.
+      - name: Build
+        run: |
+          uv run --with-requirements docs/requirements.txt sphinx-build -W --keep-going -d docs/_build/doctrees/en -b html docs docs/_build/html
+          uv run --with-requirements docs/requirements.txt sphinx-build -W --keep-going -d docs/_build/doctrees/fr -c docs -D language=fr -D html_theme_options.source_directory=docs/_i18n/fr/ -b html docs/_i18n/fr docs/_build/html/fr
+      # A page missing in one language would leave a dead switch link.
+      - name: Check that every page exists in both languages
+        run: |
+          cd docs/_build/html
+          diff <(find . -name '*.html' -not -path './fr/*' -not -path './_static/*' | sort) \
+               <(cd fr && find . -name '*.html' -not -path './_static/*' | sort)
       - uses: actions/upload-pages-artifact@v4
         with:
           path: docs/_build/html
