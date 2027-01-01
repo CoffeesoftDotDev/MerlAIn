@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="650" viewBox="0 0 960 650" role="img" aria-labelledby="title description">
+  <title id="title">Ask a rules question</title>
+  <desc id="description">You send a question of 1 to 2000 characters to a conversation. If no chat model is configured, MerlAIn searches the books directly and returns passages with a notice. If a model is configured, the agent searches the books and picks passages, within a time limit. The result is one of three outcomes: answered, with a quote from the book, an interpretation and citations; passages only, with a notice that says why, when there is no model or the model failed or timed out while passages were already found; or no reliable answer, when no relevant passage was found, the model could not support an answer or the search engine is unavailable.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#64748b" stroke-width="1.5"/></marker>
+    <style>
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #172b4d; }
+      .heading { font-size: 30px; font-weight: 750; }
+      .label { font-size: 21px; font-weight: 700; }
+      .body { font-size: 19px; }
+      .code { font-family: Consolas, monospace; font-size: 19px; }
+      .muted { fill: #475569; }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; marker-end: url(#arrow); }
+      .card { fill: #fff; stroke: #cbd5e1; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="960" height="650" rx="24" fill="#f8fafc"/>
+  <rect x="28" y="28" width="8" height="63" rx="4" fill="#a95508"/>
+  <text x="54" y="56" class="heading">02 / Ask a rules question</text>
+  <text x="54" y="84" class="body muted">Get an answer quoted from your books, or the passages themselves.</text>
+
+  <rect x="230" y="116" width="500" height="72" rx="14" class="card"/>
+  <text x="480" y="146" text-anchor="middle" class="label">Ask a question (2000 characters at most)</text>
+  <text x="480" y="173" text-anchor="middle" class="code">POST /api/v1/threads/{id}/messages</text>
+  <path d="M480 188 V216" class="line"/>
+
+  <rect x="64" y="220" width="832" height="88" rx="14" fill="#fff7ed" stroke="#c27b32" stroke-width="1.5"/>
+  <text x="88" y="252" class="label">Is a chat model configured?</text>
+  <text x="88" y="281" class="body">No: passages only. Yes: the agent runs, within a time limit (120 s by default).</text>
+  <path d="M480 308 V328 H254 V348" class="line"/>
+  <path d="M480 328 H706 V348" class="line"/>
+
+  <rect x="64" y="352" width="380" height="100" rx="14" class="card"/>
+  <text x="254" y="384" text-anchor="middle" class="label">No model</text>
+  <text x="254" y="414" text-anchor="middle" class="body">Searches the books directly,</text>
+  <text x="254" y="440" text-anchor="middle" class="body">without interpretation</text>
+
+  <rect x="516" y="352" width="380" height="100" rx="14" class="card"/>
+  <text x="706" y="384" text-anchor="middle" class="label">Agent turn</text>
+  <text x="706" y="414" text-anchor="middle" class="body">Searches the books, picks</text>
+  <text x="706" y="440" text-anchor="middle" class="body">passages and a quote</text>
+
+  <path d="M254 452 V480 H480 V526" class="line"/>
+  <path d="M254 480 H766 V526" class="line"/>
+  <path d="M706 452 V502 H194 V526" class="line"/>
+  <path d="M706 502 H480 V526" class="line"/>
+  <path d="M706 502 H766 V526" class="line"/>
+
+  <rect x="64" y="530" width="260" height="84" rx="14" fill="#fff7ed" stroke="#c27b32" stroke-width="1.5"/>
+  <text x="194" y="564" text-anchor="middle" class="label">Answered</text>
+  <text x="194" y="593" text-anchor="middle" class="code">answered</text>
+  <rect x="350" y="530" width="260" height="84" rx="14" class="card"/>
+  <text x="480" y="564" text-anchor="middle" class="label">Passages only</text>
+  <text x="480" y="593" text-anchor="middle" class="code">passages</text>
+  <rect x="636" y="530" width="260" height="84" rx="14" class="card"/>
+  <text x="766" y="564" text-anchor="middle" class="label">No reliable answer</text>
+  <text x="766" y="593" text-anchor="middle" class="code">no_reliable_answer</text>
+</svg>

@@ -49,6 +49,13 @@ Import your rulebooks, ask, and get answers quoted from the page.
 Run the stack, create your account and import a first book.
 :::
 
+:::{grid-item-card} 🔄 Workflows
+:link: workflows
+:link-type: doc
+
+Import a rulebook, ask a question, search your books.
+:::
+
 :::{grid-item-card} ⚙️ Configuration
 :link: configuration
 :link-type: doc
@@ -85,11 +92,47 @@ Pick an issue and open a pull request.
 :::
 ::::
 
+## What MerlAIn does
+
+::::{grid} 1 2 3 3
+:gutter: 3
+
+:::{grid-item-card} Import your rulebooks
+Upload a PDF; pages are read from the text layer or by local OCR.
+:::
+
+:::{grid-item-card} Answer from the page
+Get an answer with a quote from the book and the page it comes from.
+:::
+
+:::{grid-item-card} Search without a model
+Keyword, semantic or hybrid search returns cited passages on its own.
+:::
+
+:::{grid-item-card} Run it yourself
+Start the stack with Docker or Podman; only the app is published, on loopback.
+:::
+
+:::{grid-item-card} Connect other clients
+Every feature is an HTTP API operation, described by an OpenAPI contract.
+:::
+
+:::{grid-item-card} Follow what happens
+Export traces, metrics and logs to an optional dashboard.
+:::
+::::
+
+## Check the page behind every answer
+
+Answers can be wrong. Each one cites its passage: select the citation to open the PDF page beside
+the conversation, and trust the page over the interpretation.
+
 ```{toctree}
 :hidden:
 :caption: Guides
 
 getting-started
+workflows
 configuration
 observability
 troubleshooting

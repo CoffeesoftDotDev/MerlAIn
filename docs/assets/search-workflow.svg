@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" role="img" aria-labelledby="title description">
+  <title id="title">Search your books</title>
+  <desc id="description">You send a search query to POST /api/v1/search. The request picks a mode, keyword, semantic or hybrid (the default), a limit from 1 to 20 (6 by default) and, in hybrid mode only, a semantic ratio from 0 to 1. The API searches every imported book and returns ranked passages with their book, page and heading; passages scoring below the threshold are dropped. If the search engine is unavailable, the API answers 503.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#64748b" stroke-width="1.5"/></marker>
+    <style>
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #172b4d; }
+      .heading { font-size: 30px; font-weight: 750; }
+      .label { font-size: 21px; font-weight: 700; }
+      .body { font-size: 19px; }
+      .code { font-family: Consolas, monospace; font-size: 19px; }
+      .muted { fill: #475569; }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; marker-end: url(#arrow); }
+      .card { fill: #fff; stroke: #cbd5e1; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="960" height="470" rx="24" fill="#f8fafc"/>
+  <rect x="28" y="28" width="8" height="63" rx="4" fill="#a95508"/>
+  <text x="54" y="56" class="heading">03 / Search your books</text>
+  <text x="54" y="84" class="body muted">Get the matching passages, without a model.</text>
+
+  <rect x="230" y="116" width="500" height="72" rx="14" class="card"/>
+  <text x="480" y="146" text-anchor="middle" class="label">Send a query</text>
+  <text x="480" y="173" text-anchor="middle" class="code">POST /api/v1/search</text>
+  <path d="M480 188 V216" class="line"/>
+
+  <rect x="64" y="220" width="832" height="88" rx="14" fill="#fff7ed" stroke="#c27b32" stroke-width="1.5"/>
+  <text x="88" y="252" class="label">Choose how to search</text>
+  <text x="88" y="281" class="body">Mode keyword, semantic or hybrid (default); limit 1 to 20 (default 6).</text>
+  <path d="M480 308 V336" class="line"/>
+
+  <rect x="230" y="340" width="500" height="72" rx="14" class="card"/>
+  <text x="480" y="370" text-anchor="middle" class="label">Ranked passages</text>
+  <text x="480" y="397" text-anchor="middle" class="body">With book, page and heading</text>
+</svg>

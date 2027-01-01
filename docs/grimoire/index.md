@@ -40,7 +40,8 @@ remote model still receives your questions and the retrieved passages.
 2. Follow the import in **Journal des imports**.
 3. Ask your question in the chat, and select a citation to open the page.
 
-[Getting started](../getting-started.md#import-a-first-book) walks through these steps.
+[Getting started](../getting-started.md#import-a-first-book) walks through these steps, and
+[Workflows](../workflows.md) describes each flow and its outcomes.
 
 ## Current limits
 

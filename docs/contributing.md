@@ -32,6 +32,35 @@ Say which one your issue or pull request concerns.
    documentation, an [automated review](development.md#documentation-workflows) comments on it
    where it is configured.
 
+## Tests and isolation
+
+API tests use a temporary SQLite database and in-memory fakes, so they need no service and never
+touch your data. The OCR test is skipped without Tesseract, and the S3 contract tests run only when
+their environment variables are set. Web tests run with Vitest and `web/tests/contract.test.ts`
+checks that the interface only calls routes of the API contract. See
+[Development](development.md#tests-and-checks) for the commands.
+
+## Architecture
+
+| Path | Module | Responsibility |
+| --- | --- | --- |
+| `src/MerlAIn.Api/Auth/`, `Data/`, `Telemetry/` | Core | Local account and sessions, EF Core model and migrations, OpenTelemetry export |
+| `src/MerlAIn.Api/Books/`, `Search/` | Grimoire | Import, OCR and chunking; Meilisearch search |
+| `src/MerlAIn.Api/Agent/`, `Answers/` | Grimoire | The rules agent, conversations and answer assembly |
+| `web/src/` | Both | Sign-in and layout (Core); library, import log, chat and PDF viewer (Grimoire) |
+| `contracts/openapi/` | Both | Versioned API contract |
+
+Core and Grimoire are a product boundary, not a code boundary: they run in one process and
+`Program.cs` wires both. Read the [Core](core/architecture.md) and
+[Grimoire](grimoire/architecture.md) architecture pages before changing either.
+
+## Continuous integration
+
+`ci.yml` runs on every push and pull request. The `api` job builds and tests the API in Release
+mode; the `web` job runs `npm ci`, the tests, the linter and the build. `pages.yml` builds this
+site with warnings as errors and publishes it from `main`; see
+[Development](development.md#documentation-workflows).
+
 ## Principles
 
 - **Self-hostable:** defaults run locally; external services stay optional and replaceable.

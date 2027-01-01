@@ -84,6 +84,7 @@ There is no built-in backup: see [persistent data](configuration.md#persistent-d
 
 ## Next steps
 
+- Try the [workflows](workflows.md).
 - [Configure](configuration.md) the model, storage and reverse proxy.
 - Fix a problem with [troubleshooting](troubleshooting.md).
 - Understand the [Core](core/architecture.md) and [Grimoire](grimoire/architecture.md)
