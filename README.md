@@ -1,4 +1,10 @@
+<div align="center">
+
 # MerlAIn
+
+[Documentation](https://coffeesoftdotdev.github.io/MerlAIn/) · [OpenAPI Spec](https://coffeesoftdotdev.github.io/MerlAIn/api-reference.html) · [Contributing](CONTRIBUTING.md)
+
+</div>
 
 MerlAIn is a self-hostable, modular assistant for tabletop role-playing:
 
@@ -11,11 +17,9 @@ Grimoire is the only feature module so far. Its first milestone is a tablet-frie
 answers from imported PDFs and opens the cited page beside the conversation. The split is a product
 boundary: the code ships as one application.
 
-**Documentation:** <https://coffeesoftdotdev.github.io/MerlAIn/> ·
-[Contributing](CONTRIBUTING.md)
-
 The initial application is .NET 10 and React/Vite. Compose runs PostgreSQL, Meilisearch, Garage
-(S3-compatible storage) and the app, plus an optional Aspire Dashboard for diagnostics. PDF extraction uses
+(S3-compatible storage), the app and a separate import worker (fed through [Dapr](https://dapr.io)
+pub/sub on a Valkey broker), plus an optional Aspire Dashboard for diagnostics. PDF extraction uses
 PdfPig; scanned pages are rendered with PDFium and OCRed locally with Tesseract (`fra` and `eng`).
 The optional chat model uses an OpenAI-compatible endpoint. DevUI is not required: the browser app
 and authenticated API are the user-facing interfaces.
@@ -45,8 +49,9 @@ and authenticated API are the user-facing interfaces.
 
 5. Open <http://localhost:5080> and sign in.
 
-The app port is bound to `127.0.0.1` by default; PostgreSQL, Meilisearch, Garage S3, and Garage
-administration are not published on the host. For a proxy on the same host, keep the loopback bind
+The app port is bound to `127.0.0.1` by default; PostgreSQL, Meilisearch, Garage S3, Garage
+administration, the Valkey broker and the Dapr sidecars are not published on the host. For a proxy
+on the same host, keep the loopback bind
 and configure `MERLAIN_TRUSTED_PROXIES` with the proxy's direct IP. If the proxy is on another
 host, set `MERLAIN_BIND` to an interface reachable only by that proxy and filter the app port to
 the proxy address. HTTPS terminates at the reverse proxy; protect the proxy-to-app hop with TLS
@@ -58,6 +63,11 @@ expose the app over plain HTTP or publish internal services. Sign-in over plain 
 Meilisearch may download its multilingual embedding model when semantic search is first
 initialized. Where `npm` or NuGet public feeds are unreachable from the build, set `NPM_REGISTRY`
 or `NUGET_SOURCE` to your mirror before building.
+
+An `.env` created before the import worker existed needs one more line, `VALKEY_PASSWORD` (see
+`.env.example`): without it, Compose refuses every command. After changing the code, rebuild the app
+and the worker together, because they share one image:
+`docker compose up --build -d app import-worker`.
 
 ### Remote model (optional)
 
@@ -93,6 +103,32 @@ from the text layer. The **Journal des imports** button next to **+** in the lib
 with its import log: OCRed pages, failed pages with the reason, and retries. Books imported before
 the log existed have no entries until they are imported or retried again.
 
+### Import worker
+
+Importing a book can take minutes (OCR), so it runs in its own container. The app stores the PDF
+and publishes the book's id through [Dapr](https://dapr.io) pub/sub on a Valkey broker (the
+open-source fork of Redis, with the same protocol); the `import-worker` container receives the
+request and imports the book. Each of the two has a Dapr sidecar (`app-dapr`, `import-worker-dapr`).
+The broker is protected by `VALKEY_PASSWORD`, keeps its requests in the `valkey_data` volume, and
+neither it nor the sidecars publish a port. The design is in
+[ADR 0010](docs/planning/adrs/0010-worker-import-pub-sub-dapr.md) (in French).
+
+- The worker is the app's image started with `--import-worker`: it serves only `/health`, runs no
+  migration and has no sign-in or API. Its logs and traces are under `MerlAIn.Worker.Import`.
+- An upload succeeds even if the broker or the worker is down: the book stays `Queued` (**En
+  attente** in the interface), and a worker imports it once it is back. A book whose worker died
+  mid-import goes back to the queue once its lease has run out (`Import__LeaseSeconds`, two minutes
+  by default) and resumes at the next unsaved page.
+- To import with two workers, run `docker compose --profile workers up -d`. `import-worker-2` and
+  its own sidecar share the requests with the first pair, and a database lease lets only one of
+  them import a given book. For a third worker, copy the `import-worker-2` and `import-worker-2-dapr`
+  services in `compose.yaml`, then change their names, `Import__WorkerInstance` and the sidecar
+  address.
+- To run without Dapr, set `IMPORT_QUEUE=InProcess` in `.env` and start the app alone with
+  `docker compose up -d app`: it imports inside its own process, with no broker, sidecar or worker.
+  `VALKEY_PASSWORD` stays required, as Compose reads the whole file. A run on the host
+  (`dotnet run`) imports in-process by default.
+
 ## Agent diagnostics
 
 Compose includes a standalone Aspire Dashboard, off by default. Run
@@ -122,8 +158,9 @@ from conversations.
 ### Services
 
 The dashboard lists the application as several services, each with a fixed name. Names follow
-`MerlAIn.Api.<Capability>` for what the HTTP API does and `MerlAIn.Agent.<Capability>` for what an
-agent does ([ADR 0009](docs/planning/adrs/0009-noms-stables-des-services-observabilite.md)):
+`MerlAIn.Api.<Capability>` for what the HTTP API does, `MerlAIn.Agent.<Capability>` for what an
+agent does and `MerlAIn.Worker.<Capability>` for what a background worker does
+([ADR 0009](docs/planning/adrs/0009-noms-stables-des-services-observabilite.md)):
 
 ```text
 MerlAIn.Api                    HTTP requests received by the API
@@ -132,6 +169,8 @@ MerlAIn.Api                    HTTP requests received by the API
 MerlAIn.Agent.*                the agents (a family of names, not a service itself)
 ├── MerlAIn.Agent.Chat         the Grimoire agent: conversation turns, model calls, tool calls
 └── MerlAIn.Agent.Designer     planned: the design agent
+MerlAIn.Worker.*               the background workers (a family of names, not a service itself)
+└── MerlAIn.Worker.Import      the book imports received from the broker, one instance id per replica
 ```
 
 | Service | Status | Signals |
@@ -139,20 +178,33 @@ MerlAIn.Agent.*                the agents (a family of names, not a service itse
 | `MerlAIn.Api` | Emitted | Traces, from the ASP.NET Core instrumentation, and all application logs |
 | `MerlAIn.Api.Search` | Emitted | Traces: `search sections`, `index sections`, `replace book sections`; counts and search mode only, never the query |
 | `MerlAIn.Agent.Chat` | Emitted | Traces and metrics |
+| `MerlAIn.Worker.Import` | Emitted | Traces: one `import book` span per import and the indexing calls it makes; all logs of the worker |
 | `MerlAIn.Api.Campaign`, `MerlAIn.Agent.Designer` | Planned | Reserved names, not emitted yet; they appear once something uses them |
 
-The tree is a naming scheme, not a call hierarchy. The services run in one process and share the
-trace id of a request, so one trace in the dashboard spans several of them. Application logs,
-including the tool-call logs of the agent, all belong to `MerlAIn.Api`: the host's loggers have a
-single resource. Each log record carries the trace and span ids of the request or turn that wrote
-it.
+The tree is a naming scheme, not a call hierarchy. The API, its search calls and its agent run in
+one process and share the trace id of a request, so one trace in the dashboard spans several of
+them. Application logs, including the tool-call logs of the agent, all belong to `MerlAIn.Api`: the
+host's loggers have a single resource. The worker is another process, so its logs belong to
+`MerlAIn.Worker.Import`, and its indexing calls are listed there too, not under
+`MerlAIn.Api.Search`. Each log record carries the trace and span ids of the request or turn that
+wrote it.
+
+An import continues the trace of the upload that asked for it: the worker's `import book` span and
+its indexing spans carry the trace id of the API's `POST /api/v1/books/`, so one trace shows both.
+The dashboard lists the import next to the upload rather than under it, because the parent of the
+import span is not exported.
 
 Each service is its own OpenTelemetry resource, and its `service.instance.id` equals its name.
 The SDK would otherwise generate a random instance id at every start, and the dashboard would list
 each restart as another resource (`MerlAIn.Api-1a2b3c4d`). A dashboard that already received
 telemetry under those random ids keeps listing them until it restarts:
-`docker compose restart aspire-dashboard`. Only one instance of each service runs at a time; if the
-application is ever scaled to several replicas, give each a distinct instance id.
+`docker compose restart aspire-dashboard`. The API runs as one instance. The import worker can run
+as several replicas: each sets `Import__WorkerInstance` (`2` for `import-worker-2`), which is
+appended to the name, so the replicas have the instance ids `MerlAIn.Worker.Import` and
+`MerlAIn.Worker.Import-2`, and a restarted replica keeps its own. Once a name has two instances,
+the dashboard lists each as `<name>-<instance id>`, for instance
+`MerlAIn.Worker.Import-MerlAIn.Worker.Import-2`. Give each replica its own value: two that leave it
+empty are shown as one.
 
 To add a service, declare its name in `src/MerlAIn.Api/Telemetry/TelemetryServices.cs`, create its
 `ActivitySource` (and `Meter` if it measures) with that name, and list it in `TelemetryExport`. The
@@ -161,11 +213,12 @@ source of its own.
 
 The dashboard is for short-term diagnostics: its telemetry is lost on restart and it is not a
 durable monitoring backend. To send telemetry elsewhere, set `OTEL_EXPORTER_OTLP_ENDPOINT` in
-`.env` to the backend's address as seen **from the app container**, and optionally set
+`.env` to the backend's address as seen **from the app and worker containers**, and optionally set
 `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS` for its protocol and credentials.
 The default is OTLP/HTTP at `http://aspire-dashboard:18890`; the UI port can be changed with
-`ASPIRE_DASHBOARD_PORT`. Changing `.env` requires recreating the app container. For non-Compose
-runs, telemetry export is enabled only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
+`ASPIRE_DASHBOARD_PORT`. Changing `.env` requires recreating those containers (`docker compose up
+-d`). For non-Compose runs, telemetry export is enabled only when `OTEL_EXPORTER_OTLP_ENDPOINT` is
+set.
 
 To see agent telemetry, configure a model and ask a question that invokes the agent. Without a
 model, the fallback search does not create an agent run. If the dashboard has no telemetry, check
@@ -214,9 +267,11 @@ Compose creates separate named volumes for:
 | `garage_metadata` | Garage metadata and object index |
 | `garage_data` | Original PDF objects |
 | `garage_snapshots` | Garage metadata snapshots |
+| `valkey_data` | Import requests waiting in the broker |
 
 `docker compose down` stops and removes the containers but keeps these volumes. `docker compose
-down -v` permanently deletes the database, index, Garage metadata, snapshots, and imported books.
+down -v` permanently deletes the database, index, Garage metadata, snapshots, imported books and
+the broker's requests.
 No backup or restoration procedure is provided; the host operator owns backups. Garage is a
 single-node setup without data redundancy. Keep its metadata on local storage; its metadata
 database is LMDB, for which NFS is discouraged.

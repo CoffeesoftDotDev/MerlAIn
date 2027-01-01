@@ -8,7 +8,8 @@ description: How MerlAIn Grimoire imports books, searches them and answers, and 
 MerlAIn Grimoire runs inside the MerlAIn application, next to
 [MerlAIn Core](../core/architecture.md), which provides sign-in, the HTTP API, storage and
 telemetry. Every Grimoire feature is an API operation
-([ADR 0005](../planning/adrs/0005-api-first.md)).
+([ADR 0005](../planning/adrs/0005-api-first.md)). Only the import of a book runs elsewhere: in the
+[import worker](../core/architecture.md#import-worker), a second container of the same image.
 
 ## Components
 
@@ -36,16 +37,19 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     accTitle: Book import
-    accDescr: The API stores the uploaded PDF and queues it. A background worker reads each page from the text layer or by OCR, saves it, splits it into passages and indexes them.
+    accDescr: The API stores the uploaded PDF and publishes the book id to the broker. An import worker receives the request, takes a lease on the book in the database, reads each page from the text layer or by OCR, saves it, splits it into passages and indexes them.
     participant UI as Web app
     participant API
+    participant BR as Broker (Dapr pub/sub)
     participant W as Import worker
     participant S3
     participant DB as PostgreSQL
     participant MS as Meilisearch
     UI->>API: POST /api/v1/books (PDF)
     API->>S3: store the file
-    API->>W: queue the book
+    API->>BR: publish the book id
+    BR->>W: deliver the request
+    W->>DB: take the lease on the book
     W->>S3: fetch the file
     loop each page
         W->>W: text layer, or OCR if scanned
@@ -55,14 +59,24 @@ sequenceDiagram
     W->>DB: status Ready, Partial or Failed
 ```
 
+- The request carries only the book id. A failed publish does not fail the upload: the book stays
+  `Queued` and the sweeper below hands it back.
+- A book is imported by one worker at a time, however many run: the lease in PostgreSQL is taken
+  with a conditional update and renewed while the import works, and each write checks it still holds
+  it. A sweeper hands back a book that nobody holds and nobody asked for (the request was lost or its
+  worker died), so none stays `Queued` or `Processing` for good
+  ([ADR 0010](../planning/adrs/0010-worker-import-pub-sub-dapr.md)).
+- With `Import__Queue=InProcess`, the default outside Compose, the API keeps the queue in memory
+  and imports inside its own process: no broker, sidecar or worker, and the unfinished books are
+  taken again at start.
 - A page goes to OCR only when it carries an image and little or no selectable text, or when forced
   OCR is requested (at upload through the API, or on retry).
 - Pages are split at heading levels 1 to 3, taken from the PDF bookmarks, then from font sizes, or
   from line heights on scanned pages
   ([ADR 0008](../planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)).
-- Each saved page is a checkpoint: an interrupted import resumes at the next start. When an import
-  ends, the index of the book is reconciled with its saved pages: new passages are written before
-  stale ones are removed.
+- Each saved page is a checkpoint: an interrupted import resumes at the next unsaved page when a
+  worker takes the book again. When an import ends, the index of the book is reconciled with its
+  saved pages: new passages are written before stale ones are removed.
 - A forced-OCR retry keeps the previous text of a page until it has been read again, and keeps it if
   the new read brings nothing.
 
@@ -100,7 +114,7 @@ MCP server linked in memory ([ADR 0007](../planning/adrs/0007-retrieval-agentiqu
 
 | Path | Contents |
 | --- | --- |
-| `src/MerlAIn.Api/Books/` | Upload, import queue and worker, text extraction, OCR, headings, chunking, file storage |
+| `src/MerlAIn.Api/Books/` | Upload, import queue (in process or Dapr), import worker, lease and sweeper, text extraction, OCR, headings, chunking, file storage |
 | `src/MerlAIn.Api/Search/` | Meilisearch client, multi-query search, `/search`, replay |
 | `src/MerlAIn.Api/Agent/` | Agent instructions, model client, MCP tool gateway, telemetry filters |
 | `src/MerlAIn.Api/Answers/` | Conversations (in memory) and answer assembly |

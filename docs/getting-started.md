@@ -37,6 +37,10 @@ questions is [MerlAIn Grimoire](grimoire/index.md).
    docker compose up --build -d
    ```
 
+   Besides the data services, this starts the app, an import worker that imports your books, a
+   Valkey broker that carries the requests to it, and a [Dapr](https://dapr.io) sidecar for each
+   of the two ([import worker](configuration.md#import-worker)).
+
 4. Create the single local account. The command reads the password without showing it:
 
    ```sh
@@ -50,6 +54,11 @@ questions is [MerlAIn Grimoire](grimoire/index.md).
 With Podman, replace `docker compose` with `podman compose`. Behind a package mirror, set
 `NPM_REGISTRY` or `NUGET_SOURCE` before building.
 
+An `.env` written for an earlier version needs one more line, `VALKEY_PASSWORD`, the password of the
+broker (see `.env.example`): without it, Compose refuses every command. To skip the broker, the
+sidecars and the worker, and import inside the app as before, add `IMPORT_QUEUE=InProcess` to `.env`
+and start the app alone with `docker compose up -d app`.
+
 ## Import a first book
 
 The interface is in French.
@@ -58,7 +67,8 @@ The interface is in French.
    **Importer**.
 2. Check the suggested title, game, edition and language, then select **Confirmer les
    informations**.
-3. Wait for the import to finish. The **Journal des imports** button next to **+** shows each book's
+3. Wait for the import to finish. The book shows **En attente** until the import worker takes it,
+   then **Import en cours**. The **Journal des imports** button next to **+** shows each book's
    log: pages read by OCR, failed pages and retries.
 4. Ask a question in the chat. Select a citation to open the page beside the answer.
 
@@ -77,7 +87,7 @@ Without a model you still get the retrieved passages. To get an interpreted answ
 
 ```sh
 docker compose down     # stops the containers, keeps your data
-docker compose down -v  # permanently deletes accounts, books and index
+docker compose down -v  # permanently deletes accounts, books, index and queued imports
 ```
 
 There is no built-in backup: see [persistent data](configuration.md#persistent-data).

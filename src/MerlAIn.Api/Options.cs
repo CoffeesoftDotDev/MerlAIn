@@ -28,6 +28,16 @@ public sealed class StorageOptions
     public bool ForcePathStyle { get; set; } = true;
 }
 
+/// <summary>Where import requests travel.</summary>
+public enum ImportQueueKind
+{
+    /// <summary>In the API process: nothing else to run (development, tests, a single container).</summary>
+    InProcess,
+
+    /// <summary>Through Dapr pub/sub to the import worker (ADR 0010).</summary>
+    Dapr,
+}
+
 /// <summary>PDF import settings.</summary>
 public sealed class ImportOptions
 {
@@ -41,6 +51,46 @@ public sealed class ImportOptions
 
     public int OcrDpi { get; set; } = 300;
     public int PageTimeoutSeconds { get; set; } = 300;
+
+    /// <summary>How import requests reach the importer.</summary>
+    public ImportQueueKind Queue { get; set; } = ImportQueueKind.InProcess;
+
+    /// <summary>How long an importer keeps a book without renewing its lease; it renews three times per period.</summary>
+    public int LeaseSeconds { get; set; } = 120;
+
+    /// <summary>How long a book that nobody holds waits before the sweeper republishes it.</summary>
+    public int RequeueAfterSeconds { get; set; } = 300;
+
+    /// <summary>Time between two sweeps for books whose request was lost.</summary>
+    public int SweepIntervalSeconds { get; set; } = 30;
+
+    /// <summary>Tells the replicas of a worker apart (their telemetry instance id and lease owner); empty for the first. At most 64 characters.</summary>
+    public string WorkerInstance { get; set; } = "";
+}
+
+/// <summary>Dapr settings used by the import queue when <c>Import__Queue</c> is <c>Dapr</c> (ADR 0010).</summary>
+public sealed class DaprOptions
+{
+    /// <summary>The pub/sub component the sidecar loads.</summary>
+    public string PubSubName { get; set; } = "pubsub";
+
+    public string ImportTopic { get; set; } = "book.import.requested";
+
+    /// <summary>
+    /// gRPC address of the sidecar of this process. It is always read from here: the SDK ignores its environment
+    /// variable in favour of its own default. In Compose it is the name of the sidecar's service.
+    /// </summary>
+    public string GrpcEndpoint { get; set; } = "http://localhost:50001";
+
+    /// <summary>Time allowed to hand a request to the broker; a sidecar that is down fails after about 2.5 seconds.</summary>
+    public int PublishTimeoutSeconds { get; set; } = 5;
+
+    /// <summary>
+    /// Wait before subscribing again after the sidecar or the broker went away. A new subscription must also hold
+    /// this long before the worker reports itself subscribed: the SDK hands back a subscription to a sidecar that is
+    /// not there and ends it a moment later.
+    /// </summary>
+    public double ResubscribeDelaySeconds { get; set; } = 3;
 }
 
 /// <summary>Meilisearch settings (first retrieval option, issue #22 compares before the final choice).</summary>

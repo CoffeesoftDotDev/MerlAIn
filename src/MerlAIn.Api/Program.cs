@@ -20,7 +20,10 @@ using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Logs;
 
-var command = args.FirstOrDefault() is AdminCommands.Setup or AdminCommands.Reset or ReplayCommand.Name ? args[0] : null;
+var command = args.FirstOrDefault() is AdminCommands.Setup or AdminCommands.Reset or ReplayCommand.Name or ImportWorkerCommand.Name
+    ? args[0]
+    : null;
+var importWorker = command == ImportWorkerCommand.Name;
 var builder = WebApplication.CreateBuilder(command is null ? args : []);
 var configuration = builder.Configuration;
 var services = builder.Services;
@@ -36,10 +39,13 @@ bool CaptureContent() =>
 if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
 {
     // Traces and metrics: one OpenTelemetry resource per logical service (MerlAIn.Api, MerlAIn.Agent.Chat, ...).
-    services.AddHostedService<TelemetryExport>();
-    // Logs come from the host's loggers, which have a single resource: the API's.
+    var telemetryHost = importWorker ? TelemetryHost.ImportWorker : TelemetryHost.Api;
+    services.AddHostedService(provider => new TelemetryExport(provider.GetRequiredService<IConfiguration>(), telemetryHost));
+    // Logs come from the host's loggers, which have a single resource: the API's, or the worker's replica.
+    var logService = importWorker ? TelemetryServices.ImportWorker : TelemetryServices.Api;
+    var logInstance = importWorker ? configuration["Import:WorkerInstance"] : null;
     services.AddOpenTelemetry()
-        .ConfigureResource(resource => resource.AddMerlAInService(TelemetryServices.Api))
+        .ConfigureResource(resource => resource.AddMerlAInService(logService, logInstance))
         .WithLogging(
             logging =>
             {
@@ -55,7 +61,6 @@ if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
 
 services.Configure<AuthOptions>(configuration.GetSection("Auth"));
 services.Configure<StorageOptions>(configuration.GetSection("Storage"));
-services.Configure<ImportOptions>(configuration.GetSection("Import"));
 services.Configure<SearchOptions>(configuration.GetSection("Search"));
 services.AddOptions<ModelOptions>()
     .Bind(configuration.GetSection("Model"))
@@ -101,9 +106,7 @@ services.AddSingleton<IOcrEngine, TesseractOcrEngine>();
 #pragma warning restore CA1416
 services.AddSingleton<IPageTextExtractor, PdfPageExtractor>();
 
-services.AddSingleton<BookImportQueue>();
-services.AddScoped<BookImporter>();
-services.AddHostedService<BookImportWorker>();
+services.AddBookImport(configuration, importWorker ? ImportRole.Worker : ImportRole.Api);
 
 // Search and answers.
 services.AddHttpClient(MeilisearchSectionSearch.HttpClientName, (provider, client) =>
@@ -132,6 +135,12 @@ services.AddSingleton(provider => RulesAgent.Create(
     CaptureContent()));
 
 var app = builder.Build();
+
+// The worker serves only its health: it never migrates (the API owns the schema), nor maps a route.
+if (importWorker)
+{
+    return await ImportWorkerCommand.RunAsync(app);
+}
 
 using (var scope = app.Services.CreateScope())
 {

@@ -20,6 +20,7 @@ public sealed class MerlAInDbContext(DbContextOptions<MerlAInDbContext> options)
 
         modelBuilder.Entity<Book>().HasIndex(b => b.Sha256).IsUnique();
         modelBuilder.Entity<Book>().Property(b => b.Status).HasConversion<string>();
+        modelBuilder.Entity<Book>().Property(b => b.LeaseOwner).HasMaxLength(128);
         modelBuilder.Entity<BookPage>().HasKey(p => new { p.BookId, p.PageNumber });
         modelBuilder.Entity<BookPage>().HasOne<Book>().WithMany().HasForeignKey(p => p.BookId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<ImportLog>().HasOne<Book>().WithMany().HasForeignKey(l => l.BookId).OnDelete(DeleteBehavior.Cascade);

@@ -166,10 +166,10 @@ public class BookImportTests
             return true;
         });
 
-        var worker = new BookImportWorker(
-            new BookImportQueue(),
+        var worker = new InProcessImportConsumer(
+            new InProcessBookImportQueue(),
             factory.Services.GetRequiredService<IServiceScopeFactory>(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<BookImportWorker>.Instance);
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<InProcessImportConsumer>.Instance);
         await worker.StartAsync(CancellationToken.None);
         try
         {
