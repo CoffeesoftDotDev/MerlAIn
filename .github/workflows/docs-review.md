@@ -86,31 +86,12 @@ uv run --no-project --with-requirements docs/requirements.txt sphinx-build -E -a
 Then compare the changed pages, and the pages they link to, with the code, configuration and
 workflows they describe.
 
-## Accepted deviations for this repository
+## Repository rules
 
-Do not report these, or checker messages caused only by them:
-
-- Project records (`docs/planning/`, `docs/product/`, `docs/design/`, `docs/decisions/`,
-  `docs/history/`, `docs/architecture/first-campaign/`, `docs/handoff.md`, `docs/api/`) are kept
-  as written, often in French; review them only when the pull request changes them, and only for
-  broken links, secrets, factual contradictions with accepted ADRs and a wrong module label.
-- The home page uses captioned toctrees (Guides, MerlAIn Core, MerlAIn Grimoire, Developers,
-  Project) instead of the model's single list, so the sidebar groups pages by module and audience.
-- The home page shows a wide banner instead of a small logo, and lists the two modules instead of
-  the model's feature cards, which are on the module overview pages.
-- `core/architecture.md`, `grimoire/architecture.md` and `development.md`, with Mermaid diagrams,
-  cover the model's workflows page.
-- `core/records.md`, `grimoire/records.md` and `records.md` are record indexes.
-- `troubleshooting.md` groups its symptoms by module (`##` module, `###` symptom).
-- Guide and module pages keep their `#` heading in addition to their frontmatter title.
-
-## Modules
-
-MerlAIn has a mandatory module, MerlAIn Core (sign-in, web application, HTTP API, storage,
-deployment, configuration, diagnostics), and MerlAIn Grimoire (rulebooks: import, search, questions
-and conversations). Report pages, records or ADRs that are placed under the wrong module or that
-do not say which module they concern. A new ADR carries a `module-core` or `module-grimoire` tag.
-The split is a product boundary: flag any claim of a module system in the code.
+Read `.github/instructions/documentation-site.instructions.md`. Its rules override the skill's site
+model: do not report them, or checker messages caused only by them, as deviations. Report changes
+that break them, including pages, records or ADRs that are placed under the wrong module or that do
+not say which module they concern.
 
 ## Comment
 
