@@ -13,6 +13,10 @@
     .site-header { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; padding: 0.5rem 1rem; background: #0b1629; }
     .site-header a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 24px; color: #f5c979; }
     .site-header .spec { margin-left: auto; }
+    .language-flags { display: flex; align-items: center; gap: 0.125rem; }
+    .language-flags a, .language-flags span { display: inline-flex; min-height: 0; padding: 0.125rem; border: 2px solid transparent; border-radius: 0.25rem; }
+    .language-flags span { border-color: #f5c979; }
+    .language-flags img { display: block; }
     /* Gold only on the dark areas: Redoc's links keep the browser's focus ring. */
     .site-header a:focus-visible, .skip:focus-visible { outline: 2px solid #f5c979; outline-offset: 2px; }
     .loading { padding: 1rem; }
@@ -24,12 +28,8 @@
   <header class="site-header">
     <a href="{{ pathto('index') }}"><img src="{{ pathto('_static/logo.png', 1) }}" alt="" height="32">{{ "Documentation de MerlAIn" if fr else "MerlAIn documentation" }}</a>
     <a href="{{ pathto('api') }}">{{ "Présentation de l'API HTTP" if fr else "HTTP API overview" }}</a>
-    {%- if fr %}
-    <a href="../api-reference.html" hreflang="en" lang="en">English</a>
-    {%- else %}
-    <a href="fr/api-reference.html" hreflang="fr" lang="fr">Français</a>
-    {%- endif %}
     <a class="spec" href="{{ pathto('openapi/merlain-api-v1.json', 1) }}">{{ "Document OpenAPI (JSON)" if fr else "OpenAPI document (JSON)" }}</a>
+    {% include "language-flags.html" %}
   </header>
   <main id="reference" tabindex="-1">
     <redoc spec-url="{{ pathto('openapi/merlain-api-v1.json', 1) }}" router="hash" disable-telemetry="true">
