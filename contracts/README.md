@@ -21,7 +21,7 @@ included, are served as they are.
 | Contract | Origin | Status | Location |
 | --- | --- | --- | --- |
 | `openapi/merlain-api-v1.json` | [ADR 0005](../docs/planning/adrs/0005-api-first.md) | Delivered | `contracts/openapi/merlain-api-v1.json` |
-| `internal/merlain-search-v1.json` | [Issue #28](https://github.com/CoffeesoftDotDev/MerlAIn/issues/28), ADR 0011 | Delivered (ADR 0011 is still `proposed`) | `contracts/internal/merlain-search-v1.json` |
+| `internal/merlain-search-v1.json` | [Issue #28](https://github.com/CoffeesoftDotDev/MerlAIn/issues/28), ADR 0011 | Delivered | `contracts/internal/merlain-search-v1.json` |
 | Identity and session API candidate | [Issue #4](https://github.com/CoffeesoftDotDev/MerlAIn/issues/4) | Draft, not agreed | `docs/architecture/first-campaign/identity-api-v1.draft.yaml` |
 | First-campaign API candidate | [Issue #4](https://github.com/CoffeesoftDotDev/MerlAIn/issues/4) | Draft, not agreed | `docs/architecture/first-campaign/campaign-api-v1.draft.yaml` |
 

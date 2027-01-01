@@ -2,8 +2,9 @@
 id: "0011"
 title: "Service de recherche séparé, appelé par invocation de service Dapr"
 description: "Le moteur de recherche devient un service MerlAIn à part (même image, commande --search-service) que l'API et le worker d'import appellent par l'invocation de service Dapr, sans SDK ; le mode en processus reste le défaut du code."
-status: proposed
+status: accepted
 proposed_date: "2027-01-01"
+accepted_date: "2027-01-01"
 deciders:
   - Propriétaire du projet
 affected_components:
@@ -106,13 +107,15 @@ modifie pas :
 > et recuperation locaux sans Dapr ou service agent heberge obligatoire. »
 > ([PRD livre de règles](../../product/prd/merlain-rulebook-mvp-prd.md), AC-MVP-034)
 
-Ce PRD est `superseded` : le [PRD Grimoire](../../product/prd/merlain-grimoire-prd.md) et le
-[PRD Core](../../product/prd/merlain-core-prd.md) ne reprennent pas ce critère, et aucun PRD en
-vigueur ne le porte aujourd'hui. Cet ADR en garde le comportement par son propre critère de succès
-« Démarrage sans Dapr » ; placer le critère dans un PRD en vigueur est une décision du propriétaire.
+Ce PRD est `superseded` : à la rédaction de cet ADR, ni le
+[PRD Grimoire](../../product/prd/merlain-grimoire-prd.md) ni le
+[PRD Core](../../product/prd/merlain-core-prd.md) ne reprenaient ce critère. Cet ADR en garde le
+comportement par son propre critère de succès « Démarrage sans Dapr », et le PRD Core le porte
+depuis l'acceptation (AC-MC-027).
 
-Le propriétaire a demandé directement l'implémentation : le code est livré avec cet ADR, encore
-`proposed`. Un retour en arrière se fait par un réglage (voir Rollback).
+Le propriétaire a demandé directement l'implémentation : le code a été livré avec cet ADR, encore
+`proposed`, et le propriétaire l'a accepté le 2027-01-01. Un retour en arrière se fait par un réglage
+(voir Rollback).
 
 ## Decision Drivers
 
@@ -138,7 +141,7 @@ Le propriétaire a demandé directement l'implémentation : le code est livré a
 
 ## Decision Outcome
 
-Option retenue : **5**, proposée au propriétaire du projet.
+Option retenue : **5**, acceptée par le propriétaire du projet le 2027-01-01.
 
 | Critère | 1. Appel direct | 2. Agent extrait | 3. API et worker | 4. Invocateur sans appelant | 5. Service de recherche (retenue) | 6. Avec le SDK |
 |---------|-----------------|------------------|------------------|-----------------------------|-----------------------------------|----------------|
@@ -178,7 +181,7 @@ Option retenue : **5**, proposée au propriétaire du projet.
    Dapr par défaut, et avec `IMPORT_QUEUE=InProcess` et `docker compose up -d app`, l'import et la
    recherche tournent dans l'API sans aucun service Dapr, ce qui garde le profil local documenté
    d'AC-MVP-034. `SEARCH_TRANSPORT` sépare les deux réglages pour qui le veut. Faire suivre
-   `IMPORT_QUEUE` à la recherche est un choix de l'agent : le propriétaire est invité à le confirmer en
+   `IMPORT_QUEUE` à la recherche était un choix de l'agent, que le propriétaire a confirmé en
    acceptant l'ADR.
 5. **Délais et limites.** Une requête dispose de 30 s (`Search__QueryTimeoutSeconds`) et une écriture
    de 1200 s (`Search__IndexTimeoutSeconds`) : les attentes du moteur lui-même s'additionnent jusqu'à
@@ -213,7 +216,7 @@ Option retenue : **5**, proposée au propriétaire du projet.
 | ADR 0003 : « invocation synchrone uniquement », « aucun port Dapr publié sur l'hôte » | Première invocation synchrone, avec un client par service, une adresse réglable et des tests de contrat identiques avant et après ; toujours aucun port publié. |
 | ADR 0003 : critère de succès « Conteneurs Dapr dans le fichier Compose du premier jalon : Aucun » | Ce critère ne tient plus : le Compose par défaut lance aussi `search` et `search-dapr`. L'ADR 0010 l'avait déjà déclaré caduc pour le pub/sub (« Ne tiennent plus » : broker, sidecars et worker d'import). Le texte de l'ADR 0003, accepté, n'est pas modifié : le mettre à jour est une décision du propriétaire. |
 | ADR 0005 : « Exceptions : `--admin-setup` et `--admin-reset` [...] `--replay` [...]. Tout autre outil hôte est refusé en revue. » (et `--import-worker`, ajouté par l'ADR 0010) | `--search-service` s'ajoute aux exceptions listées : un rôle de processus, pas une capacité. Le service n'expose aucune opération publique et le contrat OpenAPI ne change pas. |
-| ADR 0009 : `MerlAIn.Api.Search`, « Appels au moteur de recherche » | Avec le transport Dapr, `MerlAIn.Api.Search` est le processus du service de recherche. L'ADR 0009, encore `proposed`, est modifié en place. |
+| ADR 0009 : `MerlAIn.Api.Search`, « Appels au moteur de recherche » | Avec le transport Dapr, `MerlAIn.Api.Search` est le processus du service de recherche. L'ADR 0009, encore `proposed` quand il a été modifié en place, a été accepté avec celui-ci. |
 
 Les ADR 0003, 0005 et 0010, acceptés, ne reçoivent qu'une entrée `related` et un renvoi daté vers cet
 ADR : le texte de leur décision n'est pas modifié.
@@ -390,9 +393,9 @@ aura acceptés.
 | Un corps plus gros que la limite d'un sidecar fait échouer la fin d'un import | `--max-body-size 64Mi` sur les quatre sidecars et 64 MiB sur les routes du service ; refus mesuré (413) au-delà. |
 | Un import pendant une panne reste sans recherche | Le livre est `Ready` avec une erreur d'index ; `POST /api/v1/books/{id}/reindex` le répare ; mesuré. |
 | Le multicast est filtré sur un hôte : les sidecars ne se trouvent pas | Repli `nameformat` documenté et mesuré à l'essai préalable ; non câblé. |
-| Le défaut de Compose passe à Dapr | Il suit `IMPORT_QUEUE` : `IMPORT_QUEUE=InProcess` seul suffit pour rester sans Dapr ; le propriétaire confirme ce choix en acceptant l'ADR. |
+| Le défaut de Compose passe à Dapr | Il suit `IMPORT_QUEUE` : `IMPORT_QUEUE=InProcess` seul suffit pour rester sans Dapr ; le propriétaire a confirmé ce choix en acceptant l'ADR. |
 | Aucune authentification entre services | Réseau Compose privé, aucun port publié, application locale ; à revoir si elle est exposée. |
-| L'ADR 0009, dont celui-ci dépend pour les noms, est encore `proposed` | Cet ADR le cite comme proposé ; les noms peuvent changer avec lui. |
+| L'ADR 0009, dont celui-ci dépend pour les noms, était encore `proposed` | Levé : le propriétaire a accepté les deux ADR le 2027-01-01. |
 | Docker se comporte autrement que Podman (adresses des conteneurs, résolution des noms) | Dit dans cet ADR ; rien n'a tourné sur Docker. Le modèle du fichier Compose a été rendu et vérifié par Docker Compose v5.8.1, le fournisseur de `podman compose`. |
 
 ## Rollback / Exit Strategy
@@ -426,6 +429,6 @@ décision du propriétaire.
   sur Podman ; ceux qui portent la mention « essai préalable » viennent d'un essai jetable qui n'a pas
   été rejoué sur la pile.
 - Les ADR 0003, 0005 et 0010 (acceptés) renvoient à cet ADR sans que le texte de leur décision soit
-  modifié ; l'ADR 0009 (encore `proposed`) est modifié en place.
+  modifié ; l'ADR 0009 a été modifié en place avant son acceptation.
 - Proposé le 2027-01-01 à partir de la demande du propriétaire du projet ; rédigé avec l'assistance
-  d'une IA ; à accepter par le propriétaire du projet.
+  d'une IA ; accepté le 2027-01-01 par le propriétaire du projet.

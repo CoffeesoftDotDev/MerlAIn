@@ -60,7 +60,7 @@ related:
     note: "Le contenu de l'import ne change pas, seul le processus qui l'exécute."
   - path: docs/planning/adrs/0011-service-de-recherche-invocation-dapr.md
     relation: influenced-by
-    note: "Proposé le 2027-01-01 : l'invocation de service synchrone, « non applicable ici » faute d'appelant, a son premier appelant (le service de recherche)."
+    note: "Accepté le 2027-01-01 : l'invocation de service synchrone, « non applicable ici » faute d'appelant, a son premier appelant (le service de recherche)."
 ---
 
 # Import des livres dans un worker séparé, par pub/sub Dapr
@@ -352,7 +352,7 @@ instable à l'usage, ou une nouvelle décision du propriétaire.
   avec le vrai sidecar, Valkey et le SDK, sous Podman.
 - À l'acceptation, l'ADR 0003 et l'ADR 0005 ont reçu un renvoi vers cet ADR ; le texte de leur
   décision n'est pas modifié.
-- Le 2027-01-01, l'[ADR 0011](0011-service-de-recherche-invocation-dapr.md) (proposé) met en œuvre
+- Le 2027-01-01, l'[ADR 0011](0011-service-de-recherche-invocation-dapr.md) (accepté) met en œuvre
   pour la première fois l'invocation de service synchrone, « non applicable ici » ci-dessus, avec le
   service de recherche. Le texte de la décision ci-dessus n'est pas modifié.
 - Proposé le 2026-12-31 à partir de la demande du propriétaire du projet ; rédigé avec l'assistance

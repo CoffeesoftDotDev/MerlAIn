@@ -2,8 +2,9 @@
 id: "0009"
 title: "Noms stables des services dans l'observabilité"
 description: "Chaque service logique de MerlAIn est exporté comme une ressource OpenTelemetry à nom fixe, de la forme MerlAIn.Api.<Capacité>, MerlAIn.Agent.<Capacité> ou MerlAIn.Worker.<Capacité>, avec un identifiant d'instance égal au nom, suivi d'un suffixe quand un service tourne en plusieurs réplicas."
-status: proposed
+status: accepted
 proposed_date: "2026-12-31"
+accepted_date: "2027-01-01"
 deciders:
   - Propriétaire du projet
 affected_components:
@@ -238,5 +239,5 @@ traces restent reliées. Seuls les noms affichés par le tableau de bord changen
 - Le worker d'import et son déploiement : [ADR 0010](0010-worker-import-pub-sub-dapr.md).
 - Le service de recherche, son identifiant d'application et son service Compose :
   [ADR 0011](0011-service-de-recherche-invocation-dapr.md).
-- Proposé à partir de la demande du propriétaire du projet ; rédigé avec l'assistance d'une IA, à
-  valider par le propriétaire.
+- Proposé le 2026-12-31 à partir de la demande du propriétaire du projet ; rédigé avec l'assistance
+  d'une IA ; accepté le 2027-01-01 par le propriétaire du projet.

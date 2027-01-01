@@ -60,7 +60,7 @@ the linked documents.
     (or `SEARCH_TRANSPORT=InProcess`) makes each process call Meilisearch itself, as before. The
     public API contract is unchanged; the contract between the services is
     `contracts/internal/merlain-search-v1.json` ([rules](../contracts/README.md))
-    ([ADR 0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md), proposed;
+    ([ADR 0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md), accepted;
     [Dapr interactions](architecture/first-campaign/dapr-interactions.md);
     [configuration](configuration.md#search-service)).
 - **Documentation site:** <https://coffeesoftdotdev.github.io/MerlAIn/>, published from `docs/`
@@ -106,9 +106,8 @@ the linked documents.
 - **Requirements and architecture:** the first milestone is single-user and is tested from the
   tablet over the local network
   ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md), now
-  historical: the module PRDs above carry it forward). Nine architecture decision records
-  (ADRs) are accepted, on 2026-12-30, 2026-12-31 and 2027-01-01, and ADRs 0009 and 0011 are still
-  proposed; each names its module.
+  historical: the module PRDs above carry it forward). Eleven architecture decision records
+  (ADRs) are accepted, on 2026-12-30, 2026-12-31 and 2027-01-01; each names its module.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
 - **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14
@@ -183,10 +182,10 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | First milestone | Single user. Includes a deployed instance on the local network, tested from the tablet. Docker Compose is used from development on, then by anyone who wants simpler deployment. The owner's own host (an LXC) is personal setup, not a project requirement. |
 | Object storage | S3-compatible. Garage is provided by default; an existing S3 service can be used instead ([ADR 0001](planning/adrs/0001-stockage-objet-s3.md)). |
 | Access, first milestone | One local account. HTTPS comes from the operator's own reverse proxy; the project ships none ([ADR 0002](planning/adrs/0002-protection-acces-comptes-locaux.md)). |
-| Service communication | Dapr is the target ([ADR 0003](planning/adrs/0003-communications-internes-dapr.md)). On 2026-12-31 the owner asked to start with the import worker, fed by Dapr pub/sub: built, and accepted by the owner on 2027-01-01 in its [ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md), which amends ADR 0003. On 2027-01-01 the owner decided that Dapr is no longer deferred and belongs to Jalon 1; synchronous invocation is now used once, by the search service of [ADR 0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md) (proposed). Which other interactions exist is recorded as candidates in [Dapr interactions](architecture/first-campaign/dapr-interactions.md). |
+| Service communication | Dapr is the target ([ADR 0003](planning/adrs/0003-communications-internes-dapr.md)). On 2026-12-31 the owner asked to start with the import worker, fed by Dapr pub/sub: built, and accepted by the owner on 2027-01-01 in its [ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md), which amends ADR 0003. On 2027-01-01 the owner decided that Dapr is no longer deferred and belongs to Jalon 1; synchronous invocation is now used once, by the search service of [ADR 0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md) (accepted on 2027-01-01). Which other interactions exist is recorded as candidates in [Dapr interactions](architecture/first-campaign/dapr-interactions.md). |
 | Language and interface | .NET for the agent and backend; React and Vite for the web interface. |
 | Models | Embeddings run locally by default; the remote LLM is configurable. |
-| Agent diagnostics | Aspire Dashboard locally for short-term traces, metrics and logs; OTLP can target another backend through environment variables. Conversation content is only captured when `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`. Traces and metrics come from named services (`MerlAIn.Api`, `MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`, `MerlAIn.Worker.Import`; `MerlAIn.Api.Campaign` and `MerlAIn.Agent.Designer` reserved) whose instance id equals their name (the import worker appends its `Import__WorkerInstance`), and logs come from `MerlAIn.Api`, from `MerlAIn.Worker.Import` in the worker, or from `MerlAIn.Api.Search` in the search service ([ADR 0009](planning/adrs/0009-noms-stables-des-services-observabilite.md), proposed). |
+| Agent diagnostics | Aspire Dashboard locally for short-term traces, metrics and logs; OTLP can target another backend through environment variables. Conversation content is only captured when `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`. Traces and metrics come from named services (`MerlAIn.Api`, `MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`, `MerlAIn.Worker.Import`; `MerlAIn.Api.Campaign` and `MerlAIn.Agent.Designer` reserved) whose instance id equals their name (the import worker appends its `Import__WorkerInstance`), and logs come from `MerlAIn.Api`, from `MerlAIn.Worker.Import` in the worker, or from `MerlAIn.Api.Search` in the search service ([ADR 0009](planning/adrs/0009-noms-stables-des-services-observabilite.md), accepted). |
 | OCR and images | OCR is part of the first milestone. Image search (by visual description, similar images) comes later. |
 | PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, Tesseract for OCR. As built, OCR runs the Tesseract command-line tool installed in the app image (`fra` and `eng`) rather than the TesseractOCR package first named. Docling is the fallback if tests on the real book or the scanned test document fail. |
 | Passage blocks | Split at heading levels 1 to 3, keeping `h1`, `h2` and `h3` on each indexed passage. Font size stays the fallback when a book has no bookmarks ([ADR 0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)). |
@@ -301,10 +300,10 @@ before card extraction).
 - Which module campaigns, chronicles and character sheets belong to is not decided
   ([Core PRD](product/prd/merlain-core-prd.md)).
 - Occurrence search (C12) is in neither module PRD.
-- ADRs 0009 and 0011 are still proposed. ADR 0011 leaves two follow-ups open, not decided: a
+- ADR 0011 leaves two follow-ups open, not decided: a
   retry on a transport failure, or a fail-fast window, in the client of the search service (after a
   restart of its sidecar alone, about half of the calls fail for 60 s on Podman).
-- Wording in accepted or proposed records that no longer matches the code: ADR 0006 says message
+- Wording in accepted records that no longer matches the code: ADR 0006 says message
   capture is disabled (it is opt-in, off by default); ADR 0009 lists book removal among the search
   spans (they cover indexing, replacing and searching sections); ADR 0002 limits HTTP sign-in to
   development (it is allowed from the same machine when enabled, the Compose default). The
@@ -381,9 +380,9 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | ADRs [0001](planning/adrs/0001-stockage-objet-s3.md), [0002](planning/adrs/0002-protection-acces-comptes-locaux.md), [0003](planning/adrs/0003-communications-internes-dapr.md), [0004](planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md) | S3 storage, access protection, Dapr, backup; accepted, in French |
 | ADR [0005](planning/adrs/0005-api-first.md) | API first: every capability is an HTTP API operation described by an OpenAPI contract; accepted, in French |
 | ADRs [0006](planning/adrs/0006-conversations-limitees-a-la-session.md), [0007](planning/adrs/0007-retrieval-agentique-multi-intention.md), [0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md) | Session-only conversations, agentic retrieval, PDF import and chunking; accepted, in French |
-| ADR [0009](planning/adrs/0009-noms-stables-des-services-observabilite.md) | Stable service names in observability (`MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`, `MerlAIn.Worker.Import`, ...); proposed, in French |
+| ADR [0009](planning/adrs/0009-noms-stables-des-services-observabilite.md) | Stable service names in observability (`MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`, `MerlAIn.Worker.Import`, ...); accepted, in French |
 | ADR [0010](planning/adrs/0010-worker-import-pub-sub-dapr.md) | Book import in a separate worker fed by Dapr pub/sub; amends ADR 0003 and adds a process role to ADR 0005; accepted, in French |
-| ADR [0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md) | Search engine in a separate service called by Dapr service invocation; adds a second process role to ADR 0005; proposed, in French |
+| ADR [0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md) | Search engine in a separate service called by Dapr service invocation; adds a second process role to ADR 0005; accepted, in French |
 | [Dapr interactions](architecture/first-campaign/dapr-interactions.md) | Which interactions are synchronous or events, local addressing and failure behavior, measured on the search service; candidates for the campaign workflow |
 | [Vision PRD v0.1](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later modules |
 

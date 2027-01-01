@@ -4,11 +4,11 @@ title: "MerlAIn Core : PRD du socle obligatoire"
 description: Exigences et critères d'acceptation du module obligatoire MerlAIn Core, évalués sur le code.
 module: core
 status: draft
-version: 0.1.1
+version: 0.1.2
 owners: ["@Justrebl"]
 reviewers: ["@Justrebl"]
 created_date: 2026-12-31
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 product_goal_ids: [GOAL-MC-001, GOAL-MC-002, GOAL-MC-003]
 product_goal_smart_status: deferred
 fr_to_ac_coverage_threshold_pct: 100.0
@@ -28,9 +28,9 @@ requirement_id_prefixes:
 
 # MerlAIn Core : PRD du socle obligatoire
 
-**Module : MerlAIn Core** (obligatoire) · **Statut :** brouillon, non approuvé · **Version :** 0.1.1
+**Module : MerlAIn Core** (obligatoire) · **Statut :** brouillon, non approuvé · **Version :** 0.1.2
 · **État du code évalué :** 2026-12-31, commit `9482874` et les corrections de la
-[PR #40](https://github.com/CoffeesoftDotDev/MerlAIn/pull/40)
+[PR #40](https://github.com/CoffeesoftDotDev/MerlAIn/pull/40) ; AC-MC-027 le 2027-01-01
 
 > [!NOTE]
 > Ce PRD reprend, pour le socle, les exigences de plateforme du
@@ -89,7 +89,7 @@ flowchart TB
   installation a besoin, quels que soient ses modules ; appartient au Grimoire tout ce qui manipule
   des livres.
 - **DD-MC-003** : les noms de services d'observabilité actuels sont conservés
-  ([ADR 0009](../../planning/adrs/0009-noms-stables-des-services-observabilite.md), proposé).
+  ([ADR 0009](../../planning/adrs/0009-noms-stables-des-services-observabilite.md), accepté).
 - **DD-MC-004** (décision du propriétaire) : ni jeton anti-CSRF ni réseaux Compose séparés ; la
   protection repose sur le témoin `SameSite=Lax` et l'absence de modification par `GET`
   ([ADR 0002](../../planning/adrs/0002-protection-acces-comptes-locaux.md)).
@@ -153,6 +153,7 @@ conditions réelles).
 | AC-MC-022 | FR-MC-007 | Avec la configuration livrée, seule l'application est publiée, sur l'hôte local par défaut ; base, recherche et stockage ne le sont pas, et le tableau de diagnostic ne l'est que si son profil Compose est activé | Réalisé | config |
 | AC-MC-023 | FR-MC-007 | Depuis une tablette du réseau local, derrière le HTTPS du proxy de l'opérateur, le MJ se connecte et utilise l'application | Partiel | recette ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)) |
 | AC-MC-026 | FR-MC-007 | Quand l'opérateur suit la documentation sur une machine neuve avec Docker ou Podman, puis reconstruit après une mise à jour, alors l'application démarre et les données sont conservées | Partiel | recette ([#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)) |
+| AC-MC-027 | FR-MC-007 | Quand l'opérateur lance le profil sans Dapr (`IMPORT_QUEUE=InProcess`, `docker compose up -d app`), alors le parcours P1 du Grimoire (importer un livre, puis l'interroger avec des réponses citées) fonctionne avec le parseur, l'index et la récupération locaux, sans Dapr ni service d'agent hébergé obligatoire ; le parcours P2 est reporté (AC-GRM-038) | Réalisé | test (réponses, avec doublures), config ; recette du 2027-01-01 sur Podman : import, recherche et réindexation, pas les réponses citées ([ADR 0011](../../planning/adrs/0011-service-de-recherche-invocation-dapr.md)) |
 | AC-MC-024 | FR-MC-008 | Quand un module optionnel est désactivé, alors ses fonctions ne sont plus proposées et ses données sont conservées ; Core ne peut pas être désactivé | Non commencé | — |
 | AC-MC-025 | FR-MC-008 | Quand une dépendance d'un module manque, alors le module est signalé indisponible avec un motif, sans succès fictif | Non commencé | — |
 
@@ -195,12 +196,16 @@ Couverture FR → AC : 8 sur 8 (100 %). Couverture FR → objectif : 8 sur 8 (10
 | FR-MC-004 | AC-MC-012 à 014 | GOAL-MC-003 | [ADR 0005](../../planning/adrs/0005-api-first.md) |
 | FR-MC-005 | AC-MC-015 à 017 | GOAL-MC-001 | LOC-07, LOC-08 ; [ADR 0001](../../planning/adrs/0001-stockage-objet-s3.md) |
 | FR-MC-006 | AC-MC-018 à 021 | GOAL-MC-001, GOAL-MC-003 | NFR-MVP-007 ; ADR 0009 |
-| FR-MC-007 | AC-MC-022, 023, 026 | GOAL-MC-001, GOAL-MC-002 | LOC-01, LOC-18 ; NFR-MVP-002 ; [#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26) |
+| FR-MC-007 | AC-MC-022, 023, 026, 027 | GOAL-MC-001, GOAL-MC-002 | LOC-01, LOC-18 ; NFR-MVP-002 ; AC-MVP-034 ; [#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26) |
 | FR-MC-008 | AC-MC-024, 025 | GOAL-MC-003 | FR-MVP-012 ; FR-CORE-001 |
 
 ## 11. Périmètre et suite
 
-**Premier jalon :** FR-MC-001 à 007, avec les recettes tablette et réseau local restantes.
+**Premier jalon :** FR-MC-001 à 007, avec les recettes tablette et réseau local restantes, et les
+communications par Dapr de [#28](https://github.com/CoffeesoftDotDev/MerlAIn/issues/28) (décision du
+propriétaire du 2027-01-01) : l'import des livres par pub/sub
+([ADR 0010](../../planning/adrs/0010-worker-import-pub-sub-dapr.md)) et la recherche par invocation de
+service ([ADR 0011](../../planning/adrs/0011-service-de-recherche-invocation-dapr.md)).
 
 **Reporté :**
 
@@ -209,8 +214,6 @@ Couverture FR → AC : 8 sur 8 (100 %). Couverture FR → objectif : 8 sur 8 (10
 - Plusieurs comptes, rôles, OIDC ([#6](https://github.com/CoffeesoftDotDev/MerlAIn/issues/6)).
 - Méthode de sauvegarde ([#29](https://github.com/CoffeesoftDotDev/MerlAIn/issues/29)) : aujourd'hui
   à la charge de l'hôte ([ADR 0004](../../planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md)).
-- Communications internes par Dapr ([ADR 0003](../../planning/adrs/0003-communications-internes-dapr.md),
-  [#28](https://github.com/CoffeesoftDotDev/MerlAIn/issues/28)).
 - Accès des clients autres que le navigateur (CLI, MCP ciblé), à décider par un ADR.
 
 ## 12. Mesures de succès

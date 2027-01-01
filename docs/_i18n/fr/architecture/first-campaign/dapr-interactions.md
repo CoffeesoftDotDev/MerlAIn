@@ -2,7 +2,7 @@
 
 > **Module:** the first-campaign workflow of issue [#4](https://github.com/CoffeesoftDotDev/MerlAIn/issues/4),
 > answered from the one service-to-service interaction that is built: the search service
-> ([ADR 0011](../../planning/adrs/0011-service-de-recherche-invocation-dapr.md), proposed).
+> ([ADR 0011](../../planning/adrs/0011-service-de-recherche-invocation-dapr.md), accepted).
 
 > **Status: built and measured for the search service; candidate for the campaign services.**
 > Written on 2027-01-01 for this criterion of issue #4: "Define Dapr interactions and local service
