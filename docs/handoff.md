@@ -46,7 +46,8 @@ the linked documents.
   - Every capability is an operation under `/api/v1`
     ([API reference](api.md), [writing a client](api/ecrire-un-client.md)).
 - **Documentation site:** <https://coffeesoftdotdev.github.io/MerlAIn/>, published from `docs/`
-  and the API contract by [`pages.yml`](../.github/workflows/pages.yml). The
+  and the API contract by [`pages.yml`](../.github/workflows/pages.yml), in English and in French
+  (under `/fr/`, from `docs/_i18n/fr/`). The
   [docs review workflow](../.github/workflows/docs-review.md) runs on pull requests and checks out
   the `dev-docs-site` skill from the `Plugin-Marketplace` repository, which must be public (no
   token is used).

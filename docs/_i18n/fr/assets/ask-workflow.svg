@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="650" viewBox="0 0 960 650" role="img" aria-labelledby="title description">
+  <title id="title">Poser une question de règles</title>
+  <desc id="description">Vous envoyez une question de 1 à 2000 caractères à une conversation. Si aucun modèle de conversation n’est configuré, MerlAIn cherche directement dans les livres et renvoie des passages avec un avis. Si un modèle est configuré, l’agent cherche dans les livres et choisit des passages, dans une limite de temps. Le résultat est l’un de trois cas : une réponse, avec une citation du livre, une interprétation et des références ; des passages seuls, avec un avis qui en donne la raison, quand il n’y a pas de modèle ou que le modèle a échoué ou dépassé le délai alors que des passages avaient déjà été trouvés ; ou aucune réponse fiable, quand aucun passage pertinent n’a été trouvé, que le modèle n’a pas pu étayer une réponse ou que le moteur de recherche est indisponible.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#64748b" stroke-width="1.5"/></marker>
+    <style>
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #172b4d; }
+      .heading { font-size: 30px; font-weight: 750; }
+      .label { font-size: 21px; font-weight: 700; }
+      .body { font-size: 19px; }
+      .code { font-family: Consolas, monospace; font-size: 19px; }
+      .muted { fill: #475569; }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; marker-end: url(#arrow); }
+      .join { fill: none; stroke: #64748b; stroke-width: 2; }
+      .card { fill: #fff; stroke: #cbd5e1; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="960" height="650" rx="24" fill="#f8fafc"/>
+  <rect x="28" y="28" width="8" height="63" rx="4" fill="#a95508"/>
+  <text x="54" y="56" class="heading">02 / Poser une question de règles</text>
+  <text x="54" y="84" class="body muted">Obtenez une réponse citée de vos livres, ou les passages eux-mêmes.</text>
+
+  <rect x="230" y="116" width="500" height="72" rx="14" class="card"/>
+  <text x="480" y="146" text-anchor="middle" class="label">Poser une question (2000 caractères maximum)</text>
+  <text x="480" y="173" text-anchor="middle" class="code">POST /api/v1/threads/{id}/messages</text>
+  <path d="M480 188 V216" class="line"/>
+
+  <rect x="64" y="220" width="832" height="88" rx="14" fill="#fff7ed" stroke="#c27b32" stroke-width="1.5"/>
+  <text x="88" y="252" class="label">Un modèle de conversation est-il configuré ?</text>
+  <text x="88" y="281" class="body">Oui : l’agent s’exécute, dans une limite de temps (120 s par défaut). Non : passages seuls.</text>
+  <path d="M480 308 V328 H254 V348" class="line"/>
+  <path d="M480 328 H706 V348" class="line"/>
+
+  <rect x="64" y="352" width="380" height="100" rx="14" class="card"/>
+  <text x="254" y="384" text-anchor="middle" class="label">Tour d’agent</text>
+  <text x="254" y="414" text-anchor="middle" class="body">Cherche dans les livres, choisit</text>
+  <text x="254" y="440" text-anchor="middle" class="body">des passages et une citation</text>
+
+  <rect x="516" y="352" width="380" height="100" rx="14" class="card"/>
+  <text x="706" y="384" text-anchor="middle" class="label">Sans modèle</text>
+  <text x="706" y="414" text-anchor="middle" class="body">Cherche directement dans</text>
+  <text x="706" y="440" text-anchor="middle" class="body">les livres, sans interprétation</text>
+
+  <path d="M154 452 V526" class="line"/>
+  <path d="M254 452 V490 H450 V526" class="line"/>
+  <path d="M354 452 V470 H700 V526" class="line"/>
+  <path d="M556 452 V463" class="join"/>
+  <path d="M556 477 V526" class="line"/>
+  <path d="M856 452 V526" class="line"/>
+
+  <rect x="64" y="530" width="260" height="84" rx="14" fill="#fff7ed" stroke="#c27b32" stroke-width="1.5"/>
+  <text x="194" y="564" text-anchor="middle" class="label">Réponse</text>
+  <text x="194" y="593" text-anchor="middle" class="code">answered</text>
+  <rect x="350" y="530" width="260" height="84" rx="14" class="card"/>
+  <text x="480" y="564" text-anchor="middle" class="label">Passages seuls</text>
+  <text x="480" y="593" text-anchor="middle" class="code">passages</text>
+  <rect x="636" y="530" width="260" height="84" rx="14" class="card"/>
+  <text x="766" y="564" text-anchor="middle" class="label">Aucune réponse fiable</text>
+  <text x="766" y="593" text-anchor="middle" class="code">no_reliable_answer</text>
+</svg>

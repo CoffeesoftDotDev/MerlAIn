@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="730" viewBox="0 0 960 730" role="img" aria-labelledby="title description">
+  <title id="title">Importer un livre de règles</title>
+  <desc id="description">Vous téléversez un PDF vers POST /api/v1/books. L’API refuse un PDF illisible, sans page, protégé par un mot de passe, trop volumineux ou déjà importé. Sinon, elle enregistre le fichier et met l’import en file d’attente. En arrière-plan, le worker d’import lit chaque page depuis la couche de texte, ou par OCR quand la page est une image, enregistre chaque page et indexe ses passages. Pendant ce temps, vous confirmez le titre, le jeu, l’édition et la langue. L’import se termine en Prêt quand toutes les pages ont été lues, en Import partiel quand certaines pages ont échoué, en Échec de l’import quand aucune page ni aucun texte n’a pu être lu ou que l’import a planté. Un livre en import partiel ou en échec peut être corrigé en relançant les pages en échec, en forçant l’OCR sur toutes les pages ou en réindexant depuis le texte enregistré.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#64748b" stroke-width="1.5"/></marker>
+    <style>
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #172b4d; }
+      .heading { font-size: 30px; font-weight: 750; }
+      .label { font-size: 21px; font-weight: 700; }
+      .body { font-size: 19px; }
+      .code { font-family: Consolas, monospace; font-size: 19px; }
+      .muted { fill: #475569; }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; marker-end: url(#arrow); }
+      .join { fill: none; stroke: #64748b; stroke-width: 2; }
+      .card { fill: #fff; stroke: #cbd5e1; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="960" height="730" rx="24" fill="#f8fafc"/>
+  <rect x="28" y="28" width="8" height="63" rx="4" fill="#a95508"/>
+  <text x="54" y="56" class="heading">01 / Importer un livre de règles</text>
+  <text x="54" y="84" class="body muted">Téléversez un PDF, confirmez ses informations et suivez l’import.</text>
+
+  <rect x="230" y="116" width="500" height="72" rx="14" class="card"/>
+  <text x="480" y="146" text-anchor="middle" class="label">Téléverser un PDF (500 Mo maximum)</text>
+  <text x="480" y="173" text-anchor="middle" class="code">POST /api/v1/books</text>
+  <path d="M480 188 V216" class="line"/>
+
+  <rect x="64" y="220" width="832" height="88" rx="14" fill="#fff7ed" stroke="#c27b32" stroke-width="1.5"/>
+  <text x="88" y="252" class="label">Vérifications avant tout enregistrement</text>
+  <text x="88" y="281" class="body">Refusés : PDF illisible ou protégé, sans page, trop volumineux, déjà importé.</text>
+  <path d="M480 308 V328 H254 V348" class="line"/>
+  <path d="M480 328 H706 V348" class="line"/>
+
+  <rect x="64" y="352" width="380" height="100" rx="14" class="card"/>
+  <text x="254" y="384" text-anchor="middle" class="label">Import en arrière-plan</text>
+  <text x="254" y="414" text-anchor="middle" class="body">Lit chaque page : couche de texte,</text>
+  <text x="254" y="440" text-anchor="middle" class="body">ou OCR quand c’est une image</text>
+
+  <rect x="516" y="352" width="380" height="100" rx="14" class="card"/>
+  <text x="706" y="384" text-anchor="middle" class="label">Confirmer les informations</text>
+  <text x="706" y="414" text-anchor="middle" class="code">POST /books/{id}/metadata</text>
+  <text x="706" y="440" text-anchor="middle" class="body">Titre, jeu, édition, langue</text>
+
+  <path d="M254 452 V470 H194 V488" class="line"/>
+  <path d="M254 470 H480 V488" class="line"/>
+  <path d="M254 470 H766 V488" class="line"/>
+
+  <rect x="64" y="492" width="260" height="84" rx="14" class="card"/>
+  <text x="194" y="526" text-anchor="middle" class="label">Prêt</text>
+  <text x="194" y="555" text-anchor="middle" class="body">Toutes les pages lues</text>
+  <rect x="350" y="492" width="260" height="84" rx="14" class="card"/>
+  <text x="480" y="526" text-anchor="middle" class="label">Import partiel</text>
+  <text x="480" y="555" text-anchor="middle" class="body">Des pages en échec</text>
+  <rect x="636" y="492" width="260" height="84" rx="14" class="card"/>
+  <text x="766" y="526" text-anchor="middle" class="label">Échec de l’import</text>
+  <text x="766" y="555" text-anchor="middle" class="body">Aucun texte, ou plantage</text>
+
+  <path d="M480 576 V620" class="line"/>
+  <path d="M766 576 V600 H480" class="join"/>
+
+  <rect x="64" y="624" width="832" height="88" rx="14" fill="#fff7ed" stroke="#c27b32" stroke-width="1.5"/>
+  <text x="88" y="656" class="label">Corriger un import incomplet</text>
+  <text x="88" y="685" class="body">Relancer les pages en échec, forcer l’OCR partout, ou réindexer le texte enregistré.</text>
+</svg>

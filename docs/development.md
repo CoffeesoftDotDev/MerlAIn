@@ -86,6 +86,8 @@ variables are set. GitHub Actions runs these checks on pushes and pull requests.
   **Module** line under its title, and list it in the [Core](core/records.md) or
   [Grimoire](grimoire/records.md) records.
 - Never commit secrets, rulebook content or personal data.
+- Write the documentation in English and French, diagrams included: see
+  [Languages](#languages).
 
 ## Measure retrieval
 
@@ -107,10 +109,13 @@ empty `expectedPages` means nothing relevant should be found, and `bookId` is op
 
 ## Build this documentation
 
-The site uses Sphinx, Furo and MyST Markdown. Sources are in `docs/`.
+The site uses Sphinx, Furo and MyST Markdown. It is always published in English, at the site root,
+and in French, under `/fr/`. The English sources are in `docs/`; the French tree,
+`docs/_i18n/fr/`, has the same paths and file names.
 
 ```sh
 uv run --with-requirements docs/requirements.txt sphinx-build -W --keep-going -b html docs docs/_build/html
+uv run --with-requirements docs/requirements.txt sphinx-build -W --keep-going -c docs -D language=fr -D html_theme_options.source_directory=docs/_i18n/fr/ -b html docs/_i18n/fr docs/_build/html/fr
 ```
 
 Without uv:
@@ -118,19 +123,35 @@ Without uv:
 ```sh
 pip install -r docs/requirements.txt
 sphinx-build -W --keep-going -b html docs docs/_build/html
+sphinx-build -W --keep-going -c docs -D language=fr -D html_theme_options.source_directory=docs/_i18n/fr/ -b html docs/_i18n/fr docs/_build/html/fr
 ```
 
 `-W` turns warnings into errors, as in the publishing workflow. Links that leave `docs/` are
-rewritten to GitHub at build time, so write them as normal relative links.
+rewritten to GitHub at build time, so write them as normal relative links; a French page uses the
+same links as its English counterpart.
 
 Brand images live in `docs/assets/logo/`; the files the site and the app actually serve are copies
 in `docs/_static/` and `web/public/`.
+
+### Languages
+
+- Every change to a guide or module page goes to both languages in the same edit: `docs/<path>.md`
+  and `docs/_i18n/fr/<path>.md`. The French page keeps the same path, toctree entries and heading
+  structure. It translates prose, headings, captions, alt text and comments in examples, and keeps
+  code, commands, option names, paths and the labels of the (French) interface.
+- Diagrams follow the same rule: each `docs/assets/*-workflow.svg` has a French version with the
+  same name in `docs/_i18n/fr/assets/`, and Mermaid labels are translated.
+- Project records (ADRs, PRDs, design notes, decisions, history and the handoff) are not
+  translated: each one is copied unchanged into `docs/_i18n/fr/`, and a change to a record is made
+  in both copies.
+- The switch links rely on identical paths. The publishing workflow fails when a page exists in
+  one language only, or when a record differs between the two trees.
 
 ## Documentation workflows
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| [`pages.yml`](../.github/workflows/pages.yml) | Changes to `docs/`, `contracts/` or the workflow itself | Builds with `-W`; from `main`, publishes to [GitHub Pages](https://coffeesoftdotdev.github.io/MerlAIn/) |
+| [`pages.yml`](../.github/workflows/pages.yml) | Changes to `docs/`, `contracts/` or the workflow itself | Builds both languages with `-W`; from `main`, publishes to [GitHub Pages](https://coffeesoftdotdev.github.io/MerlAIn/) |
 | [`docs-review.md`](../.github/workflows/docs-review.md) | Pull requests changing documentation | An [agentic workflow](https://github.github.com/gh-aw/) reviews it and comments once |
 
 Publishing requires **Settings → Pages → Source: GitHub Actions**, set once per repository.

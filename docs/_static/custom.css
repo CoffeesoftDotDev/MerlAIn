@@ -9,3 +9,18 @@
 .sd-card-title {
   color: var(--color-foreground-primary);
 }
+
+.language-switcher {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+.language-switcher a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.language-switcher span {
+  font-weight: 700;
+}

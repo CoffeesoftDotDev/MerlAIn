@@ -1,9 +1,10 @@
+{% set fr = language == "fr" -%}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ language }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>API reference · MerlAIn documentation</title>
+  <title>{{ "Référence de l'API" if fr else "API reference" }} · {{ "Documentation de MerlAIn" if fr else "MerlAIn documentation" }}</title>
   <link rel="icon" href="{{ pathto('_static/favicon.ico', 1) }}">
   <style>
     body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -19,16 +20,26 @@
   </style>
 </head>
 <body>
-  <a class="skip" href="#reference">Skip to the API reference</a>
+  <a class="skip" href="#reference">{{ "Aller à la référence de l'API" if fr else "Skip to the API reference" }}</a>
   <header class="site-header">
-    <a href="{{ pathto('index') }}"><img src="{{ pathto('_static/logo.png', 1) }}" alt="" height="32">MerlAIn documentation</a>
-    <a href="{{ pathto('api') }}">HTTP API overview</a>
-    <a class="spec" href="{{ pathto('openapi/merlain-api-v1.json', 1) }}">OpenAPI document (JSON)</a>
+    <a href="{{ pathto('index') }}"><img src="{{ pathto('_static/logo.png', 1) }}" alt="" height="32">{{ "Documentation de MerlAIn" if fr else "MerlAIn documentation" }}</a>
+    <a href="{{ pathto('api') }}">{{ "Présentation de l'API HTTP" if fr else "HTTP API overview" }}</a>
+    {%- if fr %}
+    <a href="../api-reference.html" hreflang="en" lang="en">English</a>
+    {%- else %}
+    <a href="fr/api-reference.html" hreflang="fr" lang="fr">Français</a>
+    {%- endif %}
+    <a class="spec" href="{{ pathto('openapi/merlain-api-v1.json', 1) }}">{{ "Document OpenAPI (JSON)" if fr else "OpenAPI document (JSON)" }}</a>
   </header>
   <main id="reference" tabindex="-1">
     <redoc spec-url="{{ pathto('openapi/merlain-api-v1.json', 1) }}" router="hash" disable-telemetry="true">
+      {%- if fr %}
+      <p class="loading">Chargement de la référence de l'API. Si elle n'apparaît pas, ouvrez le
+        <a href="{{ pathto('openapi/merlain-api-v1.json', 1) }}">document OpenAPI</a>.</p>
+      {%- else %}
       <p class="loading">Loading the API reference. If it does not appear, open the
         <a href="{{ pathto('openapi/merlain-api-v1.json', 1) }}">OpenAPI document</a>.</p>
+      {%- endif %}
     </redoc>
   </main>
   <script>

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import posixpath
+import os
 import re
 from pathlib import Path
 
@@ -22,7 +22,7 @@ extensions = [
     "sphinxcontrib.mermaid",
 ]
 source_suffix = {".md": "markdown"}
-exclude_patterns = ["_build"]
+exclude_patterns = ["_build", "_i18n"]
 
 myst_enable_extensions = ["alert", "colon_fence"]
 myst_fence_as_directive = ["mermaid"]
@@ -39,9 +39,13 @@ html_css_files = ["custom.css"]
 # The OpenAPI contract is published with the site, at openapi/, and rendered by api-reference.html.
 html_extra_path = ["../contracts"]
 templates_path = ["_templates"]
+# English is served at the root; French is built from _i18n/fr/ into fr/ with -D language=fr.
+html_context = {"languages": [("en", "English"), ("fr", "Français")]}
 html_additional_pages = {"api-reference": "api-reference.html"}
 html_theme_options = {
     "navigation_with_keys": True,
+    # Replaced by _templates/page.html with the language switcher.
+    "announcement": "language-switcher",
     # A literal URL, so tools that read conf.py without running it can see the edit links.
     "source_repository": "https://github.com/CoffeesoftDotDev/MerlAIn/",
     "source_branch": "main",
@@ -63,13 +67,22 @@ copybutton_prompt_is_regexp = True
 _LINK = re.compile(r"(!?)(\[[^\]\n]*\])\(([^)\s#]+)(#[^)\s]*)?\)")
 
 
-def _to_repository_url(docname: str, match: re.Match[str]) -> str:
+def _to_repository_url(page_dir: Path, translation: tuple[Path, Path] | None, match: re.Match[str]) -> str:
     image, label, target, anchor = match.groups()
     if "://" in target or target.startswith(("mailto:", "/")):
         return match.group(0)
-    path = posixpath.normpath(posixpath.join("docs", posixpath.dirname(docname), target))
-    local = DOCS_DIR.parent / path
+    local = Path(os.path.normpath(page_dir / target))
+    try:
+        path = local.relative_to(DOCS_DIR.parent).as_posix()
+    except ValueError:
+        return match.group(0)
     if path.startswith("docs/") and not local.is_dir():
+        if translation:
+            # Inside a translation, a link to another page or file of docs/ goes to its translated copy.
+            language_dir, real_dir = translation
+            mirror = language_dir / local.relative_to(DOCS_DIR)
+            if mirror.is_file():
+                return f"{image}{label}({Path(os.path.relpath(mirror, real_dir)).as_posix()}{anchor or ''})"
         return match.group(0)
     if image:
         url = f"{RAW_URL}/{path}"
@@ -80,8 +93,19 @@ def _to_repository_url(docname: str, match: re.Match[str]) -> str:
 
 
 def _link_outside_docs(app, docname: str, source: list[str]) -> None:
-    """Points links that leave docs/ (or target a folder) to GitHub, keeping sources unchanged."""
-    source[0] = _LINK.sub(lambda match: _to_repository_url(docname, match), source[0])
+    """Points links that leave docs/ (or target a folder) to GitHub, keeping sources unchanged.
+
+    Files under _i18n/<language>/ are resolved as if they sat at their English location, so a
+    translation (or a record copied unchanged) keeps the same relative links as its source.
+    """
+    path = Path(app.env.doc2path(docname)).resolve()
+    language_dir = DOCS_DIR / "_i18n" / app.config.language
+    translation = None
+    if language_dir in path.parents:
+        translation = (language_dir, path.parent)
+        path = DOCS_DIR / path.relative_to(language_dir)
+    page_dir = path.parent
+    source[0] = _LINK.sub(lambda match: _to_repository_url(page_dir, translation, match), source[0])
 
 
 def setup(app):

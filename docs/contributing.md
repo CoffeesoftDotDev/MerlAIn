@@ -27,7 +27,7 @@ Say which one your issue or pull request concerns.
 2. Set up your [development environment](development.md).
 3. Keep the change focused and add a test when behaviour changes.
 4. Run the [checks](development.md#tests-and-checks), and update the documentation the change
-   affects.
+   affects, in [English and French](development.md#languages).
 5. Open a pull request that says what changes, why, and how you verified it. When it touches the
    documentation, an [automated review](development.md#documentation-workflows) comments on it
    where it is configured.
@@ -58,7 +58,7 @@ Core and Grimoire are a product boundary, not a code boundary: they run in one p
 
 `ci.yml` runs on every push and pull request. The `api` job builds and tests the API in Release
 mode; the `web` job runs `npm ci`, the tests, the linter and the build. `pages.yml` builds this
-site with warnings as errors and publishes it from `main`; see
+site in English and French with warnings as errors and publishes it from `main`; see
 [Development](development.md#documentation-workflows).
 
 ## Principles

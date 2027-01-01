@@ -76,8 +76,11 @@ workflows they describe.
 ## Accepted deviations for this repository
 
 Follow the skill's repository rules, and the "Conventions" of `docs/development.md` (modules, ADRs,
-API reference). Do not report the following, or checker messages caused only by them:
+API reference, languages). Do not report the following, or checker messages caused only by them:
 
+- The site is always published in English (root) and French (`/fr/`), diagrams included. Project
+  records are not translated: they are copied unchanged into `docs/_i18n/fr/`, and a record that
+  differs between the two trees is a finding.
 - The home page has a banner and the module cards, not feature cards, and pages keep a `#` heading
   next to the frontmatter title.
 - The records indexed by `records.md`, `core/records.md` and `grimoire/records.md` are kept as
