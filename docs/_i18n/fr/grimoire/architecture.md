@@ -8,7 +8,8 @@ description: Comment MerlAIn Grimoire importe les livres, les recherche et répo
 MerlAIn Grimoire s'exécute dans l'application MerlAIn, à côté de
 [MerlAIn Core](../core/architecture.md), qui fournit la connexion, l'API HTTP, le stockage et la
 télémétrie. Chaque fonctionnalité du Grimoire est une opération d'API
-([ADR 0005](../planning/adrs/0005-api-first.md)).
+([ADR 0005](../planning/adrs/0005-api-first.md)). Seul l'import d'un livre s'exécute ailleurs : dans
+le [worker d'import](../core/architecture.md#worker-dimport), un second conteneur de la même image.
 
 ## Composants
 
@@ -36,16 +37,19 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     accTitle: Import d'un livre
-    accDescr: L'API stocke le PDF envoyé et le met en file d'attente. Un worker en arrière-plan lit chaque page depuis la couche de texte ou par OCR, l'enregistre, la découpe en passages et les indexe.
+    accDescr: L'API stocke le PDF envoyé et publie l'identifiant du livre vers le broker. Un worker d'import reçoit la demande, prend un bail sur le livre dans la base de données, lit chaque page depuis la couche de texte ou par OCR, l'enregistre, la découpe en passages et les indexe.
     participant UI as Application web
     participant API
+    participant BR as Broker (pub/sub de Dapr)
     participant W as Worker d'import
     participant S3
     participant DB as PostgreSQL
     participant MS as Meilisearch
     UI->>API: POST /api/v1/books (PDF)
     API->>S3: stocker le fichier
-    API->>W: mettre le livre en file d'attente
+    API->>BR: publier l'identifiant du livre
+    BR->>W: transmettre la demande
+    W->>DB: prendre le bail sur le livre
     W->>S3: récupérer le fichier
     loop chaque page
         W->>W: couche de texte, ou OCR si la page est scannée
@@ -55,14 +59,26 @@ sequenceDiagram
     W->>DB: statut Ready, Partial ou Failed
 ```
 
+- La demande ne porte que l'identifiant du livre. Un échec de publication ne fait pas échouer
+  l'envoi : le livre reste `Queued` et le balayeur décrit plus bas le remet à disposition.
+- Un livre n'est importé que par un worker à la fois, quel que soit leur nombre : le bail dans
+  PostgreSQL est pris par une mise à jour conditionnelle et renouvelé tant que l'import travaille, et
+  chaque écriture vérifie qu'elle le détient toujours. Un balayeur remet à disposition un livre que
+  personne ne détient et que personne n'a demandé (la demande s'est perdue ou son worker est mort),
+  pour qu'aucun ne reste `Queued` ou `Processing` pour toujours
+  ([ADR 0010](../planning/adrs/0010-worker-import-pub-sub-dapr.md)).
+- Avec `Import__Queue=InProcess`, la valeur par défaut hors de Compose, l'API garde la file d'attente
+  en mémoire et importe dans son propre processus : ni broker, ni sidecar, ni worker, et les livres
+  inachevés sont repris au démarrage.
 - Une page passe à l'OCR uniquement lorsqu'elle contient une image et peu ou pas de texte
   sélectionnable, ou lorsqu'un OCR forcé est demandé (à l'import via l'API, ou lors d'une relance).
 - Les pages sont découpées aux niveaux de titre 1 à 3, relevés dans les signets du PDF, puis dans les
   tailles de police, ou dans les hauteurs de ligne sur les pages scannées
   ([ADR 0008](../planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)).
-- Chaque page enregistrée est un point de reprise : un import interrompu reprend au démarrage
-  suivant. Lorsqu'un import se termine, l'index du livre est réconcilié avec ses pages enregistrées :
-  les nouveaux passages sont écrits avant que les anciens ne soient supprimés.
+- Chaque page enregistrée est un point de reprise : un import interrompu reprend à la première page
+  non enregistrée lorsqu'un worker reprend le livre. Lorsqu'un import se termine, l'index du livre
+  est réconcilié avec ses pages enregistrées : les nouveaux passages sont écrits avant que les
+  anciens ne soient supprimés.
 - Une relance avec OCR forcé conserve le texte précédent d'une page jusqu'à ce qu'elle ait été
   relue, et le conserve si la nouvelle lecture n'apporte rien.
 
@@ -102,7 +118,7 @@ un serveur MCP local relié en mémoire
 
 | Chemin | Contenu |
 | --- | --- |
-| `src/MerlAIn.Api/Books/` | Envoi, file d'import et worker, extraction du texte, OCR, titres, découpage, stockage des fichiers |
+| `src/MerlAIn.Api/Books/` | Envoi, file d'import (dans le processus ou Dapr), worker d'import, bail et balayeur, extraction du texte, OCR, titres, découpage, stockage des fichiers |
 | `src/MerlAIn.Api/Search/` | Client Meilisearch, recherche multi-requêtes, `/search`, replay |
 | `src/MerlAIn.Api/Agent/` | Instructions de l'agent, client du modèle, passerelle d'outils MCP, filtres de télémétrie |
 | `src/MerlAIn.Api/Answers/` | Conversations (en mémoire) et assemblage des réponses |

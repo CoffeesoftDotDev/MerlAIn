@@ -1,7 +1,7 @@
 ---
 id: "0009"
 title: "Noms stables des services dans l'observabilité"
-description: "Chaque service logique de MerlAIn est exporté comme une ressource OpenTelemetry à nom fixe, de la forme MerlAIn.Api.<Capacité> ou MerlAIn.Agent.<Capacité>, avec un identifiant d'instance égal au nom."
+description: "Chaque service logique de MerlAIn est exporté comme une ressource OpenTelemetry à nom fixe, de la forme MerlAIn.Api.<Capacité>, MerlAIn.Agent.<Capacité> ou MerlAIn.Worker.<Capacité>, avec un identifiant d'instance égal au nom, suivi d'un suffixe quand un service tourne en plusieurs réplicas."
 status: proposed
 proposed_date: "2026-12-31"
 deciders:
@@ -10,23 +10,27 @@ affected_components:
   - API (export OpenTelemetry)
   - Service de recherche
   - Agent (Microsoft Agent Framework)
+  - Worker d'import (export OpenTelemetry)
 effort: S
 tags:
   - module-core
   - architecture
   - observabilite
 asr_triggers:
-  - kind: operability
+  - kind: maintainability
     evidence: "Demande du propriétaire du projet : des services aux noms qui ne bougent pas, comme MerlAIn.Agent.Chat, MerlAIn.Api.Search, MerlAIn.Api.Campaign ou MerlAIn.Agent.Designer."
     note: "Le tableau de bord listait une ressource par démarrage, avec un identifiant aléatoire dans son nom."
   - kind: evolvability
     evidence: "Les capacités à venir (campagnes, conception de scénarios) ont déjà des noms de service prévus."
     note: "Ajouter un service ne doit pas obliger à renommer les autres."
+  - kind: scalability
+    evidence: "Issue #28 : « The worker is its own named telemetry service with a distinct instance id per replica »."
+    note: "Plusieurs workers d'import peuvent tourner ensemble : chacun doit rester une ressource distincte, et la même à chaque redémarrage."
 success_criteria:
   - metric: "Identifiant d'instance exporté par chaque service, à chaque démarrage"
-    target: "Égal au nom du service"
+    target: "Égal au nom du service, suivi de -<instance> pour un réplica du worker"
     measurement_window: "À chaque build"
-    source: "Test Each_service_exports_under_its_own_name_and_the_same_instance_id_at_every_start"
+    source: "Tests Each_service_exports_under_its_own_name_and_the_same_instance_id_at_every_start et The_import_worker_exports_under_its_own_name_with_an_instance_id_per_replica"
   - metric: "Texte d'une requête de recherche dans les spans du service de recherche"
     target: "Aucun"
     measurement_window: "À chaque build"
@@ -35,12 +39,16 @@ related:
   - path: docs/planning/adrs/0007-retrieval-agentique-multi-intention.md
     relation: influenced-by
     note: "L'agent et son outil de recherche sont les premiers services instrumentés."
+  - path: docs/planning/adrs/0010-worker-import-pub-sub-dapr.md
+    relation: influenced-by
+    note: "Le worker d'import et ses réplicas viennent de l'ADR 0010."
 ---
 
 # Noms stables des services dans l'observabilité
 
 **Module :** [MerlAIn Core](../../product/prd/merlain-core-prd.md). `MerlAIn.Api.Search` et
 `MerlAIn.Agent.Chat` désignent des composants de [Grimoire](../../product/prd/merlain-grimoire-prd.md) ;
+`MerlAIn.Worker.Import` est le worker d'import de ses livres ([ADR 0010](0010-worker-import-pub-sub-dapr.md)) ;
 les noms Campaign et Designer sont réservés à des modules envisagés.
 
 ## Context
@@ -59,16 +67,27 @@ Il a ensuite accepté de garder un identifiant d'instance, à condition qu'il so
 > « Gardons la mécanique d'instanceID dans ce cas, c'est ok ! Je veux juste que tu documentes
 > l'arborescence que je t'ai demandée »
 
+L'import des livres sort ensuite de l'API pour un worker, qui peut tourner en plusieurs réplicas
+([ADR 0010](0010-worker-import-pub-sub-dapr.md)). L'issue #28 demande de le suivre dans le même
+tableau de bord, sans confondre ses réplicas :
+
+> « The worker is its own named telemetry service with a distinct instance id per replica (ADR 0009
+> extended), and an import can be followed in the Aspire dashboard. »
+
 ## Decision Outcome
 
 Chaque service logique est exporté comme **sa propre ressource OpenTelemetry**, dont l'identifiant
-d'instance est **égal au nom**. Une seule instance de chaque service tourne à la fois : le nom suffit
-à l'identifier, et un redémarrage reste la même ressource.
+d'instance est **égal au nom**. Les services de l'API n'ont qu'une instance à la fois : le nom suffit
+à les identifier, et un redémarrage reste la même ressource. Le worker d'import peut tourner en
+plusieurs réplicas : le réglage `Import__WorkerInstance` de chacun s'ajoute au nom
+(`<nom>-<instance>`), et reste le même à chaque démarrage de ce réplica ; laissé vide, l'identifiant
+est le nom seul.
 
 Convention de nommage :
 
 - `MerlAIn.Api.<Capacité>` : ce que fait l'API HTTP ;
-- `MerlAIn.Agent.<Capacité>` : ce que fait un agent.
+- `MerlAIn.Agent.<Capacité>` : ce que fait un agent ;
+- `MerlAIn.Worker.<Capacité>` : ce que fait un worker d'arrière-plan.
 
 Arborescence :
 
@@ -79,6 +98,8 @@ MerlAIn.Api                    Requêtes HTTP reçues par l'API
 MerlAIn.Agent.*                Les agents (une famille de noms, pas un service)
 ├── MerlAIn.Agent.Chat         L'agent du Grimoire
 └── MerlAIn.Agent.Designer     Prévu : l'agent de conception
+MerlAIn.Worker.*               Les workers d'arrière-plan (une famille de noms, pas un service)
+└── MerlAIn.Worker.Import      Imports de livres reçus du broker (un identifiant par réplica)
 ```
 
 | Service | État | Contenu |
@@ -88,19 +109,27 @@ MerlAIn.Agent.*                Les agents (une famille de noms, pas un service)
 | `MerlAIn.Api.Campaign` | Prévu | Campagnes, quand cette capacité existera. |
 | `MerlAIn.Agent.Chat` | Émis | L'agent du Grimoire : tour de conversation, appels au modèle, appels d'outil. |
 | `MerlAIn.Agent.Designer` | Prévu | L'agent de conception, quand il existera. |
+| `MerlAIn.Worker.Import` | Émis | Imports de livres reçus du broker, les appels d'indexation de ces imports, et tous les logs du worker. |
 
 Les noms prévus sont réservés, pas encore émis : ils n'apparaissent pas dans le tableau de bord
 tant que rien ne les utilise. Les services d'un même tour partagent l'identifiant de trace de la
-requête, donc le tableau de bord les relie.
+requête, donc le tableau de bord les relie ; un import commencé par un envoi continue la trace de
+cet envoi, car le contexte de trace traverse le broker (vérifié, voir Confirmation). Le tableau de
+bord l'affiche à côté de l'envoi, pas dessous : le span parent de l'import, créé à la publication,
+n'est exporté par personne.
 
 Les logs de l'application, dont ceux des appels d'outil de l'agent, appartiennent tous à
 `MerlAIn.Api` : les enregistreurs de l'hôte n'ont qu'une seule ressource. Chaque enregistrement
-porte l'identifiant de trace et de span de la requête ou du tour qui l'a écrit.
+porte l'identifiant de trace et de span de la requête ou du tour qui l'a écrit. Dans le worker,
+l'hôte n'a que la ressource `MerlAIn.Worker.Import`, qui reçoit donc ses logs.
 
-Les services de recherche et de l'agent possèdent une source d'activité du même nom que le service
-(et l'agent un compteur) ; les spans de `MerlAIn.Api` viennent de l'instrumentation ASP.NET Core. Les
-spans du service de recherche portent des comptes et le mode de recherche, jamais le texte de la
-requête, qui dérive des conversations ([ADR 0006](0006-conversations-limitees-a-la-session.md)).
+Les services de recherche, de l'agent et du worker possèdent une source d'activité du même nom que
+le service (et l'agent un compteur) ; les spans de `MerlAIn.Api` viennent de l'instrumentation
+ASP.NET Core. Le worker indexe aussi les sections d'un livre : ces appels sont exportés sous sa
+ressource (la source `MerlAIn.Api.Search` y est écoutée), pas sous une seconde ressource
+`MerlAIn.Api.Search` qui doublerait celle de l'API. Les spans du service de recherche portent des
+comptes et le mode de recherche, jamais le texte de la requête, qui dérive des conversations
+([ADR 0006](0006-conversations-limitees-a-la-session.md)).
 
 ### Consequences
 
@@ -108,10 +137,13 @@ requête, qui dérive des conversations ([ADR 0006](0006-conversations-limitees-
   filtres.
 - Positif : ajouter un service, c'est déclarer son nom, créer sa source et l'ajouter à la liste de
   l'export ; les autres ne changent pas.
+- Positif : un worker de plus est une ressource de plus, `MerlAIn.Worker.Import-<instance>`, et le
+  même réplica garde la sienne d'un démarrage à l'autre.
 - Négatif : un tableau de bord qui a déjà reçu des ressources à identifiant aléatoire les garde
   jusqu'à son redémarrage (`docker compose restart aspire-dashboard`).
-- Négatif : si l'application tourne un jour en plusieurs réplicas, l'identifiant égal au nom les
-  confondrait ; il faudra alors ajouter un suffixe par réplica.
+- Négatif : le suffixe des réplicas est un réglage à tenir (`Import__WorkerInstance` distinct pour
+  chaque worker) ; deux réplicas qui le laissent vide se confondent. L'API reste à une seule
+  instance et n'a pas de suffixe.
 - Négatif : les logs de l'agent apparaissent sous `MerlAIn.Api`, pas sous `MerlAIn.Agent.Chat`. Les
   répartir par service demanderait un fournisseur de logs par ressource, jugé disproportionné pour
   l'instant.
@@ -121,19 +153,28 @@ requête, qui dérive des conversations ([ADR 0006](0006-conversations-limitees-
 ### Confirmation
 
 - Tests `Each_service_exports_under_its_own_name_and_the_same_instance_id_at_every_start`,
+  `The_import_worker_exports_under_its_own_name_with_an_instance_id_per_replica` (spans d'import et
+  d'indexation sous la ressource du worker, avec et sans suffixe),
   `The_application_exports_telemetry_when_an_otlp_endpoint_is_configured` (traces, métriques et
   logs sous `MerlAIn.Api`),
   `A_search_span_carries_counts_and_the_mode_but_never_the_query` et
   `A_failing_search_marks_its_span_without_recording_the_exception_message`.
-- Non vérifié : l'affichage dans un vrai Aspire Dashboard (Docker n'est pas disponible sur l'hôte de
-  développement).
+- Aspire Dashboard 17.0.1 sur la pile Podman de la recette de l'ADR 0010, lu par son API de
+  télémétrie et dans son interface : cinq ressources, `MerlAIn.Api`, `MerlAIn.Agent.Chat`,
+  `MerlAIn.Api.Search` (imports en processus) et deux réplicas de `MerlAIn.Worker.Import`
+  (identifiants d'instance `MerlAIn.Worker.Import` et `MerlAIn.Worker.Import-2`, que l'interface
+  affiche `<nom>-<instance>` puisque le nom a deux instances), sans doublon après les arrêts, les
+  redémarrages et les `SIGKILL` du worker et de l'API ; une trace unique pour `POST /api/v1/books/`
+  (API) et `import book` (worker) avec ses spans d'indexation.
+- Non vérifié : l'API de télémétrie d'un tableau de bord protégé par clé (la recette l'a lancé en
+  accès ouvert pour la lire).
 
 ## Risks and Mitigations
 
 | Risque | Atténuation |
 |--------|-------------|
 | Renommer un service casse les filtres et alertes qui l'utilisent | Les noms sont déclarés en un seul endroit (`TelemetryServices`) et décrits ici. |
-| Plusieurs réplicas confondus sous un même identifiant | Hors périmètre d'une application locale ; à revoir si le déploiement change. |
+| Deux réplicas du worker confondus sous un même identifiant | Chaque worker supplémentaire déclare son `Import__WorkerInstance` dans le Compose (le second fourni : `2`) ; le code ne le contrôle pas. |
 
 ## Rollback / Exit Strategy
 
@@ -143,12 +184,16 @@ traces restent reliées. Seuls les noms affichés par le tableau de bord changen
 ## Affected Components
 
 - Export OpenTelemetry : une ressource par service logique pour les traces et les métriques ; les
-  logs gardent l'enregistreur de l'hôte, sous la ressource `MerlAIn.Api`.
+  logs gardent l'enregistreur de l'hôte, sous la ressource `MerlAIn.Api` (`MerlAIn.Worker.Import`
+  dans le worker).
 - Service de recherche : un décorateur qui crée les spans de `MerlAIn.Api.Search`.
 - Agent : la source d'activité et le compteur portent désormais le nom `MerlAIn.Agent.Chat`.
+- Worker d'import : sa propre ressource `MerlAIn.Worker.Import`, avec un identifiant d'instance par
+  réplica.
 
 ## More Information
 
 - Documentation pour l'exploitation : [README, Agent diagnostics](../../../README.md#agent-diagnostics).
+- Le worker d'import et son déploiement : [ADR 0010](0010-worker-import-pub-sub-dapr.md).
 - Proposé à partir de la demande du propriétaire du projet ; rédigé avec l'assistance d'une IA, à
   valider par le propriétaire.

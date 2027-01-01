@@ -16,6 +16,8 @@ Compose lit `.env`. Pour appliquer une modification, recréez les conteneurs :
 | `POSTGRES_USER`, `POSTGRES_DB` | Core | `merlain` | Utilisateur et nom de la base de données |
 | `POSTGRES_PASSWORD` | Core | obligatoire | Mot de passe de la base de données |
 | `MEILI_MASTER_KEY` | Grimoire | obligatoire | Clé Meilisearch, 16 caractères ou plus |
+| `VALKEY_PASSWORD` | Core | obligatoire | Mot de passe du broker Valkey qui transporte les demandes d'import ; le broker et les sidecars Dapr le lisent. Un `.env` écrit avant l'arrivée du worker d'import doit l'ajouter |
+| `IMPORT_QUEUE` | Core | `Dapr` | `InProcess` fait importer les livres par l'application elle-même, sans broker, sidecar ni worker ([Worker d'import](#exécuter-sans-dapr)) |
 | `MERLAIN_BIND` | Core | `127.0.0.1` | Interface de l'hôte sur laquelle le port de l'application est publié |
 | `MERLAIN_PORT` | Core | `5080` | Port publié de l'application |
 | `MERLAIN_TRUSTED_PROXIES` | Core | vide | Adresses IP ou plages CIDR des proxys dont les en-têtes `X-Forwarded-*` sont approuvés |
@@ -25,7 +27,7 @@ Compose lit `.env`. Pour appliquer une modification, recréez les conteneurs :
 | `GARAGE_DEFAULT_BUCKET` | Core | `merlain` | Bucket créé par le nœud Garage intégré |
 | `NPM_REGISTRY`, `NUGET_SOURCE` | Core | flux publics | Miroirs de paquets utilisés pendant la construction de l'image |
 | `ASPIRE_DASHBOARD_PORT` | Core | `18888` | Port publié du tableau de bord |
-| `COMPOSE_PROFILES` | Core | vide | `dashboard` démarre l'Aspire Dashboard avec la stack |
+| `COMPOSE_PROFILES` | Core | vide | `dashboard` démarre l'Aspire Dashboard et `workers` le second worker d'import avec la stack (séparés par des virgules) |
 | `OTEL_*` | Core | Aspire | Export de la télémétrie, voir [Observabilité](observability.md) |
 
 ## Modèle distant
@@ -45,11 +47,80 @@ Le modèle reçoit vos questions et les extraits de livres retrouvés. Un tour d
 `Model__TurnTimeoutSeconds` (120 par défaut) ; au-delà, les passages sont affichés sans
 interprétation.
 
+(import-worker)=
+
+## Worker d'import
+
+Utilisé par MerlAIn Grimoire. L'application stocke un PDF téléversé et publie l'identifiant du
+livre ; le service `import-worker`, l'image de l'application démarrée avec `--import-worker`,
+importe le livre. La demande transite par un composant pub/sub [Dapr](https://dapr.io) adossé au
+broker `valkey`, et chacun des deux services a son propre sidecar Dapr (`app-dapr`,
+`import-worker-dapr`). Rien de tout cela n'est publié sur l'hôte. Un livre est importé par un seul
+worker à la fois : il détient un bail dans la base de données, renouvelé tant que le worker est
+vivant, et un balayeur remet en file d'attente les livres dont la demande a été perdue ou dont le
+worker est mort. Le worker ne sert que `/health`, n'exécute aucune migration et ne demande aucune
+connexion. La conception est décrite dans l'[ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md).
+
+L'application et les workers utilisent une seule image : après une modification du code,
+reconstruisez-les ensemble avec `docker compose up --build -d app import-worker` (et
+`import-worker-2` si vous l'utilisez).
+
+### Plusieurs workers
+
+`docker compose --profile workers up -d` (ou `COMPOSE_PROFILES=workers`) ajoute un second worker,
+`import-worker-2`, avec son propre sidecar. Les deux sidecars utilisent le même identifiant
+d'application Dapr : le broker répartit donc les demandes entre les deux workers, et le bail ne
+laisse qu'un seul d'entre eux importer un livre donné. Pour un troisième worker, copiez les services
+`import-worker-2` et `import-worker-2-dapr` dans `compose.yaml` sous de nouveaux noms, et donnez à la
+copie son propre `Import__WorkerInstance`, son propre sidecar dans `Dapr__GrpcEndpoint` et
+`depends_on`. N'utilisez pas `--scale` : chaque worker a besoin d'un sidecar et d'un nom d'instance
+qui lui sont propres.
+
+### Exécuter sans Dapr
+
+Définissez `IMPORT_QUEUE=InProcess` dans `.env`, puis démarrez uniquement l'application :
+
+```sh
+docker compose up -d app
+```
+
+L'application importe alors elle-même les livres, un par un, et reprend ceux qui sont inachevés à
+son démarrage, comme avant l'arrivée du worker. Aucun broker, sidecar ni worker ne démarre, mais
+`VALKEY_PASSWORD` doit rester définie, car Compose lit tout le fichier. Arrêtez-les s'ils tournaient
+déjà : `docker compose stop import-worker import-worker-dapr app-dapr valkey`, plus
+`import-worker-2 import-worker-2-dapr` si vous avez démarré le second worker. Une exécution de l'API
+sur l'hôte importe dans son propre processus, sauf si `Import__Queue` vaut `Dapr`. Pour revenir en
+arrière, supprimez la ligne et exécutez `docker compose up -d`.
+
+### Paramètres
+
+Aucun de ces paramètres n'est transmis par `compose.yaml`, sauf `Import__Queue`,
+`Import__WorkerInstance` et `Dapr__GrpcEndpoint`. Un *importeur* est tout ce qui exécute les
+imports : un worker, ou l'application lorsqu'elle importe dans son propre processus. Pour les autres
+paramètres, voir [Paramètres applicatifs](#paramètres-applicatifs).
+
+| Paramètre | S'applique à | Valeur par défaut | Rôle |
+| --- | --- | --- | --- |
+| `Import__Queue` | application, workers | `InProcess` (Compose : `Dapr`) | Où transitent les demandes d'import : `InProcess` ou `Dapr`. Un worker exige `Dapr` |
+| `Import__LeaseSeconds` | importeurs | `120` | Durée pendant laquelle un importeur garde un livre sans renouveler son bail ; il le renouvelle trois fois par période. 3 ou plus |
+| `Import__RequeueAfterSeconds` | application, importeurs | `300` | Durée d'attente d'un livre que personne ne détient avant que le balayeur le remette en file d'attente ; c'est aussi le bail donné à un livre au téléversement et à la nouvelle tentative |
+| `Import__SweepIntervalSeconds` | importeurs | `30` | Délai entre deux balayages pour les livres dont la demande a été perdue |
+| `Import__WorkerInstance` | workers | vide | Distingue les réplicas : propriétaire du bail et identifiant d'instance de télémétrie (`MerlAIn.Worker.Import-<value>`). Distinct pour chaque worker, 64 caractères au plus ; `2` pour `import-worker-2` |
+| `Dapr__GrpcEndpoint` | application, workers | `http://localhost:50001` | Adresse gRPC du sidecar du conteneur, une URL `http://` ou `https://`. Compose la définit sur le sidecar de chaque service |
+| `Dapr__PubSubName` | application, workers | `pubsub` | Nom du composant pub/sub, défini dans `infra/dapr/components/pubsub.yaml` |
+| `Dapr__ImportTopic` | application, workers | `book.import.requested` | Topic des demandes d'import, le même des deux côtés |
+| `Dapr__PublishTimeoutSeconds` | application, workers | `5` | Délai accordé pour confier une demande au broker. Un échec de publication ne fait jamais échouer un téléversement |
+| `Dapr__ResubscribeDelaySeconds` | workers | `3` | Attente avant de se réabonner lorsque l'abonnement est perdu ; le `/health` du worker répond 503 tant qu'un abonnement n'a pas tenu aussi longtemps |
+
 ## Paramètres applicatifs
 
-L'API lit aussi la configuration ASP.NET standard, en utilisant `__` pour l'imbrication. Ces
-paramètres ne sont pas transmis par `compose.yaml` : ajoutez-les au service `app` (par exemple avec
-un `compose.override.yaml`) ou définissez-les lorsque vous exécutez l'API sur l'hôte.
+L'API et le worker d'import lisent aussi la configuration ASP.NET standard, en utilisant `__` pour
+l'imbrication. Ces paramètres ne sont pas transmis par `compose.yaml` : ajoutez-les au service
+concerné (par exemple avec un `compose.override.yaml`) ou définissez-les lorsque vous exécutez l'API
+sur l'hôte. `Import__MaxFileMegabytes` est lu par l'application ; les paramètres d'OCR
+(`Import__TesseractPath`, `Import__OcrLanguages`, `Import__OcrDpi`, `Import__PageTimeoutSeconds`)
+par ce qui importe les livres, donc par les workers d'import. Les paramètres de bail, de balayage et
+`Dapr__*` sont décrits dans [Worker d'import](#paramètres).
 
 | Paramètre | Module | Valeur par défaut | Rôle |
 | --- | --- | --- | --- |
@@ -78,8 +149,9 @@ utilisé.
 ## Reverse proxy et HTTPS
 
 L'application n'est publiée que sur `127.0.0.1`, tout comme l'Aspire Dashboard facultatif ;
-PostgreSQL, Meilisearch et Garage ne sont pas publiés. Pour accéder à MerlAIn depuis une tablette,
-placez un reverse proxy HTTPS devant l'application :
+PostgreSQL, Meilisearch, Garage, le broker Valkey, les sidecars Dapr et les workers d'import ne sont
+pas publiés. Pour accéder à MerlAIn depuis une tablette, placez un reverse proxy HTTPS devant
+l'application :
 
 - Même hôte : conservez la liaison loopback et définissez `MERLAIN_TRUSTED_PROXIES` sur l'adresse du
   proxy telle que l'application la voit. Avec le réseau bridge de Docker, il s'agit généralement de
@@ -104,6 +176,7 @@ port est publié, ou utilisez HTTPS.
 | `garage_metadata` | Core | Métadonnées de Garage et index des objets |
 | `garage_data` | Core | Fichiers stockés : aujourd'hui, les PDF d'origine du Grimoire |
 | `garage_snapshots` | Core | Instantanés des métadonnées de Garage |
+| `valkey_data` | Core | Demandes d'import en attente dans le broker ; si elles sont perdues, le balayeur remet en file d'attente les livres inachevés |
 
 `docker compose down` conserve ces volumes ; `docker compose down -v` les supprime. Aucune procédure
 de sauvegarde ou de restauration n'est fournie : les sauvegardes incombent à l'opérateur de l'hôte

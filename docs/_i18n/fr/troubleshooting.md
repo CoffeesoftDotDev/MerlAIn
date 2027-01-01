@@ -5,18 +5,20 @@ description: Symptômes, causes et solutions pour le démarrage, la connexion, l
 
 # Dépannage
 
-Commencez par l'état des services et les journaux de l'application :
+Commencez par l'état des services et les journaux de l'application et du worker d'import :
 
 ```sh
 docker compose ps
 docker compose logs app --tail 100
+docker compose logs import-worker --tail 100
 ```
 
 ## MerlAIn Core
 
 ### L'application ne démarre pas
 
-- Compose affiche `Set ... in .env` : une variable obligatoire est manquante.
+- Compose affiche `Set ... in .env` : une variable obligatoire est manquante. Un `.env` écrit avant
+  l'arrivée du worker d'import n'a pas `VALKEY_PASSWORD` : ajoutez-la, comme dans `.env.example`.
 - Garage ne démarre pas : `GARAGE_RPC_SECRET` doit comporter exactement 64 caractères
   hexadécimaux.
 - La construction n'atteint pas npm ni NuGet : définissez `NPM_REGISTRY` ou `NUGET_SOURCE` sur votre
@@ -38,6 +40,33 @@ S'il est vide, vérifiez `OTEL_EXPORTER_OTLP_ENDPOINT` et les journaux du tablea
 télémétrie envoyée avant que le tableau de bord soit prêt peut être perdue.
 
 ## MerlAIn Grimoire
+
+### Un livre reste « En attente » ou « Import en cours »
+
+L'import s'exécute dans le worker d'import : regardez donc d'abord de ce côté :
+
+```sh
+docker compose ps import-worker import-worker-dapr valkey
+docker compose logs import-worker --tail 100
+docker compose logs import-worker-dapr valkey --tail 50
+```
+
+- Le worker, son sidecar ou le broker est arrêté ou redémarre : exécutez
+  `docker compose up -d`. Les demandes attendent dans le broker, et le worker importe les livres dès
+  son retour. Un livre dont le worker est mort en cours d'import est remis en file d'attente à
+  l'expiration de son bail (deux minutes par défaut) et reprend à la première page non enregistrée.
+- Le worker est `unhealthy` : son `/health` répond 503 tant qu'il n'est pas abonné au broker. Ses
+  journaux et ceux du sidecar en donnent la cause : un `VALKEY_PASSWORD` absent ou erroné, un
+  sidecar arrêté, ou le broker.
+- Rien d'anormal et le livre attend toujours : lorsqu'une demande est perdue (le volume du broker a
+  été supprimé, une publication a échoué, un worker s'est arrêté au moment où la demande arrivait),
+  le balayeur remet le livre en file d'attente une fois `Import__RequeueAfterSeconds` écoulé (cinq
+  minutes par défaut).
+- Le sidecar d'un worker qui a été tué journalise des erreurs `stream closed` ou `context canceled`
+  pour la demande qu'il traitait. Il n'y a rien à corriger : la demande n'est pas redistribuée, et
+  le balayeur remet le livre en file d'attente à l'expiration de son bail.
+- Pour importer sans broker, sans sidecar et sans worker, voir
+  [exécuter sans Dapr](configuration.md#exécuter-sans-dapr).
 
 ### Un import échoue ou est partiel
 

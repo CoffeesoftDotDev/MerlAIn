@@ -38,6 +38,10 @@ de .NET ni de Node.js pour cela. La stack et votre compte relèvent de
    docker compose up --build -d
    ```
 
+   Outre les services de données, cette commande démarre l'application, un worker d'import qui
+   importe vos livres, un broker Valkey qui lui transmet les demandes, et un sidecar
+   [Dapr](https://dapr.io) pour chacun des deux ([worker d'import](configuration.md#worker-dimport)).
+
 4. Créez l'unique compte local. La commande lit le mot de passe sans l'afficher :
 
    ```sh
@@ -52,6 +56,11 @@ de .NET ni de Node.js pour cela. La stack et votre compte relèvent de
 Avec Podman, remplacez `docker compose` par `podman compose`. Derrière un miroir de paquets,
 définissez `NPM_REGISTRY` ou `NUGET_SOURCE` avant de construire.
 
+Un `.env` écrit pour une version antérieure a besoin d'une ligne de plus, `VALKEY_PASSWORD`, le mot
+de passe du broker (voir `.env.example`) : sans elle, Compose refuse toutes les commandes. Pour
+se passer du broker, des sidecars et du worker, et importer dans l'application comme avant, ajoutez
+`IMPORT_QUEUE=InProcess` à `.env` et démarrez l'application seule avec `docker compose up -d app`.
+
 ## Importer un premier livre
 
 L'interface est en français.
@@ -60,8 +69,9 @@ L'interface est en français.
    maximum), puis sélectionnez **Importer**.
 2. Vérifiez le titre, le jeu, l'édition et la langue proposés, puis sélectionnez **Confirmer les
    informations**.
-3. Attendez la fin de l'import. Le bouton **Journal des imports** à côté de **+** affiche le journal
-   de chaque livre : pages lues par OCR, pages en échec et nouvelles tentatives.
+3. Attendez la fin de l'import. Le livre affiche **En attente** tant que le worker d'import ne l'a
+   pas pris en charge, puis **Import en cours**. Le bouton **Journal des imports** à côté de **+**
+   affiche le journal de chaque livre : pages lues par OCR, pages en échec et nouvelles tentatives.
 4. Posez une question dans la conversation. Sélectionnez une citation pour ouvrir la page à côté de
    la réponse.
 
@@ -81,7 +91,7 @@ exécutez `docker compose up -d`. Voir [Configuration](configuration.md#modèle-
 
 ```sh
 docker compose down     # arrête les conteneurs, conserve vos données
-docker compose down -v  # supprime définitivement les comptes, les livres et l'index
+docker compose down -v  # supprime définitivement les comptes, les livres, l'index et les imports en file d'attente
 ```
 
 Il n'existe pas de sauvegarde intégrée : voir
