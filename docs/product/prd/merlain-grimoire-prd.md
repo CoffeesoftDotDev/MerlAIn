@@ -4,11 +4,11 @@ title: "MerlAIn Grimoire : PRD du module livres de règles"
 description: Exigences et critères d'acceptation du module MerlAIn Grimoire, évalués sur le code.
 module: grimoire
 status: draft
-version: 0.1.2
+version: 0.1.3
 owners: ["@Justrebl"]
 reviewers: ["@Justrebl"]
 created_date: 2026-12-31
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 delivery_priorities: [P1, P2]
 product_goal_ids: [GOAL-GRM-001, GOAL-GRM-002, GOAL-GRM-003]
 product_goal_smart_status: deferred
@@ -30,8 +30,9 @@ requirement_id_prefixes:
 # MerlAIn Grimoire : PRD du module livres de règles
 
 **Module : MerlAIn Grimoire** (s'appuie sur [MerlAIn Core](merlain-core-prd.md)) · **Statut :**
-brouillon, non approuvé · **Version :** 0.1.2 · **État du code évalué :** 2026-12-31, commit
-`9482874` et les corrections de la [PR #40](https://github.com/CoffeesoftDotDev/MerlAIn/pull/40)
+brouillon, non approuvé · **Version :** 0.1.3 · **État du code évalué :** 2026-12-31, commit
+`9482874` et les corrections de la [PR #40](https://github.com/CoffeesoftDotDev/MerlAIn/pull/40) ;
+AC-GRM-038 complété le 2027-01-01
 
 > [!NOTE]
 > Ce PRD remplace, pour le module Grimoire, le
@@ -183,7 +184,7 @@ Partiel (incomplet, ou comportement central non vérifié) ; Non commencé ; Rep
 | AC-GRM-035 | FR-GRM-012 | Quand le MJ choisit des livres, alors les réponses suivantes ne s'appuient que sur eux et le choix reste visible | Non commencé | — |
 | AC-GRM-036 | FR-GRM-013 | Quand un livre est retiré ou remplacé, alors il n'est plus cherché et les anciennes citations sont marquées indisponibles | Non commencé | — |
 | AC-GRM-037 | FR-GRM-014 | Quand le MJ nomme une créature du livre, alors sa fiche affiche toutes ses informations et sa page, qui tiennent lieu de citation ; une valeur introuvable est signalée « non trouvée » (proposé, [#24](https://github.com/CoffeesoftDotDev/MerlAIn/issues/24)) | Non commencé | — |
-| AC-GRM-038 | FR-GRM-015 | Quand le MJ demande un personnage, un PNJ, un monstre ou un lieu, alors un brouillon corrigeable distingue règles sourcées et inventions, avec une image | Reporté | — |
+| AC-GRM-038 | FR-GRM-015 | Quand le MJ demande un personnage, un PNJ, un monstre ou un lieu, alors un brouillon corrigeable distingue règles sourcées et inventions, avec une image ; ce parcours fonctionne aussi avec le parseur, l'index et la récupération locaux, sans Dapr ni service d'agent hébergé obligatoire (profil d'AC-MC-027) | Reporté | — |
 | AC-GRM-042 | FR-GRM-016 | Quand le MJ nomme un personnage, un lieu ou une autre entité du livre, alors sa fiche affiche ce que le livre en dit et sa page ; une information introuvable est signalée « non trouvée » | Reporté | — |
 
 ## 8. Exigences non fonctionnelles
@@ -233,7 +234,7 @@ Couverture FR → AC : 16 sur 16 (100 %). Couverture FR → objectif : 16 sur 16
 | FR-GRM-012 | AC-GRM-035 | GOAL-GRM-001 | AC-MVP-015 |
 | FR-GRM-013 | AC-GRM-036 | GOAL-GRM-002 | AC-MVP-012 |
 | FR-GRM-014 | AC-GRM-037 | GOAL-GRM-001 | Addendum, E12 ([#24](https://github.com/CoffeesoftDotDev/MerlAIn/issues/24)) |
-| FR-GRM-015 | AC-GRM-038 | GOAL-GRM-003 | FR-MVP-007 à FR-MVP-009 |
+| FR-GRM-015 | AC-GRM-038 | GOAL-GRM-003 | FR-MVP-007 à FR-MVP-009 ; AC-MVP-034 |
 | FR-GRM-016 | AC-GRM-042 | GOAL-GRM-001 | [Handoff](../../handoff.md), C11 |
 
 ## 11. Évolutions depuis le PRD livre de règles
