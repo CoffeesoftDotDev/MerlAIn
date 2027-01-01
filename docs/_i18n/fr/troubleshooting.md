@@ -5,12 +5,14 @@ description: Symptômes, causes et solutions pour le démarrage, la connexion, l
 
 # Dépannage
 
-Commencez par l'état des services et les journaux de l'application et du worker d'import :
+Commencez par l'état des services et les journaux de l'application, du worker d'import et du
+service de recherche :
 
 ```sh
 docker compose ps
 docker compose logs app --tail 100
 docker compose logs import-worker --tail 100
+docker compose logs search --tail 100
 ```
 
 ## MerlAIn Core
@@ -84,6 +86,50 @@ Le journal d'import indique quelles pages sont passées par l'OCR. Une page n'es
 lorsqu'elle contient une image et peu ou pas de texte sélectionnable, ou lorsque l'OCR forcé a été
 choisi ; le compteur de pages traitées compte toutes les pages, pas seulement celles lues par OCR.
 
+### La recherche répond « La recherche ne répond pas. »
+
+La recherche, une réponse qui en a besoin et la réindexation échouent avec un 503 quand le service de
+recherche, son sidecar ou Meilisearch ne répond pas. Regardez les trois :
+
+```sh
+docker compose ps search search-dapr meilisearch
+docker compose logs search --tail 100
+docker compose logs search-dapr --tail 50
+```
+
+- Le service, son sidecar ou Meilisearch est arrêté ou redémarre : exécutez `docker compose up -d`,
+  puis réessayez après quelques secondes.
+- La recherche fonctionnait, puis certains appels ont échoué pendant environ une minute après que
+  vous avez redémarré `search-dapr` seul : les autres sidecars utilisent encore son ancienne
+  adresse, qu'un redémarrage change sous Podman. Redémarrez `app-dapr` et `import-worker-dapr` (et
+  `import-worker-2-dapr`) juste après, ou attendez une minute. Cela a été observé sous Podman ;
+  cela n'a pas été essayé sous Docker.
+- L'appel ne fonctionne jamais, et le journal de l'appelant dit `failed with HTTP 500 (ERR_DIRECT_INVOKE)`
+  suivi du message de Dapr, qui nomme la cause. Si c'est un nom qui ne se résout pas, l'hôte filtre
+  peut-être le multicast, dont la résolution de noms par défaut de Dapr (mDNS) a besoin. Le résolveur
+  alpha `nameformat` de Dapr est la solution de repli (un format comme `{appid}-dapr:50002`) ; il n'a
+  été essayé que lors d'un test préliminaire et n'est pas câblé dans Compose
+  ([adressage local](architecture/first-campaign/dapr-interactions.md#4-local-service-addressing)).
+- « La recherche ne répond pas à temps. » : un appel a dépassé son budget, 30 s pour une recherche et
+  1200 s pour l'indexation ([paramètres de la recherche](configuration.md#paramètres-de-la-recherche)).
+  Regardez les journaux du service et de Meilisearch.
+- « La recherche a refusé la requête (413). » : les passages d'un livre dépassent une limite de
+  taille. Les deux limites et ce qui les relève sont décrites dans les
+  [paramètres de la recherche](configuration.md#paramètres-de-la-recherche).
+- Les mêmes messages viennent du moteur quand il est arrêté ou refuse un appel, dans le processus ou
+  derrière le service. Une ligne de journal de l'appelant qui commence par `Search service call`
+  désigne Dapr (`could not reach the sidecar`, `did not answer within … seconds`, ou
+  `failed with HTTP … (ERR_DIRECT_INVOKE)`) ; sinon, lisez les journaux de `search` et de
+  `meilisearch`.
+- Pour chercher sans le service, sans les sidecars et sans le broker, voir
+  [exécuter sans Dapr](configuration.md#exécuter-sans-dapr).
+
+Un livre importé alors que le service était arrêté se termine `Ready` avec une erreur d'index dans
+son journal d'import : l'import n'attend pas la recherche. Une fois la recherche de retour,
+réindexez-le avec `POST /api/v1/books/{id}/reindex` ([API HTTP](api.md)). L'adressage, les budgets
+et les pannes mesurées sont décrits dans
+[Interactions Dapr](architecture/first-campaign/dapr-interactions.md).
+
 ### La recherche ne trouve rien de pertinent
 
 - La recherche sémantique a besoin de son modèle d'embedding ; tant qu'il n'est pas téléchargé, seule
@@ -98,7 +144,8 @@ choisi ; le compteur de pages traitées compte toutes les pages, pas seulement c
 ### Une page manque dans la recherche, ou un ancien texte est toujours cité
 
 Des imports réalisés avec une version antérieure pouvaient laisser ces lacunes après un arrêt ou une
-nouvelle tentative avec OCR forcé. Réindexez le livre avec `POST /api/v1/books/{id}/reindex`
+nouvelle tentative avec OCR forcé, et un import réalisé alors que le service de recherche était
+arrêté les laisse aussi. Réindexez le livre avec `POST /api/v1/books/{id}/reindex`
 ([API HTTP](api.md)). Cela reconstruit l'index à partir du texte enregistré des pages ; les passages
 précédents restent consultables par recherche jusqu'à ce que les nouveaux soient écrits.
 

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using System.Net.Http.Json;
 using MerlAIn.Api.Search;
 using MerlAIn.Api.Telemetry;
 using Microsoft.AspNetCore.Builder;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -72,6 +74,48 @@ public class TelemetryTests
         var scopes = exports.SelectMany(b => b.Scopes).ToList();
         Assert.Contains(TelemetryServices.ImportWorker, scopes);
         Assert.Contains(TelemetryServices.ApiSearch, scopes);
+    }
+
+    [Fact]
+    public async Task The_search_service_exports_its_requests_and_its_engine_calls_under_its_own_name_and_nothing_else()
+    {
+        await using var receiver = await OtlpReceiver.StartAsync();
+        var first = receiver.Bodies.Count;
+        // The instance setting belongs to the worker: the service has one instance, named after itself.
+        var export = new TelemetryExport(Configure(receiver, "2"), TelemetryHost.SearchService);
+
+        await export.StartAsync(CancellationToken.None);
+        using (var search = new ActivitySource(TelemetryServices.ApiSearch))
+        using (var agent = new ActivitySource(TelemetryServices.AgentChat))
+        using (var api = new ActivitySource(TelemetryServices.Api))
+        {
+            using var searchSpan = search.StartActivity("search sections");
+            Assert.NotNull(searchSpan);
+            using var agentSpan = agent.StartActivity("agent run");
+            using var apiSpan = api.StartActivity("export check");
+        }
+
+        await using (var service = await SearchServiceHost.StartAsync(new RecordingSearch()))
+        {
+            (await service.GetTestClient().PostAsJsonAsync(
+                SearchServiceContract.QueriesPath, new SearchQueryRequest("combat", SearchMode.Keyword, 5), SearchServiceContract.Json))
+                .EnsureSuccessStatusCode();
+        }
+
+        await export.StopAsync(CancellationToken.None);
+
+        var exports = receiver.Bodies.Skip(first).Where(b => b.Signal == "traces").ToList();
+        Assert.NotEmpty(exports);
+        Assert.All(exports, export =>
+        {
+            Assert.Equal(TelemetryServices.ApiSearch, export.Resource["service.name"]);
+            Assert.Equal(TelemetryServices.ApiSearch, export.Resource["service.instance.id"]);
+        });
+        var scopes = exports.SelectMany(b => b.Scopes).ToList();
+        Assert.Contains(TelemetryServices.ApiSearch, scopes);
+        Assert.Contains(scopes, scope => scope.Contains("AspNetCore", StringComparison.Ordinal));
+        Assert.DoesNotContain(TelemetryServices.AgentChat, scopes);
+        Assert.DoesNotContain(TelemetryServices.Api, scopes);
     }
 
     [Fact]

@@ -282,6 +282,19 @@ internal sealed class FakeSearch : ISectionSearch
     }
 }
 
+/// <summary>An HTTP handler that answers from a function, for code that calls an engine or a sidecar.</summary>
+internal sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        Task.FromResult(respond(request));
+}
+
+/// <summary>An HTTP client factory whose every client goes through one handler.</summary>
+internal sealed class StubFactory(HttpMessageHandler handler) : IHttpClientFactory
+{
+    public HttpClient CreateClient(string name) => new(handler, disposeHandler: false) { BaseAddress = new Uri("http://search/") };
+}
+
 /// <summary>Scripted chat model that records every request.</summary>
 internal sealed class FakeChatClient : IChatClient
 {

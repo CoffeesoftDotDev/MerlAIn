@@ -27,6 +27,7 @@ product/RPG_GM_Assistant_Product_UX_Blueprint
 product/prd/merlain-session-memory-prd
 decisions/first-campaign-policies
 architecture/first-campaign/discovery
+architecture/first-campaign/dapr-interactions
 ```
 
 ## Handoff

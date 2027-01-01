@@ -68,7 +68,7 @@ public sealed class ImportOptions
     public string WorkerInstance { get; set; } = "";
 }
 
-/// <summary>Dapr settings used by the import queue when <c>Import__Queue</c> is <c>Dapr</c> (ADR 0010).</summary>
+/// <summary>Dapr settings used by the import queue when <c>Import__Queue</c> is <c>Dapr</c> (ADR 0010) and by the search client when <c>Search__Transport</c> is <c>Dapr</c> (ADR 0011).</summary>
 public sealed class DaprOptions
 {
     /// <summary>The pub/sub component the sidecar loads.</summary>
@@ -82,6 +82,12 @@ public sealed class DaprOptions
     /// </summary>
     public string GrpcEndpoint { get; set; } = "http://localhost:50001";
 
+    /// <summary>
+    /// HTTP address of the sidecar of this process, used to invoke the search service. Like <see cref="GrpcEndpoint"/>
+    /// it is always read from here, and in Compose it is the name of the sidecar's service: each process calls its own sidecar.
+    /// </summary>
+    public string HttpEndpoint { get; set; } = "http://localhost:3500";
+
     /// <summary>Time allowed to hand a request to the broker; a sidecar that is down fails after about 2.5 seconds.</summary>
     public int PublishTimeoutSeconds { get; set; } = 5;
 
@@ -93,7 +99,17 @@ public sealed class DaprOptions
     public double ResubscribeDelaySeconds { get; set; } = 3;
 }
 
-/// <summary>Meilisearch settings (first retrieval option, issue #22 compares before the final choice).</summary>
+/// <summary>Where the calls to the search engine go.</summary>
+public enum SearchTransportKind
+{
+    /// <summary>The process calls the engine itself (development, tests, a single container).</summary>
+    InProcess,
+
+    /// <summary>Through Dapr service invocation to the search service, which calls the engine (ADR 0011).</summary>
+    Dapr,
+}
+
+/// <summary>Meilisearch settings (first retrieval option, issue #22 compares before the final choice) and the transport to the search service.</summary>
 public sealed class SearchOptions
 {
     public string Url { get; set; } = "http://localhost:7700";
@@ -104,6 +120,22 @@ public sealed class SearchOptions
 
     /// <summary>Passages scoring below this ranking score are ignored; set from measurements.</summary>
     public double MinScore { get; set; } = 0.3;
+
+    /// <summary>How a process reaches the search port. The search service itself is the engine and always calls it directly.</summary>
+    public SearchTransportKind Transport { get; set; } = SearchTransportKind.InProcess;
+
+    /// <summary>Dapr app id of the search service, used when <see cref="Transport"/> is <c>Dapr</c>.</summary>
+    public string ServiceAppId { get; set; } = "merlain-search";
+
+    /// <summary>Time allowed for one query through the search service.</summary>
+    public int QueryTimeoutSeconds { get; set; } = 30;
+
+    /// <summary>
+    /// Time allowed for one write through the search service. The engine's own waits add up to 18 minutes (index
+    /// creation 1, settings 5, documents task 10, deletion task 2); the rest is the margin for the polling and for
+    /// the paged reads of a replace.
+    /// </summary>
+    public int IndexTimeoutSeconds { get; set; } = 1200;
 }
 
 /// <summary>Remote chat model (OpenAI-compatible: Azure AI Foundry, OpenAI, Ollama...).</summary>

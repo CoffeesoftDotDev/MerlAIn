@@ -46,6 +46,9 @@ related:
   - path: docs/planning/adrs/0010-worker-import-pub-sub-dapr.md
     relation: influenced-by
     note: "Amendé le 2027-01-01 : pub/sub pour l'import des livres, sidecars avant la recette du premier jalon, un sidecar par conteneur sous forme de service Compose."
+  - path: docs/planning/adrs/0011-service-de-recherche-invocation-dapr.md
+    relation: influenced-by
+    note: "Accepté le 2027-01-01 : première invocation de service synchrone (le service de recherche), avec un client par service, une adresse réglable et des tests de contrat identiques avant et après."
 ---
 
 # Communications internes : Dapr après le premier jalon
@@ -221,4 +224,8 @@ Avant la bascule, il suffit de ne pas introduire Dapr. Après, l'interface inter
   sidecars arrivent avant la recette du premier jalon, et chaque conteneur applicatif a son sidecar,
   service Compose joint par son nom. Le texte de la décision ci-dessus n'est pas modifié ; sur ces
   points, l'ADR 0010 fait foi.
+- Mis en œuvre pour la première fois le 2027-01-01 par l'[ADR 0011](0011-service-de-recherche-invocation-dapr.md)
+  (service de recherche séparé, appelé par invocation de service Dapr ; accepté le 2027-01-01) : un client par
+  service, une adresse réglable, des tests de contrat identiques avant et après, et toujours aucun
+  port Dapr publié. Le texte de la décision ci-dessus n'est pas modifié.
 - Rédigé avec l'assistance d'une IA ; accepté le 2026-12-30 par le propriétaire du projet.

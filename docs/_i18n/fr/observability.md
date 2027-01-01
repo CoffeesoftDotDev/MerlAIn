@@ -30,7 +30,8 @@ atteignent son récepteur OTLP. S'il n'est pas lancé, l'application continue de
 
 L'API envoie des traces, des métriques et des journaux applicatifs OpenTelemetry, y compris ceux du
 Grimoire, de ses appels au modèle et de l'outil `search_rules`. Le worker d'import envoie ses
-propres traces et journaux, sous `MerlAIn.Worker.Import`.
+propres traces et journaux, sous `MerlAIn.Worker.Import`, et le service de recherche les siens, sous
+`MerlAIn.Api.Search`.
 
 Chaque appel d'outil est journalisé sous `MerlAIn.Api.Agent.ToolCalls` avec l'identifiant de
 l'appel, le cycle, le nombre de requêtes, le résultat (`ok`, `no_evidence` ou `failed`) et la durée.
@@ -49,7 +50,7 @@ ce que fait un agent et `MerlAIn.Worker.<Capability>` pour ce que fait un worker
 
 ```text
 MerlAIn.Api                    requêtes HTTP reçues par l'API
-├── MerlAIn.Api.Search         appels au moteur de recherche (recherche, indexation, remplacement d'un livre)
+├── MerlAIn.Api.Search         les appels au moteur de recherche (recherche, indexation, remplacement d'un livre) ; avec Dapr, le service de recherche
 └── MerlAIn.Api.Campaign       prévu : campagnes
 MerlAIn.Agent.*                les agents (une famille de noms, pas un service en soi)
 ├── MerlAIn.Agent.Chat         l'agent du Grimoire : tours de conversation, appels au modèle, appels d'outils
@@ -61,24 +62,47 @@ MerlAIn.Worker.*               les workers en arrière-plan (une famille de noms
 | Service | Statut | Signaux |
 | --- | --- | --- |
 | `MerlAIn.Api` | Émis | Traces, issues de l'instrumentation ASP.NET Core, et tous les journaux applicatifs |
-| `MerlAIn.Api.Search` | Émis | Traces : `search sections`, `index sections`, `replace book sections` ; uniquement les compteurs et le mode de recherche, jamais la requête |
+| `MerlAIn.Api.Search` | Émis | Traces : `search sections`, `index sections`, `replace book sections` ; uniquement les compteurs et le mode de recherche, jamais la requête. Avec le transport Dapr (la valeur par défaut de Compose), c'est le service de recherche, un processus à part : ses requêtes reçues (comme `POST /internal/search/v1/queries`), ses appels au moteur et ses journaux. L'API et le worker n'exportent alors aucun span de recherche |
 | `MerlAIn.Agent.Chat` | Émis | Traces et métriques |
 | `MerlAIn.Worker.Import` | Émis | Traces : un span `import book` par import et les appels d'indexation qu'il effectue ; tous les journaux du worker |
 | `MerlAIn.Api.Campaign`, `MerlAIn.Agent.Designer` | Prévu | Noms réservés, pas encore émis ; ils apparaissent dès que quelque chose les utilise |
 
-L'arborescence est un schéma de nommage, pas une hiérarchie d'appels. L'API, ses appels de recherche
-et son agent s'exécutent dans un seul processus et partagent l'identifiant de trace d'une requête :
-une même trace du tableau de bord en couvre donc plusieurs. Les journaux applicatifs, y compris les
-journaux d'appels d'outil de l'agent, appartiennent tous à `MerlAIn.Api` : les loggers de l'hôte
-n'ont qu'une seule ressource. Le worker est un autre processus : ses journaux appartiennent à
-`MerlAIn.Worker.Import`, tout comme ses appels d'indexation, et non à `MerlAIn.Api.Search`. Chaque
-entrée de journal porte les identifiants de trace et de span de la requête ou du tour qui l'a
-écrite.
+L'arborescence est un schéma de nommage, pas une hiérarchie d'appels, et le processus auquel un nom
+appartient dépend de l'endroit où tourne la recherche. Dans le processus (hors de Compose, ou quand
+la recherche tourne dans le processus avec Compose, voir
+[Service de recherche](configuration.md#service-de-recherche)), l'API, ses appels de recherche et
+son agent s'exécutent dans un seul processus et partagent l'identifiant de trace d'une requête : une
+même trace du tableau de bord en couvre donc plusieurs. Avec Dapr, `MerlAIn.Api.Search` est le
+service de recherche, un autre processus : le contexte de trace traverse les sidecars, donc une même
+trace montre toujours la requête de l'API et, en dessous, les requêtes et les appels au moteur du
+service, mais l'API et le worker n'exportent aucun span de recherche qui leur soit propre (deux
+processus ne partagent pas une ressource). Les journaux applicatifs, y compris les journaux d'appels
+d'outil de l'agent, appartiennent tous à `MerlAIn.Api` : les loggers de l'hôte n'ont qu'une seule
+ressource. Le worker est un autre processus : ses journaux appartiennent à `MerlAIn.Worker.Import`,
+tout comme ses appels d'indexation quand la recherche est dans le processus, et non à
+`MerlAIn.Api.Search`. Les journaux du service de recherche appartiennent à `MerlAIn.Api.Search`.
+Chaque entrée de journal porte les identifiants de trace et de span de la requête ou du tour qui
+l'a écrite.
 
 Un import poursuit la trace de l'envoi qui l'a demandé : le span `import book` du worker et ses
 spans d'indexation portent l'identifiant de trace du `POST /api/v1/books/` de l'API, donc une seule
-trace montre les deux. Le tableau de bord affiche l'import à côté de l'envoi plutôt que dessous,
-car le parent du span d'import n'est pas exporté.
+trace montre les deux. Avec Dapr, les spans d'indexation sont ceux du service de recherche, dans la
+même trace. Le tableau de bord affiche l'import à côté de l'envoi plutôt que dessous, car le parent
+du span d'import n'est pas exporté.
+
+Le nom d'un service dans le tableau de bord n'est ni son identifiant d'application Dapr ni son
+service Compose. Pour passer de l'un aux autres :
+
+| Service | Identifiant d'application Dapr | Service Compose (et son sidecar) |
+| --- | --- | --- |
+| `MerlAIn.Api` | `merlain-api` | `app` (`app-dapr`) |
+| `MerlAIn.Api.Search` | `merlain-search` | `search` (`search-dapr`), avec le transport Dapr |
+| `MerlAIn.Worker.Import` | `merlain-import-worker` | `import-worker` (`import-worker-dapr`), et avec le profil `workers` `import-worker-2` (`import-worker-2-dapr`) |
+| `MerlAIn.Agent.Chat` | aucun | aucun : l'agent s'exécute dans le processus de l'API |
+
+Par exemple, lisez les journaux du service de recherche avec `docker compose logs search`. La
+conception est décrite dans l'[ADR 0009](planning/adrs/0009-noms-stables-des-services-observabilite.md)
+et l'[ADR 0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md).
 
 Chaque service est sa propre ressource OpenTelemetry, et son `service.instance.id` est égal à son
 nom. Sinon, le SDK générerait un identifiant d'instance aléatoire à chaque démarrage, et le tableau
@@ -102,7 +126,9 @@ réplicas qui la laissent vide sont affichés comme un seul. Voir
 Pour ajouter un service, déclarez son nom dans `src/MerlAIn.Api/Telemetry/TelemetryServices.cs`,
 créez son `ActivitySource` (et son `Meter` s'il mesure quelque chose) avec ce nom, puis listez-le
 dans `TelemetryExport`. Le service API fait exception : ses spans viennent de l'instrumentation
-ASP.NET Core, pas d'une source qui lui est propre.
+ASP.NET Core, pas d'une source qui lui est propre. Un service qui est un processus à part reçoit
+aussi un identifiant d'application Dapr et un service Compose, et une ligne dans le tableau
+ci-dessus.
 
 ## Contenu des messages
 
@@ -125,7 +151,7 @@ fournisseur et des outils : vérifiez qui peut les lire.
 ## Autre backend
 
 Définissez `OTEL_EXPORTER_OTLP_ENDPOINT` sur l'adresse du backend **telle que les conteneurs de
-l'application et du worker la voient**, et éventuellement `OTEL_EXPORTER_OTLP_PROTOCOL` et
-`OTEL_EXPORTER_OTLP_HEADERS`. Le tableau de bord garde ses données en mémoire et les perd au
-redémarrage. Hors de Compose, la télémétrie n'est exportée que si `OTEL_EXPORTER_OTLP_ENDPOINT` est
-définie.
+l'application, du worker et du service de recherche la voient**, et éventuellement
+`OTEL_EXPORTER_OTLP_PROTOCOL` et `OTEL_EXPORTER_OTLP_HEADERS`. Le tableau de bord garde ses données
+en mémoire et les perd au redémarrage. Hors de Compose, la télémétrie n'est exportée que si
+`OTEL_EXPORTER_OTLP_ENDPOINT` est définie.

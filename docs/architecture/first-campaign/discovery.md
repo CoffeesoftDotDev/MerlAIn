@@ -18,6 +18,14 @@
 > that milestone's project skeleton: it no longer depends on #4 and no longer includes Dapr.
 > Where this document says that #5 is blocked by #4 or holds the Compose and Dapr foundations,
 > it is out of date. See the [decision record](../../decisions/rulebook-chat-first.md).
+>
+> **Update, 2027-01-01:** Dapr is no longer deferred: the owner made it part of Jalon 1. One service
+> already runs behind Dapr service invocation, the search service, and its app id, local addressing
+> and failure behavior are measured: see
+> [Dapr interactions and local service addressing](dapr-interactions.md). The statements below that
+> no runtime, Compose or Dapr configuration exists (sections 1, 5 and 6) are out of date: Compose and
+> Dapr now run the application, an import worker and the search service. The campaign services and
+> the contracts described below are still candidates.
 
 ## 1. Purpose and evidence status
 

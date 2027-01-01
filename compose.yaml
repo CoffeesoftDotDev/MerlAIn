@@ -1,9 +1,19 @@
-# Settings shared by the containers that use the data services: the application and the import workers.
-x-merlain-data: &merlain-data
+# Where a container of the application's image listens and where it exports its telemetry.
+x-merlain-runtime: &merlain-runtime
   ASPNETCORE_URLS: http://+:8080
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://aspire-dashboard:18890}
   OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
   OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+
+# Where the search engine is, for the containers that talk to it: the search service, and the application or an import
+# worker when the search runs in process (Search__Transport=InProcess).
+x-merlain-search-engine: &merlain-search-engine
+  Search__Url: http://meilisearch:7700
+  Search__ApiKey: ${MEILI_MASTER_KEY}
+
+# Settings shared by the containers that use the data services: the application and the import workers.
+x-merlain-data: &merlain-data
+  <<: [*merlain-runtime, *merlain-search-engine]
   ConnectionStrings__MerlAIn: Host=postgres;Port=5432;Database=${POSTGRES_DB:-merlain};Username=${POSTGRES_USER:-merlain};Password=${POSTGRES_PASSWORD}
   Storage__Endpoint: ${MERLAIN_S3_ENDPOINT:-http://garage:3900}
   Storage__Region: ${MERLAIN_S3_REGION:-garage}
@@ -11,10 +21,9 @@ x-merlain-data: &merlain-data
   Storage__AccessKey: ${MERLAIN_S3_ACCESS_KEY:?Set MERLAIN_S3_ACCESS_KEY in .env}
   Storage__SecretKey: ${MERLAIN_S3_SECRET_KEY:?Set MERLAIN_S3_SECRET_KEY in .env}
   Storage__ForcePathStyle: ${MERLAIN_S3_FORCE_PATH_STYLE:-true}
-  Search__Url: http://meilisearch:7700
-  Search__ApiKey: ${MEILI_MASTER_KEY}
 
-# /health answers 200 once the application is up; for an import worker, once it is subscribed to the import requests.
+# /health answers 200 once the application is up; for an import worker, once it is subscribed to the import requests;
+# for the search service, once it listens.
 x-merlain-healthcheck: &merlain-healthcheck
   test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
   interval: 30s
@@ -26,6 +35,10 @@ x-merlain-healthcheck: &merlain-healthcheck
 x-dapr-sidecar: &dapr-sidecar
   image: daprio/daprd:1.19.3
   restart: unless-stopped
+
+# The sidecars that carry the import requests also need the components (the broker and its password).
+x-dapr-pubsub: &dapr-pubsub
+  <<: *dapr-sidecar
   environment:
     VALKEY_PASSWORD: ${VALKEY_PASSWORD:?Set VALKEY_PASSWORD in .env}
   volumes:
@@ -118,10 +131,12 @@ services:
       Model__ClientId: ${MODEL_CLIENT_ID:-}
       Model__ClientSecret: ${MODEL_CLIENT_SECRET:-}
       Model__Scope: ${MODEL_SCOPE:-https://ai.azure.com/.default}
-      # The import runs in the worker. IMPORT_QUEUE=InProcess runs it inside this container instead, with no Dapr
-      # service: start the application alone then (docker compose up -d app).
+      # The import runs in the worker and the search in its own service, both through Dapr. To run without Dapr, see
+      # "Running without Dapr" in docs/configuration.md.
       Import__Queue: ${IMPORT_QUEUE:-Dapr}
+      Search__Transport: ${SEARCH_TRANSPORT:-${IMPORT_QUEUE:-Dapr}}
       Dapr__GrpcEndpoint: http://app-dapr:50001
+      Dapr__HttpEndpoint: http://app-dapr:3500
     ports:
       - "${MERLAIN_BIND:-127.0.0.1}:${MERLAIN_PORT:-5080}:8080"
     depends_on:
@@ -150,10 +165,34 @@ services:
       timeout: 5s
       retries: 5
 
-  # The sidecar of the application publishes the import requests.
+  # The sidecar of the application publishes the import requests and carries its search calls.
   app-dapr:
+    <<: *dapr-pubsub
+    command: ["./daprd", "--app-id", "merlain-api", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--resources-path", "/components", "--max-body-size", "64Mi"]
+
+  # The search service is the application's image started with --search-service: the only container that talks to
+  # Meilisearch when the search goes through Dapr. It holds no database or storage secret and publishes no port; the
+  # application and the import workers reach it through their own sidecars. Like the import worker, it takes the image
+  # the app service builds. Nothing waits for it: a search that comes too early is answered "unavailable", not a crash.
+  search:
+    image: ${COMPOSE_PROJECT_NAME:-merlain}-app
+    pull_policy: never
+    command: ["--search-service"]
+    restart: unless-stopped
+    environment:
+      <<: [*merlain-runtime, *merlain-search-engine]
+      Search__Transport: InProcess
+    depends_on:
+      meilisearch:
+        condition: service_started
+    healthcheck: *merlain-healthcheck
+
+  # The sidecar of the search service needs neither the components nor the broker. Every sidecar on the way of a search
+  # call takes --max-body-size 64Mi, see "Search settings" in docs/configuration.md. After restarting this sidecar
+  # alone, restart app-dapr, import-worker-dapr (and import-worker-2-dapr) right after: docs/troubleshooting.md.
+  search-dapr:
     <<: *dapr-sidecar
-    command: ["./daprd", "--app-id", "merlain-api", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--resources-path", "/components"]
+    command: ["./daprd", "--app-id", "merlain-search", "--app-port", "8080", "--app-protocol", "http", "--app-channel-address", "search", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--max-body-size", "64Mi"]
 
   # The import worker takes the requests one at a time. It waits for the application, which owns the database schema.
   import-worker:
@@ -161,7 +200,9 @@ services:
     environment:
       <<: *merlain-data
       Import__Queue: Dapr
+      Search__Transport: ${SEARCH_TRANSPORT:-${IMPORT_QUEUE:-Dapr}}
       Dapr__GrpcEndpoint: http://import-worker-dapr:50001
+      Dapr__HttpEndpoint: http://import-worker-dapr:3500
     depends_on:
       app:
         condition: service_healthy
@@ -169,12 +210,12 @@ services:
         condition: service_started
 
   import-worker-dapr:
-    <<: *dapr-sidecar
-    command: ["./daprd", "--app-id", "merlain-import-worker", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--resources-path", "/components"]
+    <<: *dapr-pubsub
+    command: ["./daprd", "--app-id", "merlain-import-worker", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--resources-path", "/components", "--max-body-size", "64Mi"]
 
   # Opt-in second worker (docker compose --profile workers up -d). It has its own sidecar, with the same app id as the
   # first one's: the two workers compete for the requests, and the database lease lets one of them take each book. To
-  # run a third worker, copy this pair and change the names, the instance and the sidecar address.
+  # run a third worker, copy this pair and change the names, the instance and the sidecar addresses.
   import-worker-2:
     <<: *import-worker
     profiles: ["workers"]
@@ -182,7 +223,9 @@ services:
       <<: *merlain-data
       Import__Queue: Dapr
       Import__WorkerInstance: "2"
+      Search__Transport: ${SEARCH_TRANSPORT:-${IMPORT_QUEUE:-Dapr}}
       Dapr__GrpcEndpoint: http://import-worker-2-dapr:50001
+      Dapr__HttpEndpoint: http://import-worker-2-dapr:3500
     depends_on:
       app:
         condition: service_healthy
@@ -190,9 +233,9 @@ services:
         condition: service_started
 
   import-worker-2-dapr:
-    <<: *dapr-sidecar
+    <<: *dapr-pubsub
     profiles: ["workers"]
-    command: ["./daprd", "--app-id", "merlain-import-worker", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--resources-path", "/components"]
+    command: ["./daprd", "--app-id", "merlain-import-worker", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--resources-path", "/components", "--max-body-size", "64Mi"]
 
 volumes:
   postgres_data:

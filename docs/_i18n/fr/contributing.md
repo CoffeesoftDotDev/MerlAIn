@@ -47,10 +47,10 @@ commandes.
 | Chemin | Module | Responsabilité |
 | --- | --- | --- |
 | `src/MerlAIn.Api/Auth/`, `Data/`, `Telemetry/` | Core | Compte local et sessions, modèle et migrations EF Core, export OpenTelemetry |
-| `src/MerlAIn.Api/Books/`, `Search/` | Grimoire | Import, OCR et découpage ; recherche Meilisearch |
+| `src/MerlAIn.Api/Books/`, `Search/` | Grimoire | Import, OCR et découpage ; recherche Meilisearch, et le service de recherche qui l'appelle pour l'API et le worker d'import |
 | `src/MerlAIn.Api/Agent/`, `Answers/` | Grimoire | L'agent de règles, les conversations et l'assemblage des réponses |
 | `web/src/` | Les deux | Connexion et mise en page (Core) ; bibliothèque, journal d'import, chat et visionneuse PDF (Grimoire) |
-| `contracts/openapi/` | Les deux | Contrat d'API versionné |
+| `contracts/` | Les deux | Contrats versionnés : l'API publique (`openapi/`) et celui entre les services (`internal/`) |
 
 Core et Grimoire forment une frontière de produit, pas une frontière de code : ils s'exécutent dans
 un seul processus et `Program.cs` câble les deux. Lisez les pages d'architecture de

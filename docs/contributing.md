@@ -45,10 +45,10 @@ checks that the interface only calls routes of the API contract. See
 | Path | Module | Responsibility |
 | --- | --- | --- |
 | `src/MerlAIn.Api/Auth/`, `Data/`, `Telemetry/` | Core | Local account and sessions, EF Core model and migrations, OpenTelemetry export |
-| `src/MerlAIn.Api/Books/`, `Search/` | Grimoire | Import, OCR and chunking; Meilisearch search |
+| `src/MerlAIn.Api/Books/`, `Search/` | Grimoire | Import, OCR and chunking; Meilisearch search, and the search service that calls it for the API and the import worker |
 | `src/MerlAIn.Api/Agent/`, `Answers/` | Grimoire | The rules agent, conversations and answer assembly |
 | `web/src/` | Both | Sign-in and layout (Core); library, import log, chat and PDF viewer (Grimoire) |
-| `contracts/openapi/` | Both | Versioned API contract |
+| `contracts/` | Both | Versioned contracts: the public API (`openapi/`) and the one between the services (`internal/`) |
 
 Core and Grimoire are a product boundary, not a code boundary: they run in one process and
 `Program.cs` wires both. Read the [Core](core/architecture.md) and
