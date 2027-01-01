@@ -43,6 +43,9 @@ related:
   - path: docs/planning/adrs/0002-protection-acces-comptes-locaux.md
     relation: informational
     note: "Dapr ne gère ni l'authentification des utilisateurs ni le HTTPS de la tablette."
+  - path: docs/planning/adrs/0010-worker-import-pub-sub-dapr.md
+    relation: influenced-by
+    note: "Amendé le 2027-01-01 : pub/sub pour l'import des livres, sidecars avant la recette du premier jalon, un sidecar par conteneur sous forme de service Compose."
 ---
 
 # Communications internes : Dapr après le premier jalon
@@ -213,4 +216,9 @@ Avant la bascule, il suffit de ne pas introduire Dapr. Après, l'interface inter
 - [Dapr Workflow](https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-overview/),
   à évaluer après le premier jalon.
 - Dapr est sous licence Apache-2.0 ; version v1.19.3 relevée le 2026-12-29.
+- Amendé le 2027-01-01 par l'[ADR 0010](0010-worker-import-pub-sub-dapr.md) (import des livres dans
+  un worker séparé, par pub/sub Dapr) : le pub/sub est permis pour ce consommateur asynchrone, les
+  sidecars arrivent avant la recette du premier jalon, et chaque conteneur applicatif a son sidecar,
+  service Compose joint par son nom. Le texte de la décision ci-dessus n'est pas modifié ; sur ces
+  points, l'ADR 0010 fait foi.
 - Rédigé avec l'assistance d'une IA ; accepté le 2026-12-30 par le propriétaire du projet.

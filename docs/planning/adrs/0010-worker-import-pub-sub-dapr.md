@@ -2,8 +2,9 @@
 id: "0010"
 title: "Import des livres dans un worker séparé, par pub/sub Dapr"
 description: "L'import d'un livre sort de l'API : l'API publie l'identifiant du livre par Dapr pub/sub, un worker de la même image le reçoit, et un bail en base garantit un seul importeur par livre."
-status: proposed
+status: accepted
 proposed_date: "2026-12-31"
+accepted_date: "2027-01-01"
 deciders:
   - Propriétaire du projet
 affected_components:
@@ -96,8 +97,9 @@ contrainte, que cet ADR ne modifie pas :
 > ([PRD livre de règles](../../product/prd/merlain-rulebook-mvp-prd.md), AC-MVP-034)
 
 L'issue #28 demande que cet ADR soit accepté par le propriétaire avant tout code. Le propriétaire a
-demandé directement l'implémentation : le code est livré avec cet ADR, qui reste `proposed` tant que
-le propriétaire ne l'a pas accepté. Son refus se défait en désactivant la file Dapr (voir Rollback).
+demandé directement l'implémentation : le code a été livré avec cet ADR, encore `proposed`, et le
+propriétaire l'a accepté le 2027-01-01. Un retour en arrière se fait en désactivant la file Dapr
+(voir Rollback).
 
 ## Decision Drivers
 
@@ -119,7 +121,7 @@ le propriétaire ne l'a pas accepté. Son refus se défait en désactivant la fi
 
 ## Decision Outcome
 
-Option retenue : **5**, proposée au propriétaire du projet.
+Option retenue : **5**, acceptée par le propriétaire du projet le 2027-01-01.
 
 | Critère | 1. File en mémoire | 2. Interrogation de la base | 3. Dapr Workflow | 4. Redélivraison du broker | 5. Bail en base |
 |---------|--------------------|-----------------------------|------------------|----------------------------|-----------------|
@@ -309,7 +311,7 @@ Option retenue : **5**, proposée au propriétaire du projet.
 
 | Risque | Atténuation |
 |--------|-------------|
-| Le propriétaire n'accepte pas cet ADR, alors que l'issue #28 le demande avant le code | L'ADR reste `proposed` ; le retour arrière est décrit plus bas et ne touche ni le contrat ni les données. |
+| Le code a été livré avant l'acceptation de cet ADR, alors que l'issue #28 la demande avant le code | Levé : le propriétaire a accepté l'ADR le 2027-01-01. Le retour arrière reste décrit plus bas et ne touche ni le contrat ni les données. |
 | Un worker occupé garde deux demandes pendant qu'un autre est libre | `concurrency` et `queueDepth` à 1 ; le balayeur republie après le délai de grâce ; risque accepté. |
 | Un détenteur gelé écrit une page après la perte de son bail | Écritures gardées dans une transaction et renouvellement ; borné à une écriture ; documenté. |
 | Les durées par défaut du bail sont mal adaptées à un gros livre ou à une machine lente | Chacune est un réglage `Import__*` ; la recette les réduit pour prouver le mécanisme. |
@@ -323,8 +325,8 @@ Option retenue : **5**, proposée au propriétaire du projet.
 Le retour au mode en processus ne touche ni les données ni le contrat HTTP : mettre
 `IMPORT_QUEUE=InProcess` dans `.env` et démarrer l'application seule (`docker compose up -d app`).
 Pour retirer Dapr du fichier Compose, supprimer le broker, les sidecars et les workers ; les deux
-colonnes de bail du livre restent sans effet. Déclencheur : un refus du propriétaire, ou un
-mécanisme de bail qui se révèle instable à l'usage.
+colonnes de bail du livre restent sans effet. Déclencheur : un mécanisme de bail qui se révèle
+instable à l'usage, ou une nouvelle décision du propriétaire.
 
 ## Affected Components
 
@@ -345,6 +347,7 @@ mécanisme de bail qui se révèle instable à l'usage.
 - Les mesures citées (redélivraison, worker tué, sidecar arrêté, répartition entre deux sidecars,
   accaparement de demandes, sidecar isolé après le redémarrage de son application) ont été faites
   avec le vrai sidecar, Valkey et le SDK, sous Podman.
-- Après acceptation, l'ADR 0003 recevra un renvoi vers cet ADR.
-- Proposé à partir de la demande du propriétaire du projet ; rédigé avec l'assistance d'une IA, à
-  valider par le propriétaire.
+- À l'acceptation, l'ADR 0003 et l'ADR 0005 ont reçu un renvoi vers cet ADR ; le texte de leur
+  décision n'est pas modifié.
+- Proposé le 2026-12-31 à partir de la demande du propriétaire du projet ; rédigé avec l'assistance
+  d'une IA ; accepté le 2027-01-01 par le propriétaire du projet.

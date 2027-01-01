@@ -50,7 +50,7 @@ the linked documents.
     image (`--import-worker`) imports it. Several workers can run; a lease in the database lets
     one of them take each book, and a sweeper hands back lost requests. `IMPORT_QUEUE=InProcess`
     imports inside the API instead, with no Dapr
-    ([ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md), proposed;
+    ([ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md), accepted on 2027-01-01;
     [configuration](configuration.md#import-worker)).
 - **Documentation site:** <https://coffeesoftdotdev.github.io/MerlAIn/>, published from `docs/`
   and the API contract by [`pages.yml`](../.github/workflows/pages.yml). The
@@ -153,7 +153,7 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | First milestone | Single user. Includes a deployed instance on the local network, tested from the tablet. Docker Compose is used from development on, then by anyone who wants simpler deployment. The owner's own host (an LXC) is personal setup, not a project requirement. |
 | Object storage | S3-compatible. Garage is provided by default; an existing S3 service can be used instead ([ADR 0001](planning/adrs/0001-stockage-objet-s3.md)). |
 | Access, first milestone | One local account. HTTPS comes from the operator's own reverse proxy; the project ships none ([ADR 0002](planning/adrs/0002-protection-acces-comptes-locaux.md)). |
-| Service communication | Dapr is the target ([ADR 0003](planning/adrs/0003-communications-internes-dapr.md)). On 2026-12-31 the owner asked to start with the import worker, fed by Dapr pub/sub: built, with its [ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md) proposed and waiting for acceptance. Synchronous invocation is not used yet. |
+| Service communication | Dapr is the target ([ADR 0003](planning/adrs/0003-communications-internes-dapr.md)). On 2026-12-31 the owner asked to start with the import worker, fed by Dapr pub/sub: built, and accepted by the owner on 2027-01-01 in its [ADR 0010](planning/adrs/0010-worker-import-pub-sub-dapr.md), which amends ADR 0003. Synchronous invocation is not used yet. |
 | Language and interface | .NET for the agent and backend; React and Vite for the web interface. |
 | Models | Embeddings run locally by default; the remote LLM is configurable. |
 | Agent diagnostics | Aspire Dashboard locally for short-term traces, metrics and logs; OTLP can target another backend through environment variables. Conversation content is only captured when `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`. Traces and metrics come from named services (`MerlAIn.Api`, `MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`, `MerlAIn.Worker.Import`; `MerlAIn.Api.Campaign` and `MerlAIn.Agent.Designer` reserved) whose instance id equals their name (the import worker appends its `Import__WorkerInstance`), and logs come from `MerlAIn.Api`, or from `MerlAIn.Worker.Import` in the worker ([ADR 0009](planning/adrs/0009-noms-stables-des-services-observabilite.md), proposed). |
@@ -349,7 +349,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | ADR [0005](planning/adrs/0005-api-first.md) | API first: every capability is an HTTP API operation described by an OpenAPI contract; accepted, in French |
 | ADRs [0006](planning/adrs/0006-conversations-limitees-a-la-session.md), [0007](planning/adrs/0007-retrieval-agentique-multi-intention.md), [0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md) | Session-only conversations, agentic retrieval, PDF import and chunking; accepted, in French |
 | ADR [0009](planning/adrs/0009-noms-stables-des-services-observabilite.md) | Stable service names in observability (`MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`, `MerlAIn.Worker.Import`, ...); proposed, in French |
-| ADR [0010](planning/adrs/0010-worker-import-pub-sub-dapr.md) | Book import in a separate worker fed by Dapr pub/sub; amends ADR 0003 and adds a process role to ADR 0005; proposed, in French |
+| ADR [0010](planning/adrs/0010-worker-import-pub-sub-dapr.md) | Book import in a separate worker fed by Dapr pub/sub; amends ADR 0003 and adds a process role to ADR 0005; accepted, in French |
 | [Vision PRD v0.1](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later modules |
 
 Prepared with AI assistance from the GM's statements and the sessions' records. The product
