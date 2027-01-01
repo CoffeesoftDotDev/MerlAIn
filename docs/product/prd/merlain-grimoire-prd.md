@@ -4,7 +4,7 @@ title: "MerlAIn Grimoire : PRD du module livres de règles"
 description: Exigences et critères d'acceptation du module MerlAIn Grimoire, évalués sur le code.
 module: grimoire
 status: draft
-version: 0.1.3
+version: 0.2.0
 owners: ["@Justrebl"]
 reviewers: ["@Justrebl"]
 created_date: 2026-12-31
@@ -30,9 +30,9 @@ requirement_id_prefixes:
 # MerlAIn Grimoire : PRD du module livres de règles
 
 **Module : MerlAIn Grimoire** (s'appuie sur [MerlAIn Core](merlain-core-prd.md)) · **Statut :**
-brouillon, non approuvé · **Version :** 0.1.3 · **État du code évalué :** 2026-12-31, commit
+brouillon, non approuvé · **Version :** 0.2.0 · **État du code évalué :** 2026-12-31, commit
 `9482874` et les corrections de la [PR #40](https://github.com/CoffeesoftDotDev/MerlAIn/pull/40) ;
-AC-GRM-038 complété le 2027-01-01
+AC-GRM-038 complété et conversations sur 30 jours demandées (FR-GRM-017) le 2027-01-01
 
 > [!NOTE]
 > Ce PRD remplace, pour le module Grimoire, le
@@ -52,8 +52,9 @@ La priorité **P1 (comprendre son livre)** est en grande partie réalisée et co
 avec des services simulés. Restent à vérifier en réel : la qualité des réponses sur les questions
 du MJ, la recherche entre français et anglais, un livre scanné et la tablette. Ne sont pas
 commencés : le retrait d'un livre ([#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41),
-planifié au premier jalon), le choix des livres interrogés et la fiche de créature. Sont
-reportées la priorité **P2 (préparer personnages, créatures et lieux)** et les fiches des autres
+planifié au premier jalon), le choix des livres interrogés, la fiche de créature et la
+conservation des conversations pendant 30 jours, chiffrées par utilisateur (aujourd'hui, elles
+disparaissent avec la session). Sont reportées la priorité **P2 (préparer personnages, créatures et lieux)** et les fiches des autres
 entités des livres (personnages, lieux…).
 
 Horizon : premier jalon (mono-utilisateur), sans date engagée.
@@ -94,13 +95,19 @@ Les joueurs ne sont pas des utilisateurs de ce jalon.
   ([décision](../../decisions/rulebook-chat-first.md)).
 - **DD-GRM-003** (2026-12-29) : aucune relecture ni approbation du Markdown avant indexation au
   premier jalon.
-- **DD-GRM-004** (2026-12-30) : les conversations ne sont pas conservées
+- **DD-GRM-004** (2026-12-30, remplacée par DD-GRM-007) : les conversations ne sont pas conservées
   ([ADR 0006](../../planning/adrs/0006-conversations-limitees-a-la-session.md)).
 - **DD-GRM-005** : la génération (P2) vient après P1 ; sa place par rapport au cockpit reste
   ouverte.
 - **DD-GRM-006** (2026-12-31, propriétaire) : au-delà des créatures, les personnages, les lieux et
   les autres entités comptent aussi. Le périmètre du premier jalon ne change pas : seule la fiche de
   créature ([Handoff](../../handoff.md), E12).
+- **DD-GRM-007** (2027-01-01, propriétaire) : les conversations « doivent maintenant être conservées
+  30 jours, et stockées chiffrées sur la base de l'identifiant unique (GUID en base) de
+  l'utilisateur » ([ADR 0012](../../planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md),
+  proposé). Non mise en œuvre : le code applique encore DD-GRM-004. Le propriétaire demande les
+  30 jours et le chiffrement fondé sur le GUID ; le départ des 30 jours au dernier échange, le
+  trousseau de clés et le comportement si les clés sont perdues sont proposés, à confirmer.
 
 ## 5. Objectifs
 
@@ -129,13 +136,14 @@ Partiel (incomplet, ou comportement central non vérifié) ; Non commencé ; Rep
 | FR-GRM-007 | Piloter la recherche par un agent borné | Agent, à chaque question | Jusqu'à quatre intentions, limites respectées, repli sûr | GOAL-GRM-001 | Réalisé |
 | FR-GRM-008 | Consulter sans modèle de langage | MJ, sans modèle ou en cas de panne | Passages et PDF restent consultables | GOAL-GRM-001 | Réalisé |
 | FR-GRM-009 | Ouvrir la page citée | MJ, quand il lit une réponse | Page du PDF à côté de la conversation, passage surligné | GOAL-GRM-001 | Réalisé |
-| FR-GRM-010 | Limiter les conversations à la session | Grimoire, à la fin de la session | Aucune conversation conservée | GOAL-GRM-001 | Réalisé |
+| FR-GRM-010 | Limiter les conversations à la session (remplacée par FR-GRM-017 à sa livraison) | Grimoire, à la fin de la session | Aucune conversation conservée | GOAL-GRM-001 | Réalisé |
 | FR-GRM-011 | Choisir son fournisseur de modèle | Opérateur, à la configuration | Modèle compatible, ou fonctionnement sans modèle | GOAL-GRM-001 | Réalisé |
 | FR-GRM-012 | Choisir les livres interrogés | MJ, avant une question | Recherche limitée aux livres choisis | GOAL-GRM-001 | Non commencé |
 | FR-GRM-013 | Retirer ou remplacer un livre | MJ, quand un livre n'est plus voulu | Le livre n'est plus cherché ni cité comme actuel | GOAL-GRM-002 | Non commencé (retrait : [#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41)) |
 | FR-GRM-014 | Afficher la fiche d'une créature du livre | MJ, quand il nomme une créature | Toutes les informations de la créature et sa page ([#24](https://github.com/CoffeesoftDotDev/MerlAIn/issues/24)) | GOAL-GRM-001 | Non commencé |
 | FR-GRM-015 | Préparer personnages, PNJ, monstres et lieux | MJ, pour préparer sa partie | Brouillon sourcé et corrigeable, avec image | GOAL-GRM-003 | Reporté |
 | FR-GRM-016 | Afficher la fiche d'un personnage, d'un lieu ou d'une autre entité du livre | MJ, quand il la nomme | Ce que le livre en dit, avec sa page | GOAL-GRM-001 | Reporté |
+| FR-GRM-017 | Conserver les conversations 30 jours, chiffrées par utilisateur | MJ, quand il reprend une conversation | Les conversations de son compte, supprimées 30 jours après leur dernier échange | GOAL-GRM-001 | Non commencé |
 
 ## 7. Critères d'acceptation
 
@@ -178,7 +186,7 @@ Partiel (incomplet, ou comportement central non vérifié) ; Non commencé ; Rep
 | AC-GRM-029 | FR-GRM-009 | Quand le MJ ouvre une citation, alors la page s'affiche à côté (ou en dialogue sur petit écran) avec les lignes citées surlignées, et la fermeture rend le focus à la citation | Réalisé | test |
 | AC-GRM-041 | FR-GRM-009 | Quand une réponse cite une page, alors la page de la citation s'ouvre sans action du MJ (à côté, ou en dialogue sur petit écran) | Réalisé | test |
 | AC-GRM-030 | FR-GRM-009 | Sur une tablette réelle, la page citée se lit sans manipulation supplémentaire, en portrait aussi | Partiel | recette ([#25](https://github.com/CoffeesoftDotDev/MerlAIn/issues/25)) |
-| AC-GRM-031 | FR-GRM-010 | Après déconnexion, expiration de la session ou redémarrage, les conversations n'existent plus | Réalisé | test |
+| AC-GRM-031 | FR-GRM-010 | Après déconnexion, expiration de la session ou redémarrage, les conversations n'existent plus (remplacé par AC-GRM-043 à la livraison de FR-GRM-017) | Réalisé | test |
 | AC-GRM-033 | FR-GRM-011 | L'opérateur configure un modèle compatible OpenAI (Responses ou Chat Completions), par clé ou identité d'application Microsoft Entra ; sans configuration complète, le Grimoire fonctionne sans modèle | Réalisé | code ; test du repli sans modèle |
 | AC-GRM-034 | FR-GRM-011 | La recherche sémantique utilise par défaut un modèle d'embedding local | Réalisé | code |
 | AC-GRM-035 | FR-GRM-012 | Quand le MJ choisit des livres, alors les réponses suivantes ne s'appuient que sur eux et le choix reste visible | Non commencé | — |
@@ -186,6 +194,11 @@ Partiel (incomplet, ou comportement central non vérifié) ; Non commencé ; Rep
 | AC-GRM-037 | FR-GRM-014 | Quand le MJ nomme une créature du livre, alors sa fiche affiche toutes ses informations et sa page, qui tiennent lieu de citation ; une valeur introuvable est signalée « non trouvée » (proposé, [#24](https://github.com/CoffeesoftDotDev/MerlAIn/issues/24)) | Non commencé | — |
 | AC-GRM-038 | FR-GRM-015 | Quand le MJ demande un personnage, un PNJ, un monstre ou un lieu, alors un brouillon corrigeable distingue règles sourcées et inventions, avec une image ; ce parcours fonctionne aussi avec le parseur, l'index et la récupération locaux, sans Dapr ni service d'agent hébergé obligatoire (profil d'AC-MC-027) | Reporté | — |
 | AC-GRM-042 | FR-GRM-016 | Quand le MJ nomme un personnage, un lieu ou une autre entité du livre, alors sa fiche affiche ce que le livre en dit et sa page ; une information introuvable est signalée « non trouvée » | Reporté | — |
+| AC-GRM-043 | FR-GRM-017 | Quand le MJ se reconnecte, ouvre une autre session de son compte ou que le conteneur de l'application est recréé, alors il retrouve ses conversations et leur contenu à l'identique | Non commencé | — |
+| AC-GRM-044 | FR-GRM-017 | Une conversation reste listée et ouvrable 29 jours après son dernier échange (ou sa création, sans échange) ; passé 30 jours, elle n'est plus listée, l'ouvrir ou y écrire répond 404, et elle est supprimée de la base dans l'heure | Non commencé | — |
+| AC-GRM-045 | FR-GRM-017 | Les tables des conversations ne contiennent en clair ni titre, ni question, ni réponse, ni citation | Non commencé | — |
+| AC-GRM-046 | FR-GRM-017 | Un autre compte ne voit ni n'ouvre la conversation (404), et la protection liée à son GUID ne la déchiffre pas | Non commencé | — |
+| AC-GRM-047 | FR-GRM-017 | Si les clés de chiffrement sont perdues, alors les conversations illisibles ne sont plus listées, les ouvrir ou y écrire répond 404, sans erreur 500 | Non commencé | — |
 
 ## 8. Exigences non fonctionnelles
 
@@ -198,7 +211,7 @@ est propre au Grimoire.
 | NFR-GRM-001 | Performance | Un tour de modèle est limité à 120 s par défaut | Réalisé |
 | NFR-GRM-002 | Fiabilité | Une page lue avec succès reste lisible et cherchable malgré un échec d'import, un nouvel essai ou un redémarrage | Réalisé |
 | NFR-GRM-003 | Sécurité | L'agent n'a qu'un outil en lecture seule ; la taille des fichiers et la durée de l'OCR d'une page sont bornées (accès protégé : AC-MC-008) | Réalisé |
-| NFR-GRM-004 | Vie privée | Conversations jamais enregistrées ; un modèle configuré reçoit les questions et les passages retrouvés, jamais le PDF complet (en complément de NFR-MC-004) | Réalisé |
+| NFR-GRM-004 | Vie privée | Conversations gardées dans la base de l'application (hors sauvegardes de l'hôte) au plus 30 jours après leur dernier échange, chiffrées par compte (FR-GRM-017 ; jusqu'à sa livraison, jamais enregistrées) ; un modèle configuré reçoit les questions et les passages retrouvés, jamais le PDF complet (en complément de NFR-MC-004) | Partiel |
 | NFR-GRM-005 | Passage à l'échelle | Importer un livre jusqu'à 500 Mo ; la capacité en nombre de livres n'est ni mesurée ni garantie | Partiel |
 | NFR-GRM-006 | Maintenabilité | Chaque fonction du Grimoire offerte au MJ est une opération de l'API (FR-MC-004) | Réalisé |
 | NFR-GRM-007 | Observabilité | Tracer l'agent, le modèle et la recherche (nombres, mode), jamais le texte des questions par défaut (en complément de NFR-MC-007) | Réalisé |
@@ -216,7 +229,7 @@ est propre au Grimoire.
 
 ## 10. Traçabilité
 
-Couverture FR → AC : 16 sur 16 (100 %). Couverture FR → objectif : 16 sur 16 (100 %).
+Couverture FR → AC : 17 sur 17 (100 %). Couverture FR → objectif : 17 sur 17 (100 %).
 
 | FR | AC | Objectifs | Sources précédentes |
 | --- | --- | --- | --- |
@@ -236,6 +249,7 @@ Couverture FR → AC : 16 sur 16 (100 %). Couverture FR → objectif : 16 sur 16
 | FR-GRM-014 | AC-GRM-037 | GOAL-GRM-001 | Addendum, E12 ([#24](https://github.com/CoffeesoftDotDev/MerlAIn/issues/24)) |
 | FR-GRM-015 | AC-GRM-038 | GOAL-GRM-003 | FR-MVP-007 à FR-MVP-009 ; AC-MVP-034 |
 | FR-GRM-016 | AC-GRM-042 | GOAL-GRM-001 | [Handoff](../../handoff.md), C11 |
+| FR-GRM-017 | AC-GRM-043 à 047 | GOAL-GRM-001 | FR-MVP-011 ; [ADR 0012](../../planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md) |
 
 ## 11. Évolutions depuis le PRD livre de règles
 
@@ -247,7 +261,7 @@ Couverture FR → AC : 16 sur 16 (100 %). Couverture FR → objectif : 16 sur 16
 | Sections H2 et H3 | Titres des niveaux 1 à 3 |
 | Docling pour la conversion | PdfPig, PDFtoImage et Tesseract ; Docling en repli |
 | Point de terminaison Microsoft Foundry imposé | Modèle configurable ; Foundry est un profil parmi d'autres |
-| Conversations enregistrées et reprises | Conversations limitées à la session |
+| Conversations enregistrées et reprises | Limitées à la session ; demandé le 2027-01-01 : reprises pendant 30 jours, chiffrées (FR-GRM-017) |
 | DevUI puis application | Interface web ; DevUI abandonné |
 | Aucun découpage arbitraire (AC-MVP-009, CON-MVP-005) | Un paragraphe de plus de 900 caractères est coupé à une phrase ou à un espace |
 | Dire ce qui manque faute de preuve (AC-MVP-014) | « Pas de réponse fiable », avec une notice générale |
@@ -264,8 +278,9 @@ Couverture FR → AC : 16 sur 16 (100 %). Couverture FR → objectif : 16 sur 16
 recettes restantes ([#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22),
 [#24](https://github.com/CoffeesoftDotDev/MerlAIn/issues/24),
 [#25](https://github.com/CoffeesoftDotDev/MerlAIn/issues/25),
-[#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)), FR-GRM-014 et le retrait d'un livre
-(FR-GRM-013, [#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41)).
+[#26](https://github.com/CoffeesoftDotDev/MerlAIn/issues/26)), FR-GRM-014, le retrait d'un livre
+(FR-GRM-013, [#41](https://github.com/CoffeesoftDotDev/MerlAIn/issues/41)) et la conservation des
+conversations (FR-GRM-017, à la place de FR-GRM-010 ; placement proposé, sans ticket).
 
 **Non commencé, hors des tickets du jalon 1, à planifier :** FR-GRM-012 et le remplacement d'un
 livre en place (FR-GRM-013).
@@ -295,6 +310,8 @@ n'est pas une fonctionnalité du Grimoire.
 | Question ouverte | Édition, langue et champs de la fiche de créature | — | Au propriétaire, avant FR-GRM-014 |
 | Question ouverte | Champs et jalon des fiches de personnage, de lieu et d'autres entités | — | Au propriétaire, avant FR-GRM-016 |
 | Question ouverte | Moteur de recherche définitif et ADR associé | — | Après la comparaison de [#22](https://github.com/CoffeesoftDotDev/MerlAIn/issues/22) |
+| Question ouverte | Les 30 jours d'une conversation courent-ils depuis son dernier échange (proposé) ou sa création ? Faut-il pouvoir la supprimer avant ? | — | Au propriétaire, avant FR-GRM-017 |
+| Risque | Clés de chiffrement perdues : les conversations deviennent illisibles | Faible / moyen | Volume des clés listé parmi les données à sauvegarder ([ADR 0012](../../planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md)) |
 | Question ouverte | Temps d'un tour (médiane, 95e centile), durée de conversion et d'indexation, capacité en livres | — | Mesurer pendant la recette du jalon (NFR-GRM-001, 005) |
 
 ## 15. Glossaire

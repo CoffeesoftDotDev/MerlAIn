@@ -42,7 +42,10 @@ the linked documents.
     reconciled with the saved pages after each import, forced OCR reads every page again, a failed
     reindex keeps the previous passages, and sign-in over HTTP is accepted only from the same
     machine.
-  - Conversations live only for the sign-in session.
+  - Conversations live only for the sign-in session. On 2027-01-01 the owner asked to keep them 30
+    days instead, stored encrypted per user on the basis of the account's database GUID: not built
+    yet (FR-GRM-017, [ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md),
+    proposed).
   - Every capability is an operation under `/api/v1`
     ([HTTP API](api.md), [writing a client](api/ecrire-un-client.md)).
   - The book import runs in its own worker container (issue #28, merged in
@@ -107,7 +110,9 @@ the linked documents.
   tablet over the local network
   ([requirements addendum](product/prd/merlain-rulebook-mvp-requirements-addendum.md), now
   historical: the module PRDs above carry it forward). Eleven architecture decision records
-  (ADRs) are accepted, on 2026-12-30, 2026-12-31 and 2027-01-01; each names its module.
+  (ADRs) are accepted, on 2026-12-30, 2026-12-31 and 2027-01-01, and
+  [ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md) (conversations kept
+  30 days, encrypted) is proposed; each names its module.
 - **Direction:** a chat over the rulebook first, the cockpit (Campaign Studio, Live GM Console)
   after. See the [decision record](decisions/rulebook-chat-first.md).
 - **UX plan:** [proposed](design/ux/ux-studio-console-plan.md), waiting for choices C1 to C14
@@ -172,7 +177,7 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | Goblin exception | « gobelin » shows the creature card with fixed fields and the associated page; card and page stand for the quote. The GM wants all the card's information visible. |
 | Entity cards | Monsters, characters, places and the like are all wanted (2026-12-31). The first milestone keeps the creature card only (E12). |
 | Source page | A cited page opens beside the conversation without a tap and **replaces an open entity card** (confirmed in the mock as it is). |
-| Conversations | The GM's conversations are not stored (2026-12-30): they live in the server's memory for the sign-in session and are gone after sign-out, session expiry or a restart. |
+| Conversations | The GM's conversations are kept 30 days, stored encrypted per user on the basis of the account's database GUID (2027-01-01; not built yet). This replaces the 2026-12-30 rule, still what the code does: they live in the server's memory for the sign-in session only. |
 | Device and book | Tablet first. The first book is a PDF with selectable text; the GM named « The One Ring (Hobbit) ». French and English books. |
 | Model and rights | A remote model may receive book excerpts. Homebrew use of the GM's own copy, including card extraction and page display: the GM's declaration, not legal advice. |
 | Raconter | Preparation and recap, not play. Above a confidence threshold link automatically, otherwise ask. Flag an undescribed branch, invent nothing. Resolve descriptions, not only names. |
@@ -190,7 +195,7 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 | PDF and OCR libraries | .NET libraries (2026-12-30): PdfPig for PDF text, PDFtoImage to render scanned pages, Tesseract for OCR. As built, OCR runs the Tesseract command-line tool installed in the app image (`fra` and `eng`) rather than the TesseractOCR package first named. Docling is the fallback if tests on the real book or the scanned test document fail. |
 | Passage blocks | Split at heading levels 1 to 3, keeping `h1`, `h2` and `h3` on each indexed passage. Font size stays the fallback when a book has no bookmarks ([ADR 0008](planning/adrs/0008-import-pdf-et-decoupage-par-titres.md)). |
 | Question splitting | The agent splits a question into several search intents and merges their results (agentic retrieval; [ADR 0007](planning/adrs/0007-retrieval-agentique-multi-intention.md)). |
-| Conversations | Kept in server memory for the sign-in session only, never stored ([ADR 0006](planning/adrs/0006-conversations-limitees-a-la-session.md)). |
+| Conversations | Kept in server memory for the sign-in session only, never stored ([ADR 0006](planning/adrs/0006-conversations-limitees-a-la-session.md)), as built. To be replaced by 30 days in the database, encrypted per account ([ADR 0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md), proposed; how the key is made and when the 30 days start are proposals). |
 | Partial OCR | Successful pages are searchable; the book is flagged as partial (addendum, E3). |
 | Markdown review | None in the first milestone: an imported book is searchable without review or approval (E5). |
 | Build order | Agent on synthetic text, then the real book, then the web interface (E8). DevUI is no longer required (2026-12-30); Microsoft Agent Framework stays. |
@@ -201,7 +206,8 @@ development machine on 2026-12-30. Keep credentials out of the repository (`.env
 
 ADRs 0001 to 0005 record choices the GM made in a session; the GM accepted them on 2026-12-30,
 with ADR 0002 lightened for a home setup. ADRs 0006 to 0008, written from the GM's requests, were
-accepted on 2026-12-31.
+accepted on 2026-12-31. ADR 0012, written from the GM's request of 2027-01-01, is proposed and would
+replace ADR 0006 once accepted.
 
 Accepted earlier, for the campaign slice: [identity, membership and publication
 policies](decisions/first-campaign-policies.md).
@@ -367,7 +373,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | [README](../README.md) | How to run, configure and test the application |
 | [HTTP API](api.md) | The OpenAPI contract, sign-in and errors, a command-line example, and the link to the generated API reference (every call) |
 | [Writing a client](api/ecrire-un-client.md) | API contract, sign-in and rules, in French |
-| [ADRs](planning/adrs/) | Architecture decisions 0001 to 0011, in French |
+| [ADRs](planning/adrs/) | Architecture decisions 0001 to 0012, in French |
 | [Decision record](decisions/rulebook-chat-first.md) | Direction change and what it departs from |
 | [Mock design notes](design/grimoire-tablet-mock.md) | What the mock does, status of each choice, checks |
 | [Design thinking notes](design/discovery-notes.md) | Problem, questions, wishes, concepts, evidence gaps |
@@ -383,6 +389,7 @@ and review logs; the UX plan's separate critique record; older check scripts and
 | ADR [0009](planning/adrs/0009-noms-stables-des-services-observabilite.md) | Stable service names in observability (`MerlAIn.Api.Search`, `MerlAIn.Agent.Chat`, `MerlAIn.Worker.Import`, ...); accepted, in French |
 | ADR [0010](planning/adrs/0010-worker-import-pub-sub-dapr.md) | Book import in a separate worker fed by Dapr pub/sub; amends ADR 0003 and adds a process role to ADR 0005; accepted, in French |
 | ADR [0011](planning/adrs/0011-service-de-recherche-invocation-dapr.md) | Search engine in a separate service called by Dapr service invocation; adds a second process role to ADR 0005; accepted, in French |
+| ADR [0012](planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md) | Conversations kept 30 days, encrypted per account with ASP.NET Core Data Protection; would replace ADR 0006; proposed, in French |
 | [Dapr interactions](architecture/first-campaign/dapr-interactions.md) | Which interactions are synchronous or events, local addressing and failure behavior, measured on the search service; candidates for the campaign workflow |
 | [Vision PRD v0.1](product/prd/merlain-prd-v0.1.md), [session memory PRD](product/prd/merlain-session-memory-prd.md) | Broad scope, later modules |
 

@@ -25,6 +25,7 @@ brouillons, pas un périmètre approuvé.
 /planning/adrs/0006-conversations-limitees-a-la-session
 /planning/adrs/0007-retrieval-agentique-multi-intention
 /planning/adrs/0008-import-pdf-et-decoupage-par-titres
+/planning/adrs/0012-conversations-conservees-30-jours-chiffrees
 ```
 
 ## Orientation produit

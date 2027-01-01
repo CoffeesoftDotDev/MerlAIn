@@ -179,3 +179,6 @@ restauration partielle.
 - Références PostgreSQL, Garage, LMDB et Meilisearch consultées le 2026-12-30.
 - Rédigé avec l'assistance d'une IA ; accepté puis révisé le 2026-12-30 à la demande du
   propriétaire du projet.
+- Le 2027-01-01, l'[ADR 0012](0012-conversations-conservees-30-jours-chiffrees.md) (proposé) prévoit
+  un volume de plus, celui des clés de chiffrement des conversations. Sans lui, la base restaurée ne
+  rend pas les conversations. Le texte de la décision ci-dessus n'est pas modifié.

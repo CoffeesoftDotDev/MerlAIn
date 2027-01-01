@@ -40,11 +40,19 @@ related:
   - path: docs/planning/adrs/0004-sauvegarde-a-la-charge-de-lhote.md
     relation: informational
     note: "Les conversations ne font pas partie des données à sauvegarder."
+  - path: docs/planning/adrs/0012-conversations-conservees-30-jours-chiffrees.md
+    relation: influences
+    note: "Propose, le 2027-01-01, de conserver les conversations 30 jours, chiffrées par compte ; remplacera le présent ADR une fois accepté."
 ---
 
 # Conversations limitées à la session de connexion
 
 **Module :** [MerlAIn Grimoire](../../product/prd/merlain-grimoire-prd.md).
+
+> [!IMPORTANT]
+> Le 2027-01-01, le propriétaire a demandé de conserver les conversations 30 jours, chiffrées par
+> utilisateur : l'[ADR 0012](0012-conversations-conservees-30-jours-chiffrees.md) (proposé) remplacera
+> le présent ADR. Le code applique encore celui-ci.
 
 ## Context
 
