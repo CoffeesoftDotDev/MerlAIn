@@ -47,8 +47,9 @@ the linked documents.
     ([API reference](api.md), [writing a client](api/ecrire-un-client.md)).
 - **Documentation site:** <https://coffeesoftdotdev.github.io/MerlAIn/>, published from `docs/`
   and the API contract by [`pages.yml`](../.github/workflows/pages.yml). The
-  [docs review workflow](../.github/workflows/docs-review.md) runs on pull requests, but its review
-  step stays skipped until the `DOCS_SKILL_TOKEN` secret is set (skipped on all 7 runs so far).
+  [docs review workflow](../.github/workflows/docs-review.md) runs on pull requests and checks out
+  the `dev-docs-site` skill from the `Plugin-Marketplace` repository, which must be public (no
+  token is used).
 - **Verified on 2026-12-31:** on the development host, `dotnet test` passed 78 tests and skipped 3
   (the Garage and VersityGW storage contract tests, which need a real service, and the Tesseract
   test, not configured in the test run); the web tests passed (28). The PDF text tests, including

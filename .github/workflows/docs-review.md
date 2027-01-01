@@ -10,18 +10,6 @@ on:
       - "README.md"
       - "CONTRIBUTING.md"
       - ".github/workflows/pages.yml"
-  steps:
-    - id: skill_token
-      name: Check that the skill repository is reachable
-      continue-on-error: true
-      env:
-        DOCS_SKILL_TOKEN: ${{ secrets.DOCS_SKILL_TOKEN }}
-      run: test -n "$DOCS_SKILL_TOKEN"
-
-# Skips, instead of failing, on forks and repositories without the private skill token.
-# Run artifacts include the files the agent reads: on a public repository, setting the token
-# exposes the private skill.
-if: needs.pre_activation.outputs.skill_token_result == 'success'
 
 permissions:
   contents: read
@@ -35,7 +23,6 @@ checkout:
   - repository: CoffeesoftDotDev/Plugin-Marketplace
     ref: main
     path: .marketplace
-    github-token: ${{ secrets.DOCS_SKILL_TOKEN }}
 
 runtimes:
   python:

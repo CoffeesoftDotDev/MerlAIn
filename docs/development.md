@@ -135,14 +135,9 @@ in `docs/_static/` and `web/public/`.
 
 Publishing requires **Settings → Pages → Source: GitHub Actions**, set once per repository.
 
-The review follows the `dev-docs-site` skill, kept in a private marketplace. It runs only when the
-`DOCS_SKILL_TOKEN` repository secret (a fine-grained token with read access to that repository's
-contents) is set, and is skipped otherwise, for instance on forks.
-
-```{warning}
-Agentic workflow runs publish the agent session as artifacts. In a public repository, adding the
-secret therefore makes the content of the private skill readable by any signed-in GitHub user.
-```
+The review follows the `dev-docs-site` skill, which the workflow checks out from the
+`CoffeesoftDotDev/Plugin-Marketplace` repository. That repository must be public: no token is used
+to read it. The review does not run for pull requests from forks.
 
 The review authenticates to Copilot with the `copilot-requests` permission, which needs
 organisation Copilot billing. Without it, remove that permission from `docs-review.md` and set the
