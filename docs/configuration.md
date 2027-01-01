@@ -147,9 +147,13 @@ Compose passes `Search__Url` and `Search__ApiKey` (from `MEILI_MASTER_KEY`), `Se
 | `Search__IndexTimeoutSeconds` | app, workers | `1200` | Time allowed for one index write through the service; the engine's own waits add up to 18 minutes |
 | `Dapr__HttpEndpoint` | app, workers | `http://localhost:3500` | HTTP address of the container's own sidecar, an `http://` or `https://` URL, used to invoke the search service. Compose sets it to the sidecar of each service |
 
-Every sidecar on the way of a search call runs with `--max-body-size 64Mi`, because Dapr refuses
-bodies over 4 Mi by default and the passages of a book can be larger; the service accepts up to
-64 MiB per call.
+A search call carries the passages of a whole book when it indexes or replaces one, so two body
+limits apply. Every sidecar on the way (`app-dapr`, `import-worker-dapr`, `import-worker-2-dapr` and
+`search-dapr`) runs with `--max-body-size 64Mi` in `compose.yaml`, because Dapr refuses bodies over
+4 Mi by default (a 5 MB body was refused in a test). The search service itself accepts up to 64 MiB
+per call (`SearchServiceEndpoints.MaxBodyBytes`), which only a change in the code raises. A body
+over 64 MiB ends with "La recherche a refusé la requête (413).", and raising one limit alone does
+not admit a larger book.
 
 ## Application settings
 

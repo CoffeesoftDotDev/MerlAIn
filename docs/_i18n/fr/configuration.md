@@ -17,7 +17,7 @@ Compose lit `.env`. Pour appliquer une modification, recréez les conteneurs :
 | `POSTGRES_PASSWORD` | Core | obligatoire | Mot de passe de la base de données |
 | `MEILI_MASTER_KEY` | Grimoire | obligatoire | Clé Meilisearch, 16 caractères ou plus |
 | `VALKEY_PASSWORD` | Core | obligatoire | Mot de passe du broker Valkey qui transporte les demandes d'import ; le broker et les sidecars Dapr le lisent. Un `.env` écrit avant l'arrivée du worker d'import doit l'ajouter |
-| `IMPORT_QUEUE` | Core | `Dapr` | `InProcess` fait importer les livres par l'application elle-même, et chercher dans son propre processus aussi sauf si `SEARCH_TRANSPORT` dit autrement : ni broker, ni sidecar, ni worker, ni service de recherche ([Worker d'import](#exécuter-sans-dapr)) |
+| `IMPORT_QUEUE` | Core | `Dapr` | `InProcess` fait importer les livres par l'application elle-même, et chercher dans son propre processus aussi sauf si `SEARCH_TRANSPORT` dit autrement : ni broker, ni sidecar, ni worker, ni service de recherche ([Exécuter sans Dapr](#exécuter-sans-dapr)) |
 | `SEARCH_TRANSPORT` | Grimoire | suit `IMPORT_QUEUE` (`Dapr`) | `Dapr` envoie les recherches et les écritures d'index au service de recherche, `InProcess` fait appeler Meilisearch par chaque processus ([Service de recherche](#service-de-recherche)) |
 | `MERLAIN_BIND` | Core | `127.0.0.1` | Interface de l'hôte sur laquelle le port de l'application est publié |
 | `MERLAIN_PORT` | Core | `5080` | Port publié de l'application |
@@ -158,9 +158,14 @@ Compose transmet `Search__Url` et `Search__ApiKey` (issus de `MEILI_MASTER_KEY`)
 | `Search__IndexTimeoutSeconds` | application, workers | `1200` | Délai accordé à une écriture d'index par le service ; les attentes du moteur lui-même s'additionnent jusqu'à 18 minutes |
 | `Dapr__HttpEndpoint` | application, workers | `http://localhost:3500` | Adresse HTTP du sidecar du conteneur lui-même, une URL `http://` ou `https://`, utilisée pour invoquer le service de recherche. Compose la définit sur le sidecar de chaque service |
 
-Chaque sidecar sur le chemin d'un appel de recherche tourne avec `--max-body-size 64Mi`, car Dapr
-refuse par défaut les corps de plus de 4 Mi et les passages d'un livre peuvent être plus
-volumineux ; le service accepte jusqu'à 64 MiB par appel.
+Un appel de recherche porte les passages d'un livre entier lorsqu'il l'indexe ou le remplace, si
+bien que deux limites de taille s'appliquent. Chaque sidecar du chemin (`app-dapr`,
+`import-worker-dapr`, `import-worker-2-dapr` et `search-dapr`) tourne avec `--max-body-size 64Mi`
+dans `compose.yaml`, car Dapr refuse par défaut les corps de plus de 4 Mi (un corps de 5 Mo a été
+refusé lors d'un test). Le service de recherche accepte lui-même jusqu'à 64 MiB par appel
+(`SearchServiceEndpoints.MaxBodyBytes`), que seul un changement dans le code relève. Un corps de
+plus de 64 MiB se termine par « La recherche a refusé la requête (413). », et relever une seule
+limite n'admet pas un livre plus gros.
 
 ## Paramètres applicatifs
 

@@ -92,14 +92,12 @@ docker compose logs search --tail 100
 docker compose logs search-dapr --tail 50
 ```
 
-- The service, its sidecar or Meilisearch is stopped or restarting: run `docker compose up -d`. With
-  the service stopped, a call fails in about 2.5 s; after a start, the first call that worked came
-  4.7 to 6.4 s later (both measured on Podman), so retry after a few seconds.
-- The search worked, then failed for about a minute after you restarted `search-dapr` alone: the
-  other sidecars keep its old address for 60 s, and on Podman a restarted container gets a new one,
-  so about half of the calls fail until then. Restart `app-dapr` and `import-worker-dapr` (and
-  `import-worker-2-dapr`) right after, or wait a minute. This was measured on Podman only; Docker
-  may keep the address.
+- The service, its sidecar or Meilisearch is stopped or restarting: run `docker compose up -d`, then
+  retry after a few seconds.
+- The search worked, then some calls failed for about a minute after you restarted `search-dapr`
+  alone: the other sidecars still use its old address, which a restart changes on Podman. Restart
+  `app-dapr` and `import-worker-dapr` (and `import-worker-2-dapr`) right after, or wait a minute.
+  This was seen on Podman; it was not tried on Docker.
 - The call never works, and the log of the caller says `failed with HTTP 500 (ERR_DIRECT_INVOKE)`
   followed by Dapr's own message, which names the cause. If it is a name that cannot be resolved,
   the host may filter multicast, which Dapr's default name resolution (mDNS) needs. Dapr's alpha
@@ -109,12 +107,8 @@ docker compose logs search-dapr --tail 50
 - "La recherche ne répond pas à temps.": a call exceeded its budget, 30 s for a search and 1200 s
   for indexing ([search settings](configuration.md#search-settings)). Look at the logs of the
   service and of Meilisearch.
-- "La recherche a refusé la requête (413).": the passages of a book are larger than 64 MiB, and two
-  limits apply: the `--max-body-size` of the Dapr sidecars in `compose.yaml` (`app-dapr`,
-  `import-worker-dapr`, `import-worker-2-dapr` and `search-dapr`), and the search service's own
-  64 MiB (`SearchServiceEndpoints.MaxBodyBytes`), which only a change in the code raises. Raising one
-  of them alone does not admit a larger book. Do not go back to Dapr's default of 4 MiB either: a
-  5 MB body was refused in a test.
+- "La recherche a refusé la requête (413).": the passages of a book exceed a body limit. The two
+  limits and what raises them are in the [search settings](configuration.md#search-settings).
 - The same messages come from the engine when it is down or refuses a call, in process or behind
   the service. A log line of the caller that starts with `Search service call` points at Dapr
   (`could not reach the sidecar`, `did not answer within … seconds`, or `failed with HTTP … (ERR_DIRECT_INVOKE)`);

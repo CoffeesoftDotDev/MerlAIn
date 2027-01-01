@@ -60,9 +60,8 @@ définissez `NPM_REGISTRY` ou `NUGET_SOURCE` avant de construire.
 
 Un `.env` écrit pour une version antérieure a besoin d'une ligne de plus, `VALKEY_PASSWORD`, le mot
 de passe du broker (voir `.env.example`) : sans elle, Compose refuse toutes les commandes. Pour
-se passer du broker, des sidecars, du worker et du service de recherche, et importer dans
-l'application comme avant, ajoutez `IMPORT_QUEUE=InProcess` à `.env` et démarrez l'application
-seule avec `docker compose up -d app`.
+se passer du broker, des sidecars, du worker et du service de recherche, voir
+[Exécuter sans Dapr](configuration.md#exécuter-sans-dapr).
 
 ## Importer un premier livre
 

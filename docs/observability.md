@@ -47,7 +47,7 @@ agent does and `MerlAIn.Worker.<Capability>` for what a background worker does
 
 ```text
 MerlAIn.Api                    HTTP requests received by the API
-├── MerlAIn.Api.Search         the search engine calls (search, index, replace a book); with Dapr, the search service
+├── MerlAIn.Api.Search         calls to the search engine (search, index, replace a book); with Dapr, the search service
 └── MerlAIn.Api.Campaign       planned: campaigns
 MerlAIn.Agent.*                the agents (a family of names, not a service itself)
 ├── MerlAIn.Agent.Chat         the Grimoire agent: conversation turns, model calls, tool calls
@@ -65,9 +65,10 @@ MerlAIn.Worker.*               the background workers (a family of names, not a 
 | `MerlAIn.Api.Campaign`, `MerlAIn.Agent.Designer` | Planned | Reserved names, not emitted yet; they appear once something uses them |
 
 The tree is a naming scheme, not a call hierarchy, and which process a name belongs to depends on
-where the search runs. In process (outside Compose, or with `IMPORT_QUEUE=InProcess` or
-`SEARCH_TRANSPORT=InProcess`), the API, its search calls and its agent run in one process and share
-the trace id of a request, so one trace in the dashboard spans several of them. With Dapr,
+where the search runs. In process (outside Compose, or when the search runs in process in Compose,
+see [Search service](configuration.md#search-service)), the API, its search calls and its agent run
+in one process and share the trace id of a request, so one trace in the dashboard spans several of
+them. With Dapr,
 `MerlAIn.Api.Search` is the search service, another process: the trace context travels through the
 sidecars, so one trace still shows the request of the API and, as its children, the requests and
 engine calls of the service, but the API and the worker export no search span of their own (two

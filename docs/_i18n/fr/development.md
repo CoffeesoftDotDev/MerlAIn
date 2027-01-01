@@ -31,8 +31,7 @@ reconstruire seulement `app` laisse le worker et le service de recherche sur l'a
 
 La pile fait passer l'import et la recherche par Dapr : outre l'application, PostgreSQL, Meilisearch
 et Garage, elle démarre un broker Valkey, un worker d'import et un service de recherche, chacun des
-deux derniers avec un sidecar Dapr. Pour travailler sans aucun d'eux, définissez
-`IMPORT_QUEUE=InProcess` dans `.env` et démarrez uniquement l'application : quatre conteneurs, voir
+deux derniers avec un sidecar Dapr. Pour travailler sans aucun d'eux, voir
 [Exécuter sans Dapr](configuration.md#exécuter-sans-dapr).
 
 Pour exécuter l'API directement sur l'hôte, donnez-lui des services PostgreSQL, Meilisearch et S3
@@ -180,8 +179,9 @@ doit tourner.
 docker compose run --rm -v /path/to/questions.json:/questions.json:ro app --replay /questions.json
 ```
 
-Avec `IMPORT_QUEUE=InProcess` ou `SEARCH_TRANSPORT=InProcess` dans `.env`, la commande appelle
-Meilisearch elle-même et n'a besoin que des services dont dépend l'application.
+Quand la recherche tourne dans le processus (voir
+[Service de recherche](configuration.md#service-de-recherche)), la commande appelle Meilisearch
+elle-même et n'a besoin que des services dont dépend l'application.
 
 ## Construire cette documentation
 

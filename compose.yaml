@@ -131,9 +131,8 @@ services:
       Model__ClientId: ${MODEL_CLIENT_ID:-}
       Model__ClientSecret: ${MODEL_CLIENT_SECRET:-}
       Model__Scope: ${MODEL_SCOPE:-https://ai.azure.com/.default}
-      # The import runs in the worker and the search in its own service, both through Dapr. IMPORT_QUEUE=InProcess runs
-      # the import inside this container instead, with no Dapr service, and the search follows it: start the
-      # application alone then (docker compose up -d app). SEARCH_TRANSPORT chooses the search on its own.
+      # The import runs in the worker and the search in its own service, both through Dapr. To run without Dapr, see
+      # "Running without Dapr" in docs/configuration.md.
       Import__Queue: ${IMPORT_QUEUE:-Dapr}
       Search__Transport: ${SEARCH_TRANSPORT:-${IMPORT_QUEUE:-Dapr}}
       Dapr__GrpcEndpoint: http://app-dapr:50001
@@ -189,10 +188,8 @@ services:
     healthcheck: *merlain-healthcheck
 
   # The sidecar of the search service needs neither the components nor the broker. Every sidecar on the way of a search
-  # call takes --max-body-size 64Mi because Dapr refuses bodies over 4Mi by default, and a book's passages (an index
-  # or replace call) can be larger than that. Restarting this sidecar alone: on Podman its container gets a new address
-  # at each start while the other sidecars keep the old one for 60 s, so about half of their calls fail for that long;
-  # restart app-dapr, import-worker-dapr (and import-worker-2-dapr) right after. Not verified on Docker.
+  # call takes --max-body-size 64Mi, see "Search settings" in docs/configuration.md. After restarting this sidecar
+  # alone, restart app-dapr, import-worker-dapr (and import-worker-2-dapr) right after: docs/troubleshooting.md.
   search-dapr:
     <<: *dapr-sidecar
     command: ["./daprd", "--app-id", "merlain-search", "--app-port", "8080", "--app-protocol", "http", "--app-channel-address", "search", "--dapr-grpc-port", "50001", "--dapr-http-port", "3500", "--max-body-size", "64Mi"]

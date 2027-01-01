@@ -97,16 +97,13 @@ docker compose logs search --tail 100
 docker compose logs search-dapr --tail 50
 ```
 
-- Le service, son sidecar ou Meilisearch est arrêté ou redémarre : exécutez
-  `docker compose up -d`. Service arrêté, un appel échoue en 2,5 s environ ; après un démarrage, le
-  premier appel qui a fonctionné est venu 4,7 à 6,4 s plus tard (deux mesures faites sous Podman) :
-  réessayez donc après quelques secondes.
-- La recherche fonctionnait, puis a échoué pendant environ une minute après que vous avez redémarré
-  `search-dapr` seul : les autres sidecars gardent son ancienne adresse pendant 60 s, et sous Podman
-  un conteneur redémarré en reçoit une nouvelle, donc environ la moitié des appels échouent
-  jusque-là. Redémarrez `app-dapr` et `import-worker-dapr` (et `import-worker-2-dapr`) juste après,
-  ou attendez une minute. Cela a été mesuré sous Podman uniquement ; Docker garde peut-être
-  l'adresse.
+- Le service, son sidecar ou Meilisearch est arrêté ou redémarre : exécutez `docker compose up -d`,
+  puis réessayez après quelques secondes.
+- La recherche fonctionnait, puis certains appels ont échoué pendant environ une minute après que
+  vous avez redémarré `search-dapr` seul : les autres sidecars utilisent encore son ancienne
+  adresse, qu'un redémarrage change sous Podman. Redémarrez `app-dapr` et `import-worker-dapr` (et
+  `import-worker-2-dapr`) juste après, ou attendez une minute. Cela a été observé sous Podman ;
+  cela n'a pas été essayé sous Docker.
 - L'appel ne fonctionne jamais, et le journal de l'appelant dit `failed with HTTP 500 (ERR_DIRECT_INVOKE)`
   suivi du message de Dapr, qui nomme la cause. Si c'est un nom qui ne se résout pas, l'hôte filtre
   peut-être le multicast, dont la résolution de noms par défaut de Dapr (mDNS) a besoin. Le résolveur
@@ -116,12 +113,9 @@ docker compose logs search-dapr --tail 50
 - « La recherche ne répond pas à temps. » : un appel a dépassé son budget, 30 s pour une recherche et
   1200 s pour l'indexation ([paramètres de la recherche](configuration.md#paramètres-de-la-recherche)).
   Regardez les journaux du service et de Meilisearch.
-- « La recherche a refusé la requête (413). » : les passages d'un livre dépassent 64 Mio, et deux
-  limites s'appliquent : le `--max-body-size` des sidecars Dapr dans `compose.yaml` (`app-dapr`,
-  `import-worker-dapr`, `import-worker-2-dapr` et `search-dapr`), et les 64 Mio propres au service de
-  recherche (`SearchServiceEndpoints.MaxBodyBytes`), que seul un changement dans le code relève.
-  En relever une seule n'admet pas un livre plus grand. Ne revenez pas non plus à la valeur par
-  défaut de Dapr, 4 Mio : un corps de 5 Mo a été refusé lors d'un test.
+- « La recherche a refusé la requête (413). » : les passages d'un livre dépassent une limite de
+  taille. Les deux limites et ce qui les relève sont décrites dans les
+  [paramètres de la recherche](configuration.md#paramètres-de-la-recherche).
 - Les mêmes messages viennent du moteur quand il est arrêté ou refuse un appel, dans le processus ou
   derrière le service. Une ligne de journal de l'appelant qui commence par `Search service call`
   désigne Dapr (`could not reach the sidecar`, `did not answer within … seconds`, ou

@@ -68,9 +68,10 @@ MerlAIn.Worker.*               les workers en arrière-plan (une famille de noms
 | `MerlAIn.Api.Campaign`, `MerlAIn.Agent.Designer` | Prévu | Noms réservés, pas encore émis ; ils apparaissent dès que quelque chose les utilise |
 
 L'arborescence est un schéma de nommage, pas une hiérarchie d'appels, et le processus auquel un nom
-appartient dépend de l'endroit où tourne la recherche. Dans le processus (hors de Compose, ou avec
-`IMPORT_QUEUE=InProcess` ou `SEARCH_TRANSPORT=InProcess`), l'API, ses appels de recherche et son
-agent s'exécutent dans un seul processus et partagent l'identifiant de trace d'une requête : une
+appartient dépend de l'endroit où tourne la recherche. Dans le processus (hors de Compose, ou quand
+la recherche tourne dans le processus avec Compose, voir
+[Service de recherche](configuration.md#service-de-recherche)), l'API, ses appels de recherche et
+son agent s'exécutent dans un seul processus et partagent l'identifiant de trace d'une requête : une
 même trace du tableau de bord en couvre donc plusieurs. Avec Dapr, `MerlAIn.Api.Search` est le
 service de recherche, un autre processus : le contexte de trace traverse les sidecars, donc une même
 trace montre toujours la requête de l'API et, en dessous, les requêtes et les appels au moteur du

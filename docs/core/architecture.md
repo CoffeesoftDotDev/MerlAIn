@@ -82,10 +82,9 @@ the sidecar of its own container, under the app id `merlain-search`. It is the o
 talks to Meilisearch, it holds no database, storage or broker secret, and it has no sign-in and no
 public API operation. Every operation is idempotent; when the service cannot answer, the callers
 report "La recherche ne répond pas.", as they do when the engine itself is down. With
-`Search__Transport=InProcess`, the default outside Compose and in Compose with
-`IMPORT_QUEUE=InProcess`, each process calls Meilisearch itself and none of this runs: see
-[Search service](../configuration.md#search-service). The addressing and the failure behavior are in
-[Dapr interactions](../architecture/first-campaign/dapr-interactions.md).
+`Search__Transport=InProcess` (the default outside Compose), each process calls Meilisearch itself
+and none of this runs: see [Search service](../configuration.md#search-service). The addressing and
+the failure behavior are in [Dapr interactions](../architecture/first-campaign/dapr-interactions.md).
 
 ## API contract
 

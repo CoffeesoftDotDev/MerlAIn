@@ -87,11 +87,10 @@ de son propre conteneur, sous l'identifiant d'application `merlain-search`. C'es
 qui parle à Meilisearch ; il ne détient ni base de données, ni stockage, ni secret du broker, et n'a
 ni connexion ni opération d'API publique. Chaque opération est idempotente ; quand le service ne
 peut pas répondre, les appelants signalent « La recherche ne répond pas. », comme lorsque le moteur
-lui-même est arrêté. Avec `Search__Transport=InProcess`, la valeur par défaut hors de Compose, et
-dans Compose avec `IMPORT_QUEUE=InProcess`, chaque processus appelle lui-même Meilisearch et rien de
-tout cela ne s'exécute : voir [Service de recherche](../configuration.md#service-de-recherche).
-L'adressage et le comportement en cas de panne sont décrits dans
-[Interactions Dapr](../architecture/first-campaign/dapr-interactions.md).
+lui-même est arrêté. Avec `Search__Transport=InProcess` (la valeur par défaut hors de Compose),
+chaque processus appelle lui-même Meilisearch et rien de tout cela ne s'exécute : voir
+[Service de recherche](../configuration.md#service-de-recherche). L'adressage et le comportement en
+cas de panne sont décrits dans [Interactions Dapr](../architecture/first-campaign/dapr-interactions.md).
 
 ## Contrat d'API
 

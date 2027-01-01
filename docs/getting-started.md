@@ -57,8 +57,8 @@ With Podman, replace `docker compose` with `podman compose`. Behind a package mi
 
 An `.env` written for an earlier version needs one more line, `VALKEY_PASSWORD`, the password of the
 broker (see `.env.example`): without it, Compose refuses every command. To skip the broker, the
-sidecars, the worker and the search service, and import inside the app as before, add
-`IMPORT_QUEUE=InProcess` to `.env` and start the app alone with `docker compose up -d app`.
+sidecars, the worker and the search service, see
+[Running without Dapr](configuration.md#running-without-dapr).
 
 ## Import a first book
 

@@ -31,8 +31,8 @@ worker and the search service on the old code.
 
 The stack runs the import and the search through Dapr: besides the app, PostgreSQL, Meilisearch and
 Garage, it starts a Valkey broker, an import worker and a search service, each of the last two with
-a Dapr sidecar. To work without any of them, set `IMPORT_QUEUE=InProcess` in `.env` and start only
-the app: four containers, see [Running without Dapr](configuration.md#running-without-dapr).
+a Dapr sidecar. To work without any of them, see
+[Running without Dapr](configuration.md#running-without-dapr).
 
 To run the API directly on the host, give it reachable PostgreSQL, Meilisearch and S3 services (the
 Compose file publishes none of them, so use an override or your own), then set
@@ -173,8 +173,8 @@ sidecar of its container to the search service, so the stack must be running.
 docker compose run --rm -v /path/to/questions.json:/questions.json:ro app --replay /questions.json
 ```
 
-With `IMPORT_QUEUE=InProcess` or `SEARCH_TRANSPORT=InProcess` in `.env`, the command calls
-Meilisearch itself and needs only the services the app depends on.
+When the search runs in process (see [Search service](configuration.md#search-service)), the command
+calls Meilisearch itself and needs only the services the app depends on.
 
 ## Build this documentation
 
