@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using MerlAIn.Api;
 using MerlAIn.Api.Agent;
@@ -20,10 +19,11 @@ using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Logs;
 
-var command = args.FirstOrDefault() is AdminCommands.Setup or AdminCommands.Reset or ReplayCommand.Name or ImportWorkerCommand.Name
+var command = args.FirstOrDefault() is AdminCommands.Setup or AdminCommands.Reset or ReplayCommand.Name or ImportWorkerCommand.Name or SearchServiceCommand.Name
     ? args[0]
     : null;
 var importWorker = command == ImportWorkerCommand.Name;
+var searchService = command == SearchServiceCommand.Name;
 var builder = WebApplication.CreateBuilder(command is null ? args : []);
 var configuration = builder.Configuration;
 var services = builder.Services;
@@ -39,10 +39,14 @@ bool CaptureContent() =>
 if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
 {
     // Traces and metrics: one OpenTelemetry resource per logical service (MerlAIn.Api, MerlAIn.Agent.Chat, ...).
-    var telemetryHost = importWorker ? TelemetryHost.ImportWorker : TelemetryHost.Api;
+    // Logs come from the host's loggers, which have a single resource: the API's, the worker's replica or the search service's.
+    var (telemetryHost, logService) = command switch
+    {
+        ImportWorkerCommand.Name => (TelemetryHost.ImportWorker, TelemetryServices.ImportWorker),
+        SearchServiceCommand.Name => (TelemetryHost.SearchService, TelemetryServices.ApiSearch),
+        _ => (TelemetryHost.Api, TelemetryServices.Api),
+    };
     services.AddHostedService(provider => new TelemetryExport(provider.GetRequiredService<IConfiguration>(), telemetryHost));
-    // Logs come from the host's loggers, which have a single resource: the API's, or the worker's replica.
-    var logService = importWorker ? TelemetryServices.ImportWorker : TelemetryServices.Api;
     var logInstance = importWorker ? configuration["Import:WorkerInstance"] : null;
     services.AddOpenTelemetry()
         .ConfigureResource(resource => resource.AddMerlAInService(logService, logInstance))
@@ -69,12 +73,7 @@ services.AddOptions<ModelOptions>()
 
 services.AddSingleton(TimeProvider.System);
 services.AddDbContext<MerlAInDbContext>(o => o.UseNpgsql(configuration.GetConnectionString("MerlAIn")));
-services.ConfigureHttpJsonOptions(o =>
-{
-    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
-    // Numbers stay numbers in the OpenAPI contract instead of "integer or string".
-    o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
-});
+services.ConfigureHttpJsonOptions(o => ApiJson.Configure(o.SerializerOptions));
 services.AddProblemDetails();
 // A body that cannot be bound answers 400 (not an exception) in every environment.
 services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
@@ -106,7 +105,11 @@ services.AddSingleton<IOcrEngine, TesseractOcrEngine>();
 #pragma warning restore CA1416
 services.AddSingleton<IPageTextExtractor, PdfPageExtractor>();
 
-services.AddBookImport(configuration, importWorker ? ImportRole.Worker : ImportRole.Api);
+// The search service never imports: the consumer and the sweeper would start and need the database.
+if (!searchService)
+{
+    services.AddBookImport(configuration, importWorker ? ImportRole.Worker : ImportRole.Api);
+}
 
 // Search and answers.
 services.AddHttpClient(MeilisearchSectionSearch.HttpClientName, (provider, client) =>
@@ -140,6 +143,12 @@ var app = builder.Build();
 if (importWorker)
 {
     return await ImportWorkerCommand.RunAsync(app);
+}
+
+// The search service serves only the search port, and touches no database either.
+if (searchService)
+{
+    return await SearchServiceCommand.RunAsync(app);
 }
 
 using (var scope = app.Services.CreateScope())

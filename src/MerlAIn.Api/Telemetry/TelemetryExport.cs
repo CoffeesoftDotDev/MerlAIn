@@ -13,6 +13,9 @@ internal enum TelemetryHost
 
     /// <summary>The import worker.</summary>
     ImportWorker,
+
+    /// <summary>The search service (<c>--search-service</c>): the search engine behind its HTTP routes.</summary>
+    SearchService,
 }
 
 /// <summary>
@@ -21,7 +24,8 @@ internal enum TelemetryHost
 /// this is how the backend lists them separately although they run in one process. Their traces still
 /// connect, because the spans share the trace id of the request. The exporter settings come from the
 /// standard <c>OTEL_EXPORTER_OTLP_*</c> configuration keys. The worker exports one service, whose instance id
-/// carries <c>Import:WorkerInstance</c> so that its replicas are told apart.
+/// carries <c>Import:WorkerInstance</c> so that its replicas are told apart. The search service exports one too,
+/// <see cref="TelemetryServices.ApiSearch"/>, with the request spans of its routes and its calls to the engine.
 /// </summary>
 internal sealed class TelemetryExport(IConfiguration configuration, TelemetryHost host = TelemetryHost.Api) : IHostedService
 {
@@ -37,11 +41,18 @@ internal sealed class TelemetryExport(IConfiguration configuration, TelemetryHos
         new(TelemetryServices.ApiSearch),
     ];
 
-    // The importer also indexes the sections: those calls show in the worker's resource, not in a search service of
-    // its own, which would be a second instance of the API's.
+    // While the search port is in-process, the importer's indexing calls show in the worker's resource, not in a
+    // search service of its own, which would be a second instance of the API's. With the Dapr transport they are
+    // the search service's (it owns the resource), and the source listed here then has no spans.
     private static readonly Component[] ImportWorkerComponents =
     [
         new(TelemetryServices.ImportWorker, tracing => tracing.AddSource(TelemetryServices.ApiSearch)),
+    ];
+
+    // The request spans of the routes (their parent is the trace context the sidecars forward) and the engine calls.
+    private static readonly Component[] SearchServiceComponents =
+    [
+        new(TelemetryServices.ApiSearch, tracing => tracing.AddAspNetCoreInstrumentation()),
     ];
 
     private readonly object _stopping = new();
@@ -51,7 +62,13 @@ internal sealed class TelemetryExport(IConfiguration configuration, TelemetryHos
     public Task StartAsync(CancellationToken cancellationToken)
     {
         var instance = host == TelemetryHost.ImportWorker ? configuration["Import:WorkerInstance"] : null;
-        foreach (var (service, tracing, metrics) in host == TelemetryHost.ImportWorker ? ImportWorkerComponents : ApiComponents)
+        var components = host switch
+        {
+            TelemetryHost.ImportWorker => ImportWorkerComponents,
+            TelemetryHost.SearchService => SearchServiceComponents,
+            _ => ApiComponents,
+        };
+        foreach (var (service, tracing, metrics) in components)
         {
             var tracer = Sdk.CreateTracerProviderBuilder()
                 .ConfigureServices(services => services.AddSingleton(configuration))

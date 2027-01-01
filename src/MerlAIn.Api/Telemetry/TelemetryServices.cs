@@ -25,7 +25,10 @@ public static class TelemetryServices
     /// <summary>The Grimoire agent that answers conversations: runs, model calls and tool calls.</summary>
     public const string AgentChat = "MerlAIn.Agent.Chat";
 
-    /// <summary>The calls made to the search engine.</summary>
+    /// <summary>
+    /// The search: the request spans of the search service and its calls to the engine. In-process, the process that
+    /// searches exports the calls itself; with the Dapr transport, only the search service does (ADR 0011).
+    /// </summary>
     public const string ApiSearch = "MerlAIn.Api.Search";
 
     /// <summary>The import worker: the book imports it receives from the broker.</summary>
