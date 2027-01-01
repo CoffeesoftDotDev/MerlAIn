@@ -34,6 +34,12 @@ public static class SearchServiceContract
     /// <summary>At the root of the service, not under <see cref="BasePath"/>: <c>GET</c>, liveness.</summary>
     public const string HealthRoute = "/health";
 
+    /// <summary>The full path of <see cref="QueriesRoute"/>, as a client sends it.</summary>
+    public const string QueriesPath = BasePath + QueriesRoute;
+
+    /// <summary>The full path of <see cref="SectionsRoute"/>, as a client sends it.</summary>
+    public const string SectionsPath = BasePath + SectionsRoute;
+
     /// <summary>Tag of the operations in the generated document.</summary>
     public const string Tag = "Search service";
 

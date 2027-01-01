@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Threading.RateLimiting;
 using MerlAIn.Api;
 using MerlAIn.Api.Agent;
@@ -65,7 +64,6 @@ if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
 
 services.Configure<AuthOptions>(configuration.GetSection("Auth"));
 services.Configure<StorageOptions>(configuration.GetSection("Storage"));
-services.Configure<SearchOptions>(configuration.GetSection("Search"));
 services.AddOptions<ModelOptions>()
     .Bind(configuration.GetSection("Model"))
     .Validate(o => o.TurnTimeoutSeconds > 0, "Model__TurnTimeoutSeconds must be positive.")
@@ -111,19 +109,8 @@ if (!searchService)
     services.AddBookImport(configuration, importWorker ? ImportRole.Worker : ImportRole.Api);
 }
 
-// Search and answers.
-services.AddHttpClient(MeilisearchSectionSearch.HttpClientName, (provider, client) =>
-{
-    var search = provider.GetRequiredService<IOptions<SearchOptions>>().Value;
-    client.BaseAddress = new Uri(search.Url.TrimEnd('/') + "/");
-    client.Timeout = TimeSpan.FromSeconds(30);
-    if (!string.IsNullOrEmpty(search.ApiKey))
-    {
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", search.ApiKey);
-    }
-});
-services.AddSingleton<MeilisearchSectionSearch>();
-services.AddSingleton<ISectionSearch>(provider => new TracedSectionSearch(provider.GetRequiredService<MeilisearchSectionSearch>()));
+// Search and answers. The search service is the engine; every other process reaches the search port in-process or through it.
+services.AddSectionSearch(configuration, searchService ? SearchRole.Service : SearchRole.Client);
 services.AddSingleton(provider => ModelClientFactory.Create(provider.GetRequiredService<IOptions<ModelOptions>>()));
 services.AddScoped<BookSearch>();
 services.AddScoped<AnswerService>();
