@@ -135,7 +135,7 @@ in `docs/_static/` and `web/public/`.
 
 Publishing requires **Settings → Pages → Source: GitHub Actions**, set once per repository.
 
-The rules of this site (modules, navigation, page anatomy, project records) are in
+The intentional deviations of this site from the `dev-docs-site` model are listed in
 [`documentation-site.instructions.md`](../.github/instructions/documentation-site.instructions.md),
 read by Copilot when editing `docs/` and by the documentation review.
 

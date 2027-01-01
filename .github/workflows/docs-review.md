@@ -88,10 +88,10 @@ workflows they describe.
 
 ## Repository rules
 
-Read `.github/instructions/documentation-site.instructions.md`. Its rules override the skill's site
-model: do not report them, or checker messages caused only by them, as deviations. Report changes
-that break them, including pages, records or ADRs that are placed under the wrong module or that do
-not say which module they concern.
+Read `.github/instructions/documentation-site.instructions.md` and the "Conventions" of
+`docs/development.md`. They override the skill's site model: do not report the deviations they
+list, or checker messages caused only by them. Report changes that break them, including pages,
+records or ADRs placed under the wrong module or that do not say which module they concern.
 
 ## Comment
 
